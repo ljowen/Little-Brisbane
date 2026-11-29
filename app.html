@@ -296,6 +296,77 @@ function useTerrain(t, W, H) {
     return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
   };
 }
+// Cliffs and pits. The elevation data is far too smooth to hold a cliff, so along each mapped cliff
+// line the ground is reshaped: level with the top on the high side, level with the foot on the low
+// side, and a sharp drop between. Where both sides are much the same height (a dry dock, a quarry
+// cut into flat land) the low side is sunk instead. The squares of terrain near a cliff are redrawn
+// sixteen times finer to carry the shape, and groundAt reads the same fine grid, so everything that
+// stands on the ground follows it. lines: [[ [x, z], ... ], ...], mapped with the low side on the right.
+function refineCliffs(lines) {
+  if (!TERRAIN || !lines.length) return;
+  const { G, cols, rows, W, H } = TERRAIN, base = groundAt, N = 16, SC = 120, segGrid = new Map(), segs = [], faces = [];
+  const flagged = new Set();
+  for (const P of lines) {
+    const n = P.length; if (n < 2) continue;
+    let T = [], F = [], R = [];
+    for (let i = 0; i < n; i++) {
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
+      const rx = -tz, rz = tx; let top = -1e9, foot = 1e9;
+      for (const d of [40, 60, 80]) top = Math.max(top, base(P[i][0] - rx * d, P[i][1] - rz * d));
+      for (const d of [20, 40]) foot = Math.min(foot, base(P[i][0] + rx * d, P[i][1] + rz * d));
+      T.push(top); F.push(foot); R.push([rx, rz]);
+    }
+    const smooth = A => A.map((v, i) => { let sum = 0, k = 0; for (let j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) { sum += A[j]; k++; } return sum / k; });
+    T = smooth(T); F = smooth(F);
+    const pit = T.reduce((sum, t, i) => sum + t - F[i], 0) / n < 6;
+    for (let i = 0; i + 1 < n; i++) {
+      const id = segs.push({ ax: P[i][0], az: P[i][1], bx: P[i + 1][0], bz: P[i + 1][1], T0: T[i], T1: T[i + 1], F0: F[i], F1: F[i + 1], pit, first: i === 0, last: i === n - 2 }) - 1;
+      const x0 = Math.min(P[i][0], P[i + 1][0]) - 66, x1 = Math.max(P[i][0], P[i + 1][0]) + 66, z0 = Math.min(P[i][1], P[i + 1][1]) - 66, z1 = Math.max(P[i][1], P[i + 1][1]) + 66;
+      for (let a = Math.floor(x0 / SC); a <= Math.floor(x1 / SC); a++) for (let b = Math.floor(z0 / SC); b <= Math.floor(z1 / SC); b++) { const k = a + "," + b; (segGrid.get(k) || segGrid.set(k, []).get(k)).push(id); }
+      for (let ci = Math.max(0, Math.floor((x0 + W / 2) / G)); ci <= Math.min(cols - 2, Math.floor((x1 + W / 2) / G)); ci++)
+        for (let cj = Math.max(0, Math.floor((H / 2 - z1) / G)); cj <= Math.min(rows - 2, Math.floor((H / 2 - z0) / G)); cj++) flagged.add(cj * cols + ci);
+      if (!pit) faces.push({ x: P[i][0], z: P[i][1], rx: R[i][0], rz: R[i][1], top: T[i], foot: F[i] });
+    }
+  }
+  const shaped = (x, z, h0) => {
+    let best = 62 * 62, hit = null, ht = 0, hq = null;
+    for (const id of segGrid.get(Math.floor(x / SC) + "," + Math.floor(z / SC)) || []) {
+      const g = segs[id], dx = g.bx - g.ax, dz = g.bz - g.az, len2 = dx * dx + dz * dz || 1;
+      const raw = ((x - g.ax) * dx + (z - g.az) * dz) / len2;
+      if ((g.first && raw < 0) || (g.last && raw > 1)) continue;         // past the end of the cliff: leave the ground alone
+      const t = Math.min(1, Math.max(0, raw)), qx = g.ax + dx * t, qz = g.az + dz * t, d2 = (x - qx) ** 2 + (z - qz) ** 2;
+      if (d2 < best) { best = d2; hit = g; ht = t; hq = [qx, qz, dx, dz]; }
+    }
+    if (!hit) return h0;
+    const d = Math.sqrt(best), low = (x - hq[0]) * -hq[3] + (z - hq[1]) * hq[2] > 0;   // right of the line is the low side
+    const top = hit.T0 + (hit.T1 - hit.T0) * ht, foot = hit.F0 + (hit.F1 - hit.F0) * ht;
+    // The height each side would have, then a short ramp between them across the line itself:
+    // a grid cannot hold a sheer step, and a ramp three or four metres wide follows the line cleanly.
+    const dl = low ? d : 0, dh = low ? 0 : d;
+    const lowH = hit.pit ? (dl < 40 ? h0 + (Math.min(top, foot, h0) - 9 - h0) * (dl < 26 ? 1 : 1 - (dl - 26) / 14) : h0) : dl < 40 ? Math.min(h0, foot + (h0 - foot) * (dl / 40) ** 2) : h0;
+    const highH = hit.pit ? h0 : dh < 60 ? Math.max(h0, top + (h0 - top) * (dh / 60) ** 2) : h0;
+    const w = Math.min(1, Math.max(0, ((low ? d : -d) + 3.5) / 7));
+    return highH + (lowH - highH) * w;
+  };
+  const fine = new Map();
+  for (const key of flagged) {
+    const i = key % cols, j = Math.floor(key / cols), f = new Float32Array((N + 1) * (N + 1));
+    for (let b = 0; b <= N; b++) for (let a = 0; a <= N; a++) {
+      const x = Math.min(W, (i + a / N) * G) - W / 2, z = H / 2 - Math.min(H, (j + b / N) * G);
+      f[b * (N + 1) + a] = shaped(x, z, base(x, z));
+    }
+    fine.set(key, f);
+  }
+  Object.assign(TERRAIN, { fine, N, faces });
+  groundAt = (x, z) => {
+    const gx = Math.min(cols - 1.0001, Math.max(0, (x + W / 2) / G)), gy = Math.min(rows - 1.0001, Math.max(0, (H / 2 - z) / G));
+    const i = Math.floor(gx), j = Math.floor(gy), f = fine.get(j * cols + i);
+    if (!f) return base(x, z);
+    const su = (gx - i) * N, sv = (gy - j) * N, a = Math.min(N - 1, Math.floor(su)), b = Math.min(N - 1, Math.floor(sv)), u = su - a, v = sv - b, k = b * (N + 1) + a;
+    const A = f[k], B = f[k + 1], C = f[k + N + 1], D = f[k + N + 2];
+    return u + v <= 1 ? A + (B - A) * u + (C - A) * v : D + (C - D) * (1 - u) + (B - D) * (1 - v);
+  };
+}
 // Cut flat triangles along the surface's own edges and lift each piece onto it, so parks and water
 // lie exactly on the land with nothing buried or floating. tris: flat [x, z, x, z, x, z, ...].
 function drape(tris, lift) {
@@ -327,6 +398,21 @@ function drape(tris, lift) {
       for (let i = i0; i <= i1; i++) {
         const cell = i0 === i1 ? row : clip(clip(row, q => q[0] - i), q => i + 1 - q[0]);
         if (cell.length < 3) continue;
+        if (TERRAIN.fine && TERRAIN.fine.has(j * cols + i)) {  // a reshaped square: cut along its sixteen-by-sixteen grid instead
+          const N = TERRAIN.N, w = 1 / N;
+          for (let b = 0; b < N; b++) {
+            const y0 = j + b * w, strip = clip(clip(cell, q => q[1] - y0), q => y0 + w - q[1]);
+            if (strip.length < 3) continue;
+            for (let a = 0; a < N; a++) {
+              const x0 = i + a * w, sq = clip(clip(strip, q => q[0] - x0), q => x0 + w - q[0]);
+              if (sq.length < 3) continue;
+              const lo = clip(sq, q => w - (q[0] - x0) - (q[1] - y0)), up = clip(sq, q => (q[0] - x0) + (q[1] - y0) - w);
+              if (lo.length >= 3) emit(lo);
+              if (up.length >= 3) emit(up);
+            }
+          }
+          continue;
+        }
         const lower = clip(cell, q => 1 - (q[0] - i) - (q[1] - j)), upper = clip(cell, q => (q[0] - i) + (q[1] - j) - 1);
         if (lower.length >= 3) emit(lower);
         if (upper.length >= 3) emit(upper);
@@ -395,7 +481,7 @@ function builders(map) {
   }
 
   // The land itself: a flat sheet, or the terrain surface with a skirt down to the board.
-  function land(lift, uvW, uvH) {
+  function land(lift, uvW, uvH, coarse) {
     if (!TERRAIN) { const g = new THREE.PlaneGeometry(W, H).rotateX(-Math.PI / 2); return { top: g, skirt: null }; }
     const { G, cols, rows } = TERRAIN, pos = [], uv = [], idx = [];
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
@@ -404,7 +490,27 @@ function builders(map) {
     }
     for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
       const a = j * cols + i, b = a + 1, c = a + cols, d = c + 1;
+      if (!coarse && TERRAIN.fine && TERRAIN.fine.has(a)) continue;
       idx.push(a, b, c, b, d, c);
+    }
+    let fine = null;
+    if (!coarse && TERRAIN.fine && TERRAIN.fine.size) {
+      const N = TERRAIN.N, fp = [], fc = [], rp = [], soil = rgb(PAL.land), rock = rgb("#dcb594");
+      for (const [key, f] of TERRAIN.fine) {
+        const i = key % cols, j = Math.floor(key / cols);
+        const at = (a, b) => [Math.min(W, (i + a / N) * G) - W / 2, f[b * (N + 1) + a] + lift, H / 2 - Math.min(H, (j + b / N) * G)];
+        for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
+          const A = at(a, b), B = at(a + 1, b), C = at(a, b + 1), D = at(a + 1, b + 1);
+          for (const tri of [[A, B, C], [B, D, C]]) {
+            const steep = Math.max(tri[0][1], tri[1][1], tri[2][1]) - Math.min(tri[0][1], tri[1][1], tri[2][1]) > 2.4, col = steep ? rock : soil;
+            for (const v of tri) { fp.push(v[0], v[1], v[2]); fc.push(col[0] / 255, col[1] / 255, col[2] / 255); if (steep) rp.push(v[0], v[1] + 1.1, v[2]); }
+          }
+        }
+      }
+      fine = new THREE.BufferGeometry();
+      fine.setAttribute("position", new THREE.Float32BufferAttribute(fp, 3)); fine.setAttribute("color", new THREE.Float32BufferAttribute(fc, 3));
+      fine.computeVertexNormals();
+      if (rp.length) { fine.userData.rock = new THREE.BufferGeometry(); fine.userData.rock.setAttribute("position", new THREE.Float32BufferAttribute(rp, 3)); fine.userData.rock.computeVertexNormals(); }
     }
     const top = new THREE.BufferGeometry();
     top.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -422,9 +528,10 @@ function builders(map) {
     }
     const skirt = new THREE.BufferGeometry();
     skirt.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3)); skirt.computeVertexNormals();
-    return { top, skirt };
+    return { top, skirt, fine };
   }
 
+  const cellOf = (px, py) => Math.floor(py * U / TERRAIN.G) * TERRAIN.cols + Math.floor(px * U / TERRAIN.G);   // which terrain square a map point is in
   function ribbons(lines, width, y) {
     const pos = [], idx = [], hw = width / 2 / U, step = 70 / U;
     for (let p of lines) {
@@ -432,7 +539,8 @@ function builders(map) {
       if (TERRAIN) {                                           // extra points so long straights follow the hills
         const q = [p[0], p[1]];
         for (let i = 2; i < p.length; i += 2) {
-          const dx = p[i] - p[i - 2], dy = p[i + 1] - p[i - 1], parts = Math.ceil(Math.hypot(dx, dy) / step);
+          const reshaped = TERRAIN.fine && (TERRAIN.fine.has(cellOf(p[i], p[i + 1])) || TERRAIN.fine.has(cellOf(p[i - 2], p[i - 1])));
+          const dx = p[i] - p[i - 2], dy = p[i + 1] - p[i - 1], parts = Math.ceil(Math.hypot(dx, dy) / (reshaped ? 5 / U : step));
           for (let k = 1; k <= parts; k++) q.push(p[i - 2] + dx * k / parts, p[i - 1] + dy * k / parts);
         }
         p = q;
@@ -1763,29 +1871,10 @@ function makeLeisure(map, scene, B, worldOf) {
   if (!piers.length) piers = (map.labels || []).filter(l => l[2] === "ferry").map(l => [l[0] * U - W / 2, H / 2 - l[1] * U]);   // ferry pontoons will do
   const SHIRTS = ["#e8574a", "#3d7fc4", "#f2c230", "#49a36b", "#8a5fd0", "#f08a3c", "#19a7b8", "#f4efe6"].map(c => new THREE.Color(c));
 
-  // --- cliffs: a rock wall along each mapped cliff line, with climbers on the Kangaroo Point faces ---
-  const kp = worldOf(-27.4772, 153.0345), holds = [];
-  const rock = [];
-  for (const pts of play.cliffs || []) {
-    const T = B.track(pts); if (T.length < 50) continue;
-    let prev = null;
-    for (let d = 0; d <= T.length; d += Math.min(12, T.length / 4)) {
-      const a = T.at(d - 3), b = T.at(d + 3), c = T.at(d);
-      let tx = b[0] - a[0], tz = b[1] - a[1]; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
-      const rx = -tz, rz = tx;                                 // the low side is on the right of a mapped cliff
-      const foot = Math.min(groundAt(c[0] + rx * 10, c[1] + rz * 10), groundAt(c[0], c[1])) - 0.5, top = Math.max(groundAt(c[0], c[1]) + 3, foot + 17);
-      const cur = { fx: c[0] + rx * 0.5, fz: c[1] + rz * 0.5, bx: c[0] - rx * 10, bz: c[1] - rz * 10, foot, top, rx, rz, back: groundAt(c[0] - rx * 10, c[1] - rz * 10) - 0.5 };
-      if (prev) rock.push(prev.fx, prev.foot, prev.fz, cur.fx, cur.foot, cur.fz, cur.fx, cur.top, cur.fz, prev.fx, prev.foot, prev.fz, cur.fx, cur.top, cur.fz, prev.fx, prev.top, prev.fz,
-                          prev.fx, prev.top, prev.fz, cur.fx, cur.top, cur.fz, cur.bx, cur.top, cur.bz, prev.fx, prev.top, prev.fz, cur.bx, cur.top, cur.bz, prev.bx, prev.top, prev.bz,
-                          cur.bx, cur.back, cur.bz, prev.bx, prev.back, prev.bz, prev.bx, prev.top, prev.bz, cur.bx, cur.back, cur.bz, prev.bx, prev.top, prev.bz, cur.bx, cur.top, cur.bz);
-      if (cur.top - cur.foot > 12 && Math.hypot(c[0] - kp[0], c[1] - kp[1]) < 1300) holds.push(cur);
-      prev = cur;
-    }
-  }
-  if (rock.length) {
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(rock, 3)); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: "#e3bfa2", side: THREE.DoubleSide })); m.castShadow = true; m.receiveShadow = true; scene.add(m);
-  }
+  // --- climbers on the Kangaroo Point cliff faces (the cliffs themselves are part of the ground now) ---
+  const kp = worldOf(-27.4772, 153.0345);
+  const holds = ((TERRAIN && TERRAIN.faces) || []).filter(f => f.top - f.foot > 9 && Math.hypot(f.x - kp[0], f.z - kp[1]) < 1300)
+    .map(f => ({ fx: f.x + f.rx * 1.2, fz: f.z + f.rz * 1.2, rx: f.rx, rz: f.rz, top: f.top, foot: f.foot }));
   const climbs = []; for (let i = 0; i < holds.length && climbs.length < 14; i += Math.max(1, Math.floor(holds.length / 14))) climbs.push(holds[i]);
 
   // --- the Skyneedle, the needle from Expo 88 that still stands at South Brisbane ---
@@ -1831,7 +1920,7 @@ function makeLeisure(map, scene, B, worldOf) {
       });
       if (near && day) climbs.forEach((h, ci) => {
         if ((h.fx - view.tx) ** 2 + (h.fz - view.tz) ** 2 > R2) return;
-        const height = h.top - h.foot - 6, y = h.foot + 1.5 + ((wall * 0.35 + rnd(ci + 60) * height) % height);
+        const height = Math.max(2, h.top - h.foot - 5), y = h.foot + 1 + ((wall * 0.35 + rnd(ci + 60) * height) % height);
         put("climber", h.fx + h.rx * 0.9, y, h.fz + h.rz * 0.9, Math.atan2(h.rz, -h.rx), SHIRTS[ci % SHIRTS.length]);
         put("rope", h.fx + h.rx * 0.5, y + 4.6, h.fz + h.rz * 0.5, 0, null, 0.14, Math.max(0.5, h.top - y - 4.6), 0.14);
       });
@@ -2731,6 +2820,10 @@ function start(map, transit, flood) {
 
   if (flood && flood.terrain && QUERY.get("terrain") !== "off") {
     try { useTerrain(flood.terrain, map.meta.size[0] * map.meta.unit, map.meta.size[1] * map.meta.unit); } catch (e) { console.warn("No terrain:", e); }
+    try {
+      const u = map.meta.unit, w = map.meta.size[0] * u, h = map.meta.size[1] * u;
+      refineCliffs(((map.play || {}).cliffs || []).map(pts => { const P = []; for (let i = 0; i < pts.length; i += 2) P.push([pts[i] * u - w / 2, h / 2 - pts[i + 1] * u]); return P; }));
+    } catch (e) { console.warn("Cliffs left smooth:", e); }
   }
   try { useGrids(map); } catch (e) { console.warn("No water or building grids:", e); }
   const B = builders(map), { W, H } = B;
@@ -2768,6 +2861,9 @@ function start(map, transit, flood) {
   const ground = B.land(0);
   addChunked(ground.top, lam(PAL.land), true);
   if (ground.skirt) add(ground.skirt, lam(PAL.board), false, false);
+  if (ground.fine) add(ground.fine, new THREE.MeshLambertMaterial({ vertexColors: true }), true, true);   // the land around cliffs and pits
+  if (ground.fine && ground.fine.userData.rock)                // bare rock on the faces, over any park or path painted across them
+    add(ground.fine.userData.rock, lam("#dcb594", { polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -32 }), false, true);
   // Things painted on the ground are nudged toward the camera so they never flicker against the land.
   const flatMat = colour => lam(colour, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
   const M = { green: lam(PAL.green), water: lam(PAL.water), road: lam(PAL.road), foot: lam(PAL.foot), busway: lam(PAL.busway),
@@ -3167,7 +3263,7 @@ function start(map, transit, flood) {
             gl_FragColor = vec4(vec3(0.16, 0.45, 0.86) * light, a * 0.84);
           }`,
       });
-      if (TERRAIN) FLOOD.mesh = new THREE.Mesh(B.land(1.8, cols * flood.meta.cell, rows * flood.meta.cell).top, mat);   // lies on the land
+      if (TERRAIN) FLOOD.mesh = new THREE.Mesh(B.land(1.8, cols * flood.meta.cell, rows * flood.meta.cell, true).top, mat);   // lies on the land
       else {
         FLOOD.mesh = new THREE.Mesh(new THREE.PlaneGeometry(cols * flood.meta.cell, rows * flood.meta.cell), mat);
         FLOOD.mesh.rotation.x = -Math.PI / 2;
