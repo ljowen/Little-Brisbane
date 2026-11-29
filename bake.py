@@ -15,7 +15,7 @@ of the box. Point lists are flat: [x0, y0, x1, y1, ...].
   roads      [[class, flags, points], ...]
                class: 0 motorway/trunk, 1 primary, 2 secondary/tertiary,
                       3 local street, 4 busway, 5 foot or cycle bridge
-               flags: 1 = bridge, 2 = tunnel
+               flags: 1 = bridge, 2 = tunnel, 4 = covered (under a roof)
   rail       [[flags, points], ...]
   ferry      [points, ...]                      ferry route lines
   buildings  rects: flat [cx, cy, width, depth, angle_deg, height_m] * n
@@ -202,6 +202,8 @@ def flags_of(tags):
         f |= 1
     if tags.get("tunnel") not in (None, "no"):
         f |= 2
+    if tags.get("covered") not in (None, "no") or tags.get("tunnel") == "building_passage":
+        f |= 4                                                 # under a roof or a building
     return f
 
 

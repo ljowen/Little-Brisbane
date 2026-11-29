@@ -75,11 +75,11 @@
   #follow { display: none; align-items: center; gap: 10px; pointer-events: auto; background: var(--chip);
             border: 1px solid var(--jacaranda); border-radius: 22px; padding: 6px 6px 6px 14px;
             backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  #floodCard { display: none; pointer-events: auto; background: var(--chip); border: 1px solid #a8763f; border-radius: 22px;
+  #floodCard { display: none; pointer-events: auto; background: var(--chip); border: 1px solid #2f78d9; border-radius: 22px;
                padding: 8px 10px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   #floodCard .row { margin-bottom: 6px; }
   #floodCard .chip { min-height: 34px; padding: 4px 12px; background: transparent; }
-  #floodCard .chip[aria-pressed="true"] { border-color: #a8763f; box-shadow: inset 0 0 0 1px #a8763f; }
+  #floodCard .chip[aria-pressed="true"] { border-color: #2f78d9; box-shadow: inset 0 0 0 1px #2f78d9; }
   #floodText { font-size: 12.5px; padding: 0 4px; } #floodText b { font-weight: 700; }
   #floodText small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
   #follow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -140,9 +140,9 @@
     <li>Live swaps the timetable for where ferries, trains and Metro really are. Without a relay of your own it is a snapshot a few minutes old.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The cars and the people on the footbridges are decoration, not data.</p>
+  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The cars and the people on the footpaths are decoration, not data.</p>
   <h3>The Flood button</h3>
-  <p>The brown water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
+  <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
   <h3>Credits</h3>
   <ul>
     <li>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL</li>
@@ -537,7 +537,30 @@ function builders(map) {
     mesh.castShadow = true; mesh.receiveShadow = true;
     return mesh;
   }
-  return { W, H, flatPolys, ribbons, buildings, trees, bridges, storyBridge, track };
+  // Where the line runs underground or under a roof, so trains and Metro can vanish there.
+  function tunnels() {
+    const cell = 30, make = lines => {
+      const grid = new Map(), flat = [];
+      for (const pts of lines) {
+        const T = track(pts);
+        for (let d = 0; d <= T.length; d += 7) {
+          const c = T.at(d), k = Math.floor(c[0] / cell) + "," + Math.floor(c[1] / cell);
+          (grid.get(k) || grid.set(k, []).get(k)).push(flat.length); flat.push(c[0], c[1]);
+        }
+      }
+      return (x, z) => {
+        const cx = Math.floor(x / cell), cz = Math.floor(z / cell);
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+          const list = grid.get((cx + a) + "," + (cz + b)); if (!list) continue;
+          for (const i of list) if ((flat[i] - x) ** 2 + (flat[i + 1] - z) ** 2 < 13 * 13) return true;
+        }
+        return false;
+      };
+    };
+    return { rail: make((map.rail || []).filter(r => (r[0] & 6) && r[1].length >= 4).map(r => r[1])),
+             metro: make((map.roads || []).filter(r => r[0] === 4 && (r[1] & 6) && r[2].length >= 4).map(r => r[2])) };
+  }
+  return { W, H, flatPolys, ribbons, buildings, trees, bridges, storyBridge, track, tunnels };
 }
 
 // Minimal GTFS-realtime reader: just the vehicle positions.
@@ -623,6 +646,7 @@ function makeFleet(transit, map, scene, heights) {
     const m = meshes[mode], i = used[mode];
     if (i >= m.instanceMatrix.count) return false;
     const px = path.x[lo] + dx * t, pz = path.z[lo] + dz * t, lift = heights && heights[mode] ? heights[mode](px, pz) : 0;
+    if (heights && heights.hide && heights.hide[mode] && heights.hide[mode](px, pz)) return false;   // underground here
     pos.set(px, y + lift + high / 2, pz);
     quat.setFromAxisAngle(UP, Math.atan2(-dz, dx)); scl.set(len, high, wide);
     m.setMatrixAt(i, mat.compose(pos, quat, scl)); m.setColorAt(i, colour); used[mode] = i + 1;
@@ -760,69 +784,94 @@ function makeFleet(transit, map, scene, heights) {
 // ---------- decoration: cars on the main roads, people on the footbridges ----------
 // None of this is data. Cars keep left, as they do in Brisbane, and thin out at night.
 function makeTraffic(map, scene, B, heights) {
-  const BASE = [2.7, 1.8, 1.5];
+  const BASE = [2.7, 1.8, 1.5, 1.2];
   const roads = [], walks = [], joins = new Map();
   for (const [cls, flags, pts] of map.roads || []) {
     if ((flags & 2) || pts.length < 4) continue;
-    if (cls <= 2) {
-      const T = B.track(pts); if (T.length < 25) continue;
+    const T = B.track(pts);
+    if (cls <= 2 && T.length >= 25) {
       const i = roads.push({ T, base: BASE[cls], lane: cls === 0 ? 3.6 : 2.6 }) - 1;
       for (const [k, atStart] of [[pts[0] + "," + pts[1], true], [pts[pts.length - 2] + "," + pts[pts.length - 1], false]])
         (joins.get(k) || joins.set(k, []).get(k)).push({ i, atStart }), roads[i][atStart ? "ka" : "kb"] = k;
-    } else if (cls === 5 && (flags & 1)) {
-      const T = B.track(pts); if (T.length > 70) walks.push({ T, base: 2.1, lane: 0.9 });
     }
+    // People keep to the footpath beside ordinary streets, and to the middle of footbridges.
+    if (cls === 5 && (flags & 1) && T.length > 40) walks.push({ T, base: 2.1, lane: 0.9, deck: true });
+    else if (cls >= 1 && cls <= 3 && !(flags & 1) && T.length > 30) walks.push({ T, base: 0.3, lane: [0, 8.5, 7, 5.2][cls], deck: false });
   }
-  const pickBy = list => {                                     // longer lines get more traffic
-    let total = 0; for (const l of list) total += l.T.length;
-    return () => { let r = Math.random() * total; for (const l of list) { r -= l.T.length; if (r <= 0) return l; } return list[0]; };
+  // A coarse grid of which lines pass where, so agents can be dealt out around the camera.
+  const CELL = 300;
+  const index = lines => {
+    const grid = new Map();
+    lines.forEach((L, i) => {
+      for (let d = 0; d <= L.T.length; d += 150) {
+        const c = L.T.at(d), k = Math.floor(c[0] / CELL) + "," + Math.floor(c[1] / CELL), list = grid.get(k) || grid.set(k, []).get(k);
+        if (list[list.length - 1] !== i) list.push(i);
+      }
+    });
+    return grid;
   };
   const box = new THREE.BoxGeometry(1, 1, 1), m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(),
         scl = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
   function group(lines, n, size, speeds, colours, height) {
     if (!lines.length) return null;
-    const choose = pickBy(lines), mesh = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), n), items = [];
+    const mesh = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), n), items = [];
     for (let i = 0; i < n; i++) {
-      const line = choose();
-      items.push({ line, d: Math.random() * line.T.length, dir: Math.random() < 0.5 ? 1 : -1, v: speeds[0] + Math.random() * (speeds[1] - speeds[0]) });
+      items.push({ line: null, d: 0, dir: 1, v: speeds[0] + Math.random() * (speeds[1] - speeds[0]), side: Math.random() < 0.5 ? 1 : -1 });
       mesh.setColorAt(i, col.set(colours[Math.floor(Math.random() * colours.length)]));
     }
     mesh.count = 0; mesh.frustumCulled = false; scene.add(mesh);
-    return { mesh, items, size, height, choose };
+    return { mesh, items, size, height, lines, grid: index(lines) };
   }
-  const cars = group(roads, 600, [10, 3.6, 4.4], [16, 30], ["#f4f1ea", "#d9dcdf", "#c9483a", "#2f6fb5", "#3b3f45", "#f2c230", "#f4f1ea", "#9aa3ab"], heights.metro);
-  const people = group(walks, 110, [2.2, 4.6, 2.2], [2.2, 4.5], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#8a5fd0"], heights.foot);
+  const cars = group(roads, 520, [10, 3.6, 4.4], [16, 30], ["#f4f1ea", "#d9dcdf", "#c9483a", "#2f6fb5", "#3b3f45", "#f2c230", "#f4f1ea", "#9aa3ab"], heights.metro);
+  const people = group(walks, 380, [2.2, 4.6, 2.2], [2.4, 4.6], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#8a5fd0", "#f08a3c", "#2b2a26"], heights.foot);
 
-  function step(g, dt, share, turnAtEnds) {
+  function spawn(g, it, cx, cz, R) {                           // somewhere within R of the camera's target
+    for (let tries = 0; tries < 4; tries++) {
+      const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * R;
+      const list = g.grid.get(Math.floor((cx + Math.cos(a) * r) / CELL) + "," + Math.floor((cz + Math.sin(a) * r) / CELL));
+      if (!list) continue;
+      it.line = g.lines[list[Math.floor(Math.random() * list.length)]];
+      it.d = Math.random() * it.line.T.length; it.dir = Math.random() < 0.5 ? 1 : -1;
+      return true;
+    }
+    it.line = null; return false;
+  }
+  function step(g, dt, share, turnAtEnds, cx, cz, R) {
     if (!g) return;
-    const count = Math.round(g.items.length * share);
+    const count = Math.round(g.items.length * share), keep = (R * 1.35) ** 2;
+    let shown = 0;
     for (let i = 0; i < count; i++) {
-      const it = g.items[i]; let L = it.line;
+      const it = g.items[i];
+      if (!it.line && !spawn(g, it, cx, cz, R)) continue;
+      let L = it.line;
       it.d += it.dir * it.v * dt;
       if (it.d < 0 || it.d > L.T.length) {
         if (turnAtEnds) { it.dir = -it.dir; it.d = Math.min(L.T.length, Math.max(0, it.d)); }
         else {
           const next = (joins.get(it.d < 0 ? L.ka : L.kb) || []).filter(j => roads[j.i] !== L);
           if (next.length) { const j = next[Math.floor(Math.random() * next.length)]; L = it.line = roads[j.i]; it.dir = j.atStart ? 1 : -1; it.d = j.atStart ? 0 : L.T.length; }
-          else { L = it.line = g.choose(); it.d = Math.random() * L.T.length; }
+          else if (!spawn(g, it, cx, cz, R)) continue; else L = it.line;
         }
       }
       const a = L.T.at(it.d - 2), b = L.T.at(it.d + 2), c = L.T.at(it.d);
+      if ((c[0] - cx) ** 2 + (c[1] - cz) ** 2 > keep) { if (!spawn(g, it, cx, cz, R)) continue; L = it.line; continue; }
       let tx = (b[0] - a[0]) * it.dir, tz = (b[1] - a[1]) * it.dir; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
-      const x = c[0] + tz * L.lane, z = c[1] - tx * L.lane;      // step to the left of travel
-      pos.set(x, L.base + g.height(x, z) + g.size[1] / 2, z);
+      const off = turnAtEnds ? L.lane * (L.deck ? it.side : it.side * it.dir) : L.lane;   // cars keep left; people pick a side
+      const x = c[0] + tz * off, z = c[1] - tx * off;
+      pos.set(x, L.base + (turnAtEnds && !L.deck ? 0 : g.height(x, z)) + g.size[1] / 2, z);
       quat.setFromAxisAngle(UP, Math.atan2(-tz, tx)); scl.set(g.size[0], g.size[1], g.size[2]);
-      g.mesh.setMatrixAt(i, m4.compose(pos, quat, scl));
+      g.mesh.setMatrixAt(shown++, m4.compose(pos, quat, scl));
     }
-    g.mesh.count = count; g.mesh.instanceMatrix.needsUpdate = true;
+    g.mesh.count = shown; g.mesh.instanceMatrix.needsUpdate = true;
   }
   const bell = (h, mid, wide) => Math.exp(-(((h - mid) / wide) ** 2));
   return {
-    update(dt, t, night) {
+    update(dt, t, night, view) {
       const h = t / 3600, busy = Math.min(1, 0.1 + 0.55 * bell(h, 13, 5) + 0.5 * bell(h, 8, 1.3) + 0.5 * bell(h, 17.2, 1.5));
-      step(cars, dt, busy, false);
-      step(people, dt, Math.min(1, 0.05 + bell(h, 12.5, 4.5)), true);
+      step(cars, dt, view.dist > 9000 ? 0 : busy, false, view.tx, view.tz, Math.min(2600, Math.max(500, view.dist * 0.55)));
+      step(people, dt, view.dist > 3200 ? 0 : Math.min(1, 0.04 + bell(h, 12.5, 4.5) + 0.25 * bell(h, 19, 2)), true, view.tx, view.tz, Math.min(900, Math.max(260, view.dist * 0.3)));
       if (cars) cars.mesh.material.emissive.setScalar(0.4 * night);   // headlights, more or less
+      if (people) people.mesh.material.emissive.setScalar(0.12 * night);
     },
   };
 }
@@ -924,6 +973,7 @@ function start(map, transit, flood) {
   add(B.buildings(), M.building, true, true);
   const trees = B.trees(4500); trees.castShadow = true; trees.receiveShadow = true; scene.add(trees);
   let traffic = null;
+  try { BR.heights.hide = B.tunnels(); } catch (e) { console.warn("No tunnel data:", e); }
   try { traffic = makeTraffic(map, scene, B, BR.heights); } catch (e) { console.warn("No traffic:", e); }
   let fleet = null;
   if (transit) { try { fleet = makeFleet(transit, map, scene, BR.heights); } catch (e) { console.warn("Timetable not usable:", e); } }
@@ -1108,7 +1158,7 @@ function start(map, transit, flood) {
     if (fleet) { showFleet(LIVE.on && LIVE.ready ? fleet.updateLive(performance.now()) : fleet.update(clock.t)); track(); }
     if (traffic) {
       const nowMs = performance.now(), dtw = clock.playing ? Math.min(0.1, (nowMs - (render.last || nowMs)) / 1000) : 0;
-      render.last = nowMs; traffic.update(dtw, clock.t, night);
+      render.last = nowMs; traffic.update(dtw, clock.t, night, view);
     }
     setDaylight(clock.t);
     if (FLOOD.step) FLOOD.step(t0);
@@ -1148,7 +1198,7 @@ function start(map, transit, flood) {
   }
 
   // ---------- historic floods ----------
-  // A sheet of brown water just above street level. It is only ever drawn inside the council's mapped
+  // A sheet of blue water just above street level. It is only ever drawn inside the council's mapped
   // outline of the chosen flood; terrain heights decide the order in which that outline fills.
   const FLOOD = { on: null, level: 0, target: 0, mesh: null, tex: null };
   if (flood && flood.meta && flood.meta.events && flood.meta.events.length) {
@@ -1168,7 +1218,7 @@ function start(map, transit, flood) {
             float e = texture2D(tFlood, vUv).r * 255.0;
             float a = 1.0 - smoothstep(level - 0.9, level + 0.9, e);
             if (a < 0.02) discard;
-            gl_FragColor = vec4(vec3(0.58, 0.44, 0.27) * light, a * 0.9);
+            gl_FragColor = vec4(vec3(0.16, 0.45, 0.86) * light, a * 0.84);
           }`,
       });
       FLOOD.mesh = new THREE.Mesh(new THREE.PlaneGeometry(cols * flood.meta.cell, rows * flood.meta.cell), mat);

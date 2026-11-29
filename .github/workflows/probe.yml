@@ -1,0 +1,33 @@
+# Temporary: checks which open aircraft-position services a web page could read.
+name: Probe plane feeds
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/probe.yml]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the services
+        run: |
+          mkdir out && cd out
+          i=0
+          for u in "https://api.adsb.lol/v2/point/-27.38/153.12/30" "https://api.airplanes.live/v2/point/-27.38/153.12/30" "https://opendata.adsb.fi/api/v2/lat/-27.38/lon/153.12/dist/30" "https://api.adsb.one/v2/point/-27.38/153.12/30" "https://opensky-network.org/api/states/all?lamin=-27.75&lomin=152.7&lamax=-27.1&lomax=153.5"; do
+            i=$((i+1))
+            echo "=== $u" >> report.txt
+            curl -s -L -m 30 -H "Origin: https://ljowen.github.io" -D "h$i.txt" -o "p$i.json" -w "status %{http_code} bytes %{size_download} type %{content_type}\n" "$u" >> report.txt 2>&1 || echo "curl failed" >> report.txt
+            grep -i "access-control-allow-origin\|ratelimit\|retry-after" "h$i.txt" >> report.txt || echo "(no allow-origin header)" >> report.txt
+            head -c 700 "p$i.json" >> report.txt; echo >> report.txt
+          done
+          rm -f h*.txt; cat report.txt
+      - name: Publish to the 'probe' branch
+        working-directory: out
+        run: |
+          git init -q -b probe
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Probe"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" probe
