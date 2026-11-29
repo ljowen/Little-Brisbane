@@ -10,8 +10,8 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main, greater, houses]
-    paths: [config.py, fetch_osm.py, fetch_pbf.py, bake.py, bake_gtfs.py, bake_flood.py, preview.html, app.html, build_preview.py, .github/workflows/bake.yml]
+    branches: [main, greater, houses, trees]
+    paths: [config.py, fetch_osm.py, fetch_pbf.py, fetch_council_trees.py, bake.py, bake_gtfs.py, bake_flood.py, preview.html, app.html, build_preview.py, .github/workflows/bake.yml]
   schedule:
     - cron: "0 18 * * 0"     # early Monday in Brisbane: pick up timetable changes
 
@@ -61,6 +61,15 @@ jobs:
           set -o pipefail
           python3 -u fetch_pbf.py ${{ inputs.refresh && '--force' || '' }} 2>&1 | tee fetch_log.txt
 
+      # The council's tree-by-tree records. Optional: the bake carries on without them.
+      - name: Fetch council trees
+        continue-on-error: true
+        timeout-minutes: 6
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 -u fetch_council_trees.py 2>&1 | tee trees_log.txt
+
       - name: Save raw OpenStreetMap data
         if: always() && hashFiles('data/raw/*.json') != ''
         uses: actions/cache/save@v4
@@ -107,7 +116,7 @@ jobs:
         if: always()
         run: |
           mkdir -p dist
-          cp fetch_log.txt bake_log.txt gtfs_log.txt flood_log.txt dist/ 2>/dev/null || true
+          cp fetch_log.txt bake_log.txt gtfs_log.txt flood_log.txt trees_log.txt dist/ 2>/dev/null || true
           ls -la dist data/raw 2>/dev/null > dist/files.txt || true
 
       - name: Report

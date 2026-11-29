@@ -23,6 +23,9 @@ of the box. Point lists are flat: [x0, y0, x1, y1, ...].
   labels     [[x, y, kind, name], ...]          kind: station | ferry | bridge | airport
   aero       runways and taxiways as point lists, aprons as polygons
   river      [points, ...]                      centre line of the Brisbane River
+  green      parks and lawns; bush: woodland and reserves; wetland: mangroves and marsh
+  trees      flat [x, y, type, ...]             individually mapped trees; type indexes tree_types
+  signals    flat [x, y, ...]                   one point per signalled intersection
 
 Map data (c) OpenStreetMap contributors, ODbL.
 """
@@ -173,6 +176,84 @@ def sea_polygons(elements):
     print(f"  coastline: {len(parts)} stretches, {len(faces)} pieces, {len(sea)} are sea "
           f"({sum(f.area for f in sea)/1e6:.1f} km2)")
     return sea
+
+
+TREE_TYPES = ["tree", "eucalypt", "jacaranda", "poinciana", "fig", "palm", "pine", "mangrove"]
+TREE_WORDS = [   # first match wins; matched against species, genus and common-name tags, lower case
+    (1, ("eucalypt", "corymbia", "angophora", "lophostemon", "gum", "ironbark", "bloodwood", "stringybark", "brush box", "tallowwood", "melaleuca", "paperbark")),
+    (2, ("jacaranda",)),
+    (3, ("delonix", "poinciana")),
+    (4, ("ficus", "fig")),
+    (5, ("palm", "archontophoenix", "livistona", "phoenix", "syagrus", "roystonea", "wodyetia", "howea", "washingtonia")),
+    (6, ("araucaria", "agathis", "pinus", "pine", "callitris", "cupress", "casuarina", "she-oak", "sheoak")),
+    (7, ("mangrove", "avicennia", "rhizophora")),
+]
+
+
+def tree_type(tags):
+    text = " ".join(str(tags.get(k, "")) for k in ("species", "genus", "taxon", "species:en", "name")).lower()
+    if not text.strip():
+        return 0
+    for kind, words in TREE_WORDS:
+        if any(w in text for w in words):
+            return kind
+    return 0
+
+
+def tree_layer(*sources):
+    """Individually mapped trees: flat [x, y, type, ...]."""
+    out, seen, kinds = [], set(), [0] * len(TREE_TYPES)
+    for elements in sources:
+        for el in elements:
+            if el.get("type") != "node" or "lat" not in el:
+                continue
+            x, y = proj(el["lat"], el["lon"])
+            if not (0 <= x <= WIDTH and 0 <= y <= HEIGHT):
+                continue
+            key = (int(x // 3), int(y // 3))                   # one tree per 3 m cell
+            if key in seen:
+                continue
+            seen.add(key)
+            k = tree_type(el.get("tags", {}))
+            kinds[k] += 1
+            out += [q(x), q(y), k]
+    print("  mapped trees: " + ", ".join(f"{TREE_TYPES[i]} {n}" for i, n in enumerate(kinds) if n))
+    return out
+
+
+def signal_layer(elements):
+    """Traffic signals, one point per intersection: flat [x, y, ...]."""
+    cells = {}
+    for el in elements:
+        if el.get("type") != "node" or "lat" not in el:
+            continue
+        x, y = proj(el["lat"], el["lon"])
+        if 0 <= x <= WIDTH and 0 <= y <= HEIGHT:
+            cells.setdefault((int(x // 45), int(y // 45)), []).append((x, y))
+    out, used = [], set()
+    for key in sorted(cells):
+        if key in used:
+            continue
+        pts = []
+        for dx in (0, 1):                                      # merge with the cells to the east and north
+            for dy in (-1, 0, 1):
+                k2 = (key[0] + dx, key[1] + dy)
+                if k2 in cells and k2 not in used and (dx or dy >= 0):
+                    near = [p for p in cells[k2] if not pts or math.hypot(p[0] - pts[0][0], p[1] - pts[0][1]) < 45]
+                    if len(near) == len(cells[k2]):
+                        used.add(k2)
+                    pts += near
+        if pts:
+            out += [q(sum(p[0] for p in pts) / len(pts)), q(sum(p[1] for p in pts) / len(pts))]
+    return out
+
+
+def green_kind(tags):
+    if tags.get("natural") == "wetland":
+        return "wetland"
+    if tags.get("natural") in ("wood", "scrub") or tags.get("landuse") == "forest" or tags.get("leisure") == "nature_reserve":
+        return "bush"
+    return "park"
 
 
 def aero_layer(elements):
@@ -402,7 +483,12 @@ def main():
                        extra=sea_polygons(raw_water))
     river = river_line(raw_water)
     aero, aero_names = aero_layer(load("aero"))
-    green = area_layer(load("green"), config.TOL_GREEN, config.MIN_GREEN_AREA)
+    raw_green = load("green")
+    green = area_layer(raw_green, config.TOL_GREEN, config.MIN_GREEN_AREA, skip=lambda t: green_kind(t) != "park")
+    bush = area_layer(raw_green, config.TOL_GREEN, config.MIN_GREEN_AREA, skip=lambda t: green_kind(t) != "bush")
+    wetland = area_layer(raw_green, config.TOL_GREEN, config.MIN_GREEN_AREA, skip=lambda t: green_kind(t) != "wetland")
+    trees = tree_layer(load("trees"), load("council_trees"))
+    signals = signal_layer(load("signals"))
     roads = road_layer(load("roads"))
     raw_rail, raw_ferry = load("rail"), load("ferry")
     rail = rail_layer(raw_rail)
@@ -414,7 +500,8 @@ def main():
     counts = {"water": len(water), "green": len(green), "roads": len(roads),
               "rail": len(rail), "ferry": len(ferry), "building_rects": n_rect,
               "building_polys": n_poly, "labels": len(labels), "runways": len(aero["runways"]),
-              "river_lines": len(river)}
+              "river_lines": len(river), "bush": len(bush), "wetland": len(wetland), "mapped_trees": len(trees) // 3,
+              "signals": len(signals) // 2}
     doc = {
         "meta": {
             "schema": 1, "name": "Tiny Brisbane",
@@ -426,6 +513,7 @@ def main():
         },
         "water": water, "green": green, "roads": roads, "rail": rail,
         "ferry": ferry, "buildings": buildings, "labels": labels, "aero": aero, "river": river,
+        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals,
     }
     text = json.dumps(doc, separators=(",", ":"), ensure_ascii=False)
     os.makedirs(os.path.dirname(config.OUT_FILE), exist_ok=True)

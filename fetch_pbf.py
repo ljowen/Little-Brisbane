@@ -29,14 +29,14 @@ M_LON = 111195.0 * math.cos(math.radians((S + N) / 2))
 
 KEEP = ("name", "building", "building:levels", "height", "layer", "location", "bridge", "tunnel", "covered",
         "highway", "railway", "service", "route", "amenity", "natural", "water", "waterway", "leisure",
-        "landuse", "man_made", "aeroway", "wetland")
+        "landuse", "man_made", "aeroway", "wetland", "species", "genus", "taxon", "species:en", "leaf_type")
 ROADS = {"motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "motorway_link",
          "trunk_link", "primary_link", "secondary_link", "busway", "bus_guideway", "pedestrian"}
 FOOT = {"footway", "cycleway", "path"}
 GREEN_LEISURE = {"park", "garden", "pitch", "golf_course", "nature_reserve"}
 GREEN_LANDUSE = {"grass", "forest", "recreation_ground", "village_green", "cemetery"}
 GREEN_NATURAL = {"wood", "scrub", "wetland"}
-LAYERS = ("water", "green", "roads", "rail", "ferry", "bridges", "buildings", "aero")
+LAYERS = ("water", "green", "roads", "rail", "ferry", "bridges", "buildings", "aero", "trees", "signals")
 
 
 class Out:
@@ -98,11 +98,18 @@ class Handler(osmium.SimpleHandler):
 
     def node(self, n):
         t = n.tags
-        if not (t.get("railway") == "station" or t.get("amenity") == "ferry_terminal"):
+        if t.get("railway") == "station":
+            layer = "rail"
+        elif t.get("amenity") == "ferry_terminal":
+            layer = "ferry"
+        elif t.get("natural") == "tree":
+            layer = "trees"
+        elif t.get("highway") == "traffic_signals":
+            layer = "signals"
+        else:
             return
         if not n.location.valid() or not inside(n.location.lat, n.location.lon, 0):
             return
-        layer = "rail" if t.get("railway") == "station" else "ferry"
         self.out[layer].add({"type": "node", "id": n.id, "lat": n.location.lat, "lon": n.location.lon, "tags": tags_of(n)})
 
     def way(self, w):
