@@ -7,7 +7,7 @@ skipped unless --force is given. Standard library only.
 
 Map data (c) OpenStreetMap contributors, ODbL.
 """
-import json, os, sys, time, urllib.parse, urllib.request
+import json, os, sys, time, urllib.error, urllib.parse, urllib.request
 import config
 
 S, W, N, E = config.BBOX
@@ -52,15 +52,19 @@ LAYERS = {
 
 
 def fetch(name, body):
-    query = f"[out:json][timeout:300];({body});out geom;"
+    """Return (raw bytes, element count), or raise RuntimeError after all tries."""
+    query = f"[out:json][timeout:120];({body});out geom;"
     data = urllib.parse.urlencode({"data": query}).encode()
     last = None
-    for attempt in range(4):
+    for attempt in range(2 * len(config.OVERPASS_URLS)):
         url = config.OVERPASS_URLS[attempt % len(config.OVERPASS_URLS)]
+        host = urllib.parse.urlparse(url).netloc
+        started = time.time()
         try:
             req = urllib.request.Request(url, data=data, headers={
-                "User-Agent": "tiny-brisbane-bake/0.1 (hobby project)"})
-            with urllib.request.urlopen(req, timeout=330) as r:
+                "User-Agent": "tiny-brisbane-bake/0.1 (hobby project; github.com/ljowen)",
+                "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=150) as r:
                 raw = r.read()
             parsed = json.loads(raw)          # fails loudly on an HTML error page
             if "elements" not in parsed:
@@ -69,11 +73,16 @@ def fetch(name, body):
                 raise ValueError("Overpass remark: " + parsed["remark"])
             return raw, len(parsed["elements"])
         except Exception as e:                # noqa: BLE001 - retry any failure
-            last = e
-            wait = 10 * (attempt + 1)
-            print(f"  {name}: {e!r} from {url}; retrying in {wait}s")
-            time.sleep(wait)
-    raise SystemExit(f"Giving up on layer '{name}': {last!r}")
+            detail = ""
+            if isinstance(e, urllib.error.HTTPError):
+                try:
+                    detail = " body: " + e.read(300).decode("utf-8", "replace").replace("\n", " ")
+                except Exception:             # noqa: BLE001
+                    pass
+            last = f"{type(e).__name__}: {e}{detail}"
+            print(f"  {name}: {host} failed after {time.time()-started:.0f}s - {last}", flush=True)
+            time.sleep(5)
+    raise RuntimeError(last)
 
 
 def main():
@@ -83,17 +92,25 @@ def main():
     if unknown:
         raise SystemExit(f"Unknown layer(s) {unknown}. Choose from {list(LAYERS)}")
     os.makedirs(config.RAW_DIR, exist_ok=True)
+    failed = []
     for name in (args or LAYERS):
         path = os.path.join(config.RAW_DIR, name + ".json")
         if os.path.exists(path) and not force:
-            print(f"{name}: cached ({os.path.getsize(path)/1e6:.1f} MB), skipping")
+            print(f"{name}: cached ({os.path.getsize(path)/1e6:.1f} MB), skipping", flush=True)
             continue
-        print(f"{name}: fetching ...")
-        raw, n = fetch(name, LAYERS[name])
+        print(f"{name}: fetching ...", flush=True)
+        try:
+            raw, n = fetch(name, LAYERS[name])
+        except RuntimeError as e:
+            print(f"{name}: GAVE UP - {e}", flush=True)
+            failed.append(name)
+            continue
         with open(path, "wb") as f:
             f.write(raw)
-        print(f"{name}: {n} elements, {len(raw)/1e6:.1f} MB")
+        print(f"{name}: {n} elements, {len(raw)/1e6:.1f} MB", flush=True)
         time.sleep(2)                         # be polite to the public server
+    if failed:
+        raise SystemExit(f"Failed layers: {failed}. Run again to retry just those.")
     print("Done. Next: python3 bake.py")
 
 

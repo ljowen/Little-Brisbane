@@ -3,3 +3,4 @@ data/tiny_brisbane.json
 dist/
 bake_log.txt
 __pycache__/
+fetch_log.txt

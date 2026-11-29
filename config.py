@@ -40,7 +40,9 @@ MAP_BUDGET_GZ = 1_000_000
 
 OVERPASS_URLS = [
     "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ]
 RAW_DIR = "data/raw"
 OUT_FILE = "data/tiny_brisbane.json"

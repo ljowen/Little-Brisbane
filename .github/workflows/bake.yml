@@ -52,7 +52,10 @@ jobs:
           restore-keys: osm-raw-${{ hashFiles('config.py', 'fetch_osm.py') }}-
 
       - name: Fetch from Overpass
-        run: python3 fetch_osm.py ${{ inputs.refresh && '--force' || '' }}
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 -u fetch_osm.py ${{ inputs.refresh && '--force' || '' }} 2>&1 | tee fetch_log.txt
 
       - name: Save raw OpenStreetMap data
         if: always() && hashFiles('data/raw/*.json') != ''
@@ -66,14 +69,21 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          python3 bake.py | tee bake_log.txt
+          python3 -u bake.py 2>&1 | tee bake_log.txt
 
       - name: Pack the preview
         if: always() && hashFiles('data/tiny_brisbane.json') != ''
         run: |
           python3 build_preview.py
-          cp data/tiny_brisbane.json bake_log.txt dist/
+          cp data/tiny_brisbane.json dist/
           cp dist/tiny-brisbane-preview.html dist/index.html
+
+      - name: Collect logs
+        if: always()
+        run: |
+          mkdir -p dist
+          cp fetch_log.txt bake_log.txt dist/ 2>/dev/null || true
+          ls -la dist data/raw 2>/dev/null > dist/files.txt || true
 
       - name: Report
         if: always() && hashFiles('bake_log.txt') != ''
@@ -93,8 +103,8 @@ jobs:
           path: dist/
           retention-days: 30
 
-      - name: Publish results to the 'baked' branch
-        if: always() && hashFiles('dist/*') != ''
+      - name: Publish results and logs to the 'baked' branch
+        if: always()
         working-directory: dist
         run: |
           git init -q -b baked
