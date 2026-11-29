@@ -56,7 +56,7 @@ def fetch(name, body):
     query = f"[out:json][timeout:120];({body});out geom;"
     data = urllib.parse.urlencode({"data": query}).encode()
     last = None
-    for attempt in range(len(config.OVERPASS_URLS)):
+    for attempt in range(3 * len(config.OVERPASS_URLS)):
         url = config.OVERPASS_URLS[attempt % len(config.OVERPASS_URLS)]
         host = urllib.parse.urlparse(url).netloc
         started = time.time()
@@ -64,7 +64,7 @@ def fetch(name, body):
             req = urllib.request.Request(url, data=data, headers={
                 "User-Agent": "tiny-brisbane-bake/0.1 (hobby project; github.com/ljowen)",
                 "Accept": "application/json"})
-            with urllib.request.urlopen(req, timeout=140) as r:
+            with urllib.request.urlopen(req, timeout=100) as r:
                 raw = r.read()
             parsed = json.loads(raw)          # fails loudly on an HTML error page
             if "elements" not in parsed:
@@ -81,7 +81,8 @@ def fetch(name, body):
                     pass
             last = f"{type(e).__name__}: {e}{detail}"
             print(f"  {name}: {host} failed after {time.time()-started:.0f}s - {last}", flush=True)
-            time.sleep(5)
+            # back off harder after each full pass over the mirrors
+            time.sleep(5 if (attempt + 1) % len(config.OVERPASS_URLS) else 30 * (attempt + 1) // len(config.OVERPASS_URLS))
     raise RuntimeError(last)
 
 
