@@ -33,11 +33,21 @@
   h1 { margin: 0; font-size: 17px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; }
   h1 span { color: var(--jacaranda); }
   #bar {
-    position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px;
-    align-items: center; padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
-    pointer-events: none;
+    position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 8px;
+    padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 12px); pointer-events: none;
+    max-width: 560px; margin: 0 auto;
   }
-  #bar > * { pointer-events: auto; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row > *, #clock { pointer-events: auto; }
+  #clock {
+    display: none; grid-template-columns: auto auto 1fr auto; gap: 4px 10px; align-items: center;
+    background: var(--chip); border: 1px solid var(--line); border-radius: 22px; padding: 8px 10px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #clock .chip { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; min-width: 64px; justify-content: center; }
+  #time { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; min-width: 7ch; text-align: center; }
+  #scrub { width: 100%; min-width: 0; height: 32px; accent-color: var(--jacaranda); touch-action: pan-y; }
+  #fleet { grid-column: 1 / -1; color: var(--muted); font-size: 12px; padding: 0 4px; font-variant-numeric: tabular-nums; }
   .chip {
     font: inherit; color: var(--ink); background: var(--chip); text-decoration: none;
     border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; min-height: 40px;
@@ -60,13 +70,23 @@
 <header><h1>Tiny <span>Brisbane</span></h1></header>
 <div id="stats"></div>
 <div id="bar">
-  <button class="chip" id="tilt" aria-pressed="true">Tilt-shift</button>
-  <button class="chip" id="reset">Reset view</button>
-  <a class="chip" href="tiny-brisbane-preview.html">2D map</a>
-  <span id="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</span>
+  <div id="clock">
+    <button class="chip" id="play" aria-label="Pause the clock">Pause</button>
+    <output id="time" aria-live="off">--:--</output>
+    <input id="scrub" type="range" min="0" max="1439" step="1" value="0" aria-label="Time of day">
+    <button class="chip" id="speed" aria-label="Clock speed">20×</button>
+    <div id="fleet"></div>
+  </div>
+  <div class="row">
+    <button class="chip" id="tilt" aria-pressed="true">Tilt-shift</button>
+    <button class="chip" id="reset">Reset view</button>
+    <a class="chip" href="tiny-brisbane-preview.html">2D map</a>
+    <span id="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://translink.com.au/about-translink/open-data">Translink</a></span>
+  </div>
 </div>
 <div id="msg"><p>Building the model…</p></div>
 <script id="inline-data" type="application/json"></script>
+<script id="inline-transit" type="application/json"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 "use strict";
@@ -83,6 +103,17 @@ async function loadMap() {
     try { const r = await fetch(url, { cache: "no-store" }); if (r.ok) return await r.json(); } catch (e) { /* next */ }
   }
   throw new Error("No baked map found. Run bake.py first.");
+}
+
+async function loadTransit() {
+  try {
+    const inline = $("inline-transit").textContent.trim();
+    if (inline) return JSON.parse(inline);
+    for (const url of ["data/tiny_transit.json", "data/test_transit.json"]) {
+      try { const r = await fetch(url, { cache: "no-store" }); if (r.ok) return await r.json(); } catch (e) { /* next */ }
+    }
+  } catch (e) { console.warn("Timetable not usable:", e); }
+  return null;                                                // the model still works without vehicles
 }
 
 // Small deterministic random, so the model looks the same on every visit.
@@ -249,6 +280,91 @@ function builders(map) {
   return { W, H, flatPolys, ribbons, buildings, trees };
 }
 
+// ---------- vehicles that follow the timetable ----------
+// Sizes are about twice real life so they read at model scale.
+const KIND = {
+  ferry: { cars: 1, len: 46, wide: 15, high: 5, y: 0.9, gap: 0, colour: "#1f74c4", body: "#ffffff", max: 96 },
+  rail:  { cars: 6, len: 30, wide: 9, high: 9, y: 3.1, gap: 3, colour: "#f2c230", body: "#dfe3e6", max: 600 },
+  metro: { cars: 3, len: 15, wide: 7, high: 7, y: 2.5, gap: 1.5, colour: "#19a7b8", body: "#19a7b8", max: 240 },
+};
+function makeFleet(transit, map, scene) {
+  const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
+  const paths = transit.paths.map(flat => {
+    const n = flat.length / 2, x = new Float32Array(n), z = new Float32Array(n), cum = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      x[i] = flat[2 * i] * U - W / 2; z[i] = H / 2 - flat[2 * i + 1] * U;
+      if (i) cum[i] = cum[i - 1] + Math.hypot(x[i] - x[i - 1], z[i] - z[i - 1]);
+    }
+    return { n, x, z, cum, length: cum[n - 1] };
+  });
+  const patterns = [];
+  for (const [ri, pi, keys, starts] of transit.patterns) {
+    const route = transit.routes[ri], kind = KIND[route[0]], path = paths[pi];
+    if (!kind || !path || path.n < 2) continue;
+    // The baked distances were measured before rounding to the grid, so rescale to this path.
+    const k = path.length / Math.max(1, keys[keys.length - 1]);
+    patterns.push({ mode: route[0], path, keys, k, starts, t0: keys[0], t1: keys[keys.length - 2],
+                    // Translink colours every ferry teal, which vanishes against the river, so ferries keep CityCat blue.
+                    colour: new THREE.Color(route[0] !== "ferry" && /^[0-9a-f]{6}$/.test(route[3]) ? "#" + route[3] : kind.colour) });
+  }
+  const box = new THREE.BoxGeometry(1, 1, 1), meshes = {}, used = {};
+  for (const mode in KIND) {
+    const extra = mode === "ferry" ? 2 : 1;                    // ferries get a hull and a cabin
+    const m = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), KIND[mode].max * extra);
+    m.setColorAt(0, new THREE.Color());                        // creates the colour buffer at full size
+    m.count = 0; m.frustumCulled = false; scene.add(m); meshes[mode] = m;
+  }
+  const mat = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3();
+  const UP = new THREE.Vector3(0, 1, 0), body = {};
+  for (const mode in KIND) body[mode] = new THREE.Color(KIND[mode].body);
+
+  function place(mode, path, d, len, high, wide, y, colour) {
+    if (d < 0 || d > path.length) return;
+    let lo = 0, hi = path.n - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (path.cum[mid] <= d) lo = mid; else hi = mid; }
+    const span = path.cum[lo + 1] - path.cum[lo], t = span ? (d - path.cum[lo]) / span : 0;
+    const dx = path.x[lo + 1] - path.x[lo], dz = path.z[lo + 1] - path.z[lo];
+    const m = meshes[mode], i = used[mode];
+    if (i >= m.instanceMatrix.count) return;
+    pos.set(path.x[lo] + dx * t, y + high / 2, path.z[lo] + dz * t);
+    quat.setFromAxisAngle(UP, Math.atan2(-dz, dx)); scl.set(len, high, wide);
+    m.setMatrixAt(i, mat.compose(pos, quat, scl)); m.setColorAt(i, colour); used[mode] = i + 1;
+  }
+  const lower = (a, v) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; } return lo; };
+  const counts = { ferry: 0, rail: 0, metro: 0 };
+
+  function update(T) {
+    for (const mode in KIND) { used[mode] = 0; counts[mode] = 0; }
+    for (const p of patterns) {
+      const kind = KIND[p.mode];
+      for (let day = 0; day <= 86400; day += 86400) {          // trips that began before midnight still run after it
+        const t = T + day;
+        for (let i = lower(p.starts, t - p.t1); i < p.starts.length && p.starts[i] <= t - p.t0; i++) {
+          const rel = t - p.starts[i], keys = p.keys;
+          let j = 0; while (j + 2 < keys.length - 2 && keys[j + 2] <= rel) j += 2;
+          const dt = keys[j + 2] - keys[j], f = dt > 0 ? Math.min(1, Math.max(0, (rel - keys[j]) / dt)) : 0;
+          const d = (keys[j + 1] + (keys[j + 3] - keys[j + 1]) * f) * p.k;
+          counts[p.mode]++;
+          if (p.mode === "ferry") {
+            place("ferry", p.path, d, kind.len, kind.high, kind.wide, kind.y, body.ferry);
+            place("ferry", p.path, d, kind.len * 0.55, kind.high * 1.9, kind.wide * 0.7, kind.y + kind.high * 0.6, p.colour);
+          } else {
+            for (let c = 0; c < kind.cars; c++)
+              place(p.mode, p.path, d - c * (kind.len + kind.gap), kind.len, kind.high, kind.wide, kind.y,
+                    c === 0 || p.mode === "metro" ? p.colour : body[p.mode]);
+          }
+        }
+      }
+    }
+    for (const mode in KIND) {
+      const m = meshes[mode]; m.count = used[mode];
+      m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    }
+    return counts;
+  }
+  return { update, day: transit.meta.day || "Weekday" };
+}
+
 // ---------- tilt-shift post-processing ----------
 const VERT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
 const AMOUNT = "uniform float focus, band, fall; float amount(float y){ return smoothstep(band, band + fall, abs(y - focus)); }";
@@ -274,7 +390,7 @@ void main(){
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
 
-function start(map) {
+function start(map, transit) {
   const canvas = $("c");
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); }
@@ -314,6 +430,8 @@ function start(map) {
   add(B.ribbons((map.rail || []).filter(r => !(r[0] & 2)).map(r => r[1]), 5, 3.0), lam(PAL.rail), false, true);
   add(B.buildings(), new THREE.MeshLambertMaterial({ vertexColors: true }), true, true);
   const trees = B.trees(4500); trees.castShadow = true; trees.receiveShadow = true; scene.add(trees);
+  let fleet = null;
+  if (transit) { try { fleet = makeFleet(transit, map, scene); } catch (e) { console.warn("Timetable not usable:", e); } }
 
   // Sun in the northern sky, as it is in Brisbane, so shadows fall to the south.
   scene.add(new THREE.HemisphereLight(0xffffff, 0xcdbf9f, 0.72));
@@ -376,6 +494,7 @@ function start(map) {
                         view.tz + view.dist * cp * Math.cos(view.yaw));
     camera.near = Math.max(20, view.dist * 0.2); camera.far = view.dist * 3 + 14000;
     camera.updateProjectionMatrix(); camera.lookAt(view.tx, 0, view.tz);
+    if (fleet) showFleet(fleet.update(clock.t));
     if (firstFrame) { renderer.shadowMap.needsUpdate = true; }
     if (!tiltShift) {
       renderer.setRenderTarget(null); renderer.render(scene, camera);
@@ -400,6 +519,49 @@ function start(map) {
       $("stats").textContent = (performance.now() - t0).toFixed(1) + " ms · " +
         Math.round(scene.children.reduce((n, m) => n + (m.geometry && m.geometry.index ? m.geometry.index.count / 3 : 0), 0) / 1000) + "k tris";
     }
+  }
+
+  // ---------- the clock ----------
+  const SPEEDS = [1, 20, 120];
+  const brisbaneNow = () => { const d = new Date(Date.now() + 10 * 3600e3); return d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds(); };
+  const clock = { t: brisbaneNow(), speed: 20, playing: !!fleet, last: 0, minute: -1, dragging: false, lastDraw: 0 };
+  let fleetText = "";
+  function showClock() {
+    const minute = Math.floor(clock.t / 60);
+    if (minute === clock.minute) return;
+    clock.minute = minute;
+    const h = Math.floor(minute / 60), m = minute % 60;
+    $("time").textContent = ((h + 11) % 12 + 1) + ":" + String(m).padStart(2, "0") + (h < 12 ? " am" : " pm");
+    if (!clock.dragging) $("scrub").value = minute;
+  }
+  function showFleet(c) {
+    const part = (n, one, many) => n + " " + (n === 1 ? one : many);
+    const text = fleet.day + " timetable · " + part(c.ferry, "ferry", "ferries") + " · " + part(c.rail, "train", "trains") + " · " + c.metro + " Metro";
+    if (text !== fleetText) { fleetText = text; $("fleet").textContent = text; }
+  }
+  function tick(now) {
+    if (!clock.playing) return;
+    const dt = Math.min(0.25, (now - clock.last) / 1000); clock.last = now;
+    clock.t = (clock.t + dt * clock.speed) % 86400;
+    showClock();
+    // At real speed nothing moves a pixel per frame, so draw less often and save battery.
+    if (clock.speed > 1 || now - clock.lastDraw > 250) { clock.lastDraw = now; invalidate(); }
+    requestAnimationFrame(tick);
+  }
+  function setPlaying(on) {
+    clock.playing = on; $("play").textContent = on ? "Pause" : "Play";
+    $("play").setAttribute("aria-label", on ? "Pause the clock" : "Start the clock");
+    if (on) { clock.last = performance.now(); requestAnimationFrame(tick); }
+  }
+  if (fleet) {
+    $("clock").style.display = "grid";
+    $("play").onclick = () => setPlaying(!clock.playing);
+    $("speed").onclick = () => { clock.speed = SPEEDS[(SPEEDS.indexOf(clock.speed) + 1) % SPEEDS.length]; $("speed").textContent = clock.speed + "×"; };
+    const scrub = $("scrub");
+    scrub.addEventListener("input", () => { clock.dragging = true; clock.t = scrub.value * 60; clock.minute = -1; showClock(); invalidate(); });
+    scrub.addEventListener("change", () => { clock.dragging = false; });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) clock.wasPlaying = clock.playing, setPlaying(false); else if (clock.wasPlaying) setPlaying(true); });
+    showClock(); setPlaying(true);
   }
 
   // ---------- touch and mouse ----------
@@ -444,11 +606,11 @@ function start(map) {
   DARK.addEventListener("change", setTable);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
   setTable(); resize();
-  window.tinyBrisbane = { view, invalidate, renderer };          // handy for debugging in the console
+  window.tinyBrisbane = { view, invalidate, renderer, clock };          // handy for debugging in the console
 }
 
 if (!window.THREE) fail("The 3D library could not be loaded. Check your connection and reload.");
-else loadMap().then(start).catch(e => fail(e.message));
+else Promise.all([loadMap(), loadTransit()]).then(([map, transit]) => start(map, transit)).catch(e => fail(e.message));
 </script>
 </body>
 </html>
