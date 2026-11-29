@@ -5,10 +5,10 @@
 # in the east, the airport in the north and Toohey Forest in the south.
 BBOX = (-27.575, 152.910, -27.330, 153.205)
 
-# The centre, where every building is kept. Outside it only large or tall buildings
-# survive, so the model stays light enough for a phone.
+# The centre. Outside it, buildings smaller than OUTER_MIN_BUILDING_AREA and lower than
+# OUTER_TALL are dropped. Raise the area (450 worked well) if phones struggle.
 INNER_BBOX = (-27.495, 153.000, -27.445, 153.055)
-OUTER_MIN_BUILDING_AREA = 450      # square metres
+OUTER_MIN_BUILDING_AREA = 0        # square metres; 0 keeps every house
 OUTER_TALL = 12                    # metres
 
 # Stored coordinates are integers in this many metres (0.5 = half-metre grid).
