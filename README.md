@@ -38,6 +38,12 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   of one pitched-roof house, built a square kilometre at a time as they come into view.
   Kerbside footpaths are included too.
 
+- Terrain (done): the whole model sits on a smoothed ground surface from open elevation tiles.
+  Parks and water are cut to lie exactly on it; roads, buildings, trees and vehicles take their
+  height from it. `?terrain=off` flattens it again.
+- Storybook style (done): a soft pastel palette, rounder trees, windows on larger buildings,
+  two-colour houses that become little Queenslanders up close, and modelled ferries, trains and Metro.
+
 ## Live positions
 
 Translink's live feeds send no cross-origin header, so a web page cannot read them directly.
