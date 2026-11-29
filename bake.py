@@ -789,7 +789,7 @@ def building_layer(elements, extra=()):
     if zones:                                                  # keep only the outermost outline of each ground
         zones = [z for z in zones if not any(o is not z and o.area > z.area and z.centroid.within(o) for o in zones)]
         pieces = [pc for pc in pieces if pc[0] is None or not any(pc[0].centroid.within(z) for z in zones)]
-    matched = []
+    matched, bowls = [], set()
     mapped_shapes = [g for g, lo, *_ in pieces if g is not None]
     part_tree = STRtree(mapped_shapes) if mapped_shapes else None
     covered = heroes = stepped = 0
@@ -804,8 +804,11 @@ def building_layer(elements, extra=()):
             h, source = building_height(tags)
             how[source] += 1
             h = max(2, round(h))
-            if zones and any(p.centroid.within(z) and p.area < z.area * 0.98 for z in zones):
-                continue                                       # a stand or kiosk inside a stadium that has its own recipe
+            zone = next((i for i, z in enumerate(zones) if p.centroid.within(z)), None)
+            if zone is not None:                               # inside a stadium: one bowl per ground, and nothing else
+                if zone in bowls or not (tags.get("name") and arena.search(tags["name"].lower())) or p.area < 8000:
+                    continue
+                bowls.add(zone)
             special = hero_parts(str(tags.get("name") or ""), p, h, source != "guess") if tags.get("name") and p.area > 500 else []
             if special:
                 pieces += special
