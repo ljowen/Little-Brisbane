@@ -5,13 +5,13 @@ Usage:  python3 bake_gtfs.py [path/to/gtfs.zip]
 Reads   the South East Queensland GTFS zip (downloaded if no path is given)
 Writes  data/tiny_transit.json
 
-Keeps ferries, trains and Brisbane Metro for one ordinary weekday, and only
+Keeps ferries, trains, Brisbane Metro and buses for one ordinary weekday, and only
 the parts of each trip that run inside the map box.
 
 Output format (schema 1). Coordinates use the same integer grid as the map.
 
   meta      date, counts, attribution
-  routes    [[mode, short_name, long_name, colour_hex], ...]   mode: ferry | rail | metro
+  routes    [[mode, short_name, long_name, colour_hex], ...]   mode: ferry | rail | metro | bus
   paths     [[x0, y0, x1, y1, ...], ...]                        a stretch of track or river inside the box
   patterns  [[route_index, path_index, keys, starts, headsign], ...]
               keys:   flat [t0, d0, t1, d1, ...]  seconds after the trip's start, metres along the path
@@ -69,6 +69,8 @@ def mode_of(route):
         return "rail"
     if (route.get("route_short_name") or "").strip().upper() in METRO_NAMES:
         return "metro"
+    if t == 3 or 700 <= t < 800:
+        return "bus"
     return None
 
 

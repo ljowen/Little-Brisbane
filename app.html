@@ -278,7 +278,7 @@ const rgb = hex => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16)
 // A soft, sunny, storybook palette: pastel walls, warm creams, gentle greens and a sky-blue river.
 const PAL = {
   land: "#efe4c8", board: "#dccba8", water: "#93d2e8", green: "#b9e495",
-  road: "#fbf4e4", motorway: "#f8c872", busway: "#f4a091", foot: "#fbf4e4", rail: "#8d8a99",
+  road: "#aab0b8", motorway: "#969ca6", busway: "#f4a091", foot: "#dfe2e6", rail: "#7d7a88",
   lowWall: ["#fdf1d9", "#f9dccc", "#dbeef6", "#e2f1da"].map(rgb),
   lowRoof: ["#e2725b", "#dfe5e8", "#9cc7b6", "#b9c8d6", "#f3ebdc", "#c9d3d9", "#a9c0cf", "#efd9b4"].map(rgb),
   midWall: ["#fdf0d5", "#f8ddd0", "#e3edf3", "#fbf4e6", "#f3d9c0", "#f1d7de"].map(rgb),
@@ -711,7 +711,28 @@ function builders(map) {
     return { rail: make((map.rail || []).filter(r => (r[0] & 6) && r[1].length >= 4).map(r => r[1])),
              metro: make((map.roads || []).filter(r => r[0] === 4 && (r[1] & 6) && r[2].length >= 4).map(r => r[2])) };
   }
-  return { W, H, flatPolys, ribbons, land, buildings, treeSpots, bridges, storyBridge, track, tunnels };
+  // Painted road lines: short strips along each road, a set distance to one side of its centre.
+  // gap 0 gives an unbroken line. Each strip takes its height from the ground under it.
+  function paint(lines, across, width, y, dash, gap, minLength) {
+    const pos = [], idx = [], hw = width / 2;
+    for (const pts of lines) {
+      if (pts.length < 4) continue;
+      const T = track(pts); if (T.length < (minLength || 20)) continue;
+      const step = dash + gap;
+      for (let d = gap ? step * 0.25 : 0; d + dash * 0.5 < T.length; d += step) {
+        const d1 = Math.min(T.length, d + dash), a = T.at(d), b = T.at(d1);
+        let tx = b[0] - a[0], tz = b[1] - a[1]; const len = Math.hypot(tx, tz); if (len < 0.5) continue; tx /= len; tz /= len;
+        const nx = tz, nz = -tx, base = pos.length / 3;        // (nx, nz) points left of travel
+        for (const [p, side] of [[a, 1], [a, -1], [b, 1], [b, -1]]) {
+          const x = p[0] + nx * (across + side * hw), z = p[1] + nz * (across + side * hw);
+          pos.push(x, groundAt(x, z) + y, z);
+        }
+        idx.push(base + 1, base + 3, base + 2, base + 1, base + 2, base);
+      }
+    }
+    return upGeometry(pos, idx);
+  }
+  return { W, H, flatPolys, ribbons, land, buildings, treeSpots, bridges, storyBridge, track, tunnels, paint };
 }
 
 // Minimal GTFS-realtime reader: just the vehicle positions.
@@ -2335,7 +2356,7 @@ function start(map, transit, flood) {
   for (const m of [M.green, M.water, M.road, M.foot, M.busway, M.motorway, M.rail]) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -8; }
   addChunked(B.flatPolys(map.green || [], 0.4), M.green, true);
   addChunked(B.flatPolys(map.bush || [], 0.5), flatMat("#8fd08a"), true);       // woodland and reserves: a deeper green
-  addChunked(B.ribbons((map.paths || []).filter(q => q[0] === 0).map(q => q[1]), 3.2, 0.8), flatMat("#d2d6db"), true);   // footpaths
+  addChunked(B.ribbons((map.paths || []).filter(q => q[0] === 0).map(q => q[1]), 3.2, 0.8), flatMat("#e6e8eb"), true);   // footpaths, paler than the roads
   addChunked(B.ribbons((map.paths || []).filter(q => q[0] === 1).map(q => q[1]), 4.4, 0.9), flatMat("#a9b6f5"), true);   // cycleways
   addChunked(B.flatPolys(map.wetland || [], 0.55), flatMat("#abd29f"), true);   // mangroves and marsh
   addChunked(B.flatPolys(map.water || [], 0.8), M.water, true);
@@ -2351,6 +2372,18 @@ function start(map, transit, flood) {
   addChunked(B.ribbons(roads.foot, 5, 2.1), M.foot, true);
   addChunked(B.ribbons(roads.busway, 9, 2.4), M.busway, true);
   addChunked(B.ribbons(roads.motorway, 16, 2.7), M.motorway, true);
+  // White lines: a broken centre line on main roads and on longer suburban streets, and lane and
+  // edge lines on motorways. Short residential streets are left plain, as most are in real life.
+  const lineMat = lam("#ffffff", { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16 }), lineMeshes = [];
+  const painted = g => { for (const m of addChunked(g, lineMat, false)) lineMeshes.push(m); };
+  if (DETAIL) {
+    painted(B.paint(roads.road[3], 0, 0.5, 1.45, 5, 9, 260));
+    painted(B.paint(roads.road[2], 0, 0.6, 1.75, 6, 8, 60));
+    painted(B.paint(roads.road[1], 0, 0.7, 2.05, 7, 7, 60));
+    for (const side of [-7.2, 7.2]) painted(B.paint(roads.motorway, side, 0.6, 2.95, 14, 0, 80));
+    for (const lane of [-2.5, 2.5]) painted(B.paint(roads.motorway, lane, 0.5, 2.95, 8, 12, 80));
+  }
+  let linesShown = true;
   addChunked(B.ribbons((map.rail || []).filter(r => !(r[0] & 3)).map(r => r[1]), 5, 3.0), M.rail, true);
   if (map.aero) {
     addChunked(B.flatPolys(map.aero.aprons || [], 0.6), flatMat("#c9cbcc"), true);
@@ -2464,6 +2497,7 @@ function start(map, transit, flood) {
     M.building.emissive.copy(SKY.windows).multiplyScalar(0.05 * night); nightU.value = night;
     if (houses) houses.material.emissive.copy(SKY.windows).multiplyScalar(0.1 * night);
     for (const m of [M.road, M.motorway, M.busway, M.foot]) m.emissive.copy(SKY.lamps).multiplyScalar(0.36 * night);
+    lineMat.emissive.setScalar(0.35 * night);
     document.body.classList.toggle("night", night > 0.5);
     if (fleet) for (const mode in fleet.meshes) fleet.meshes[mode].material.emissive.setScalar(0.45 * night);
     if (M.steel) M.steel.emissive.set("#9a5cf0").multiplyScalar(0.75 * night);   // the bridge's night lights
@@ -2631,6 +2665,8 @@ function start(map, transit, flood) {
     camera.position.y += view.gy;
     camera.updateProjectionMatrix(); camera.lookAt(view.tx, view.gy, view.tz);
     camera.updateMatrixWorld();
+    const wantLines = view.dist < 4200;                        // further out the paint is thinner than a pixel
+    if (wantLines !== linesShown) { linesShown = wantLines; for (const m of lineMeshes) m.visible = wantLines; }
     if (forest && forest.update(camera, view.dist, view.tx, view.tz)) shadowAt.x = 1e9;   // new trees in view: redraw the shadows
     if (houses) { const [changed, more] = houses.update(camera, view.dist, view.tx, view.tz, clock.t); if (changed) shadowAt.x = 1e9; if (more) invalidate(); }
     aimShadows(false);

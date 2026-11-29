@@ -29,14 +29,14 @@ M_LON = 111195.0 * math.cos(math.radians((S + N) / 2))
 
 KEEP = ("name", "building", "building:levels", "height", "layer", "location", "bridge", "tunnel", "covered",
         "highway", "railway", "service", "route", "amenity", "natural", "water", "waterway", "leisure",
-        "landuse", "man_made", "aeroway", "wetland", "species", "genus", "taxon", "species:en", "leaf_type", "bicycle", "footway", "segregated", "tourism", "artist_name", "artwork_type", "start_date", "material", "historic", "sport")
+        "landuse", "man_made", "aeroway", "wetland", "species", "genus", "taxon", "species:en", "leaf_type", "bicycle", "footway", "segregated", "tourism", "artist_name", "artwork_type", "start_date", "material", "historic", "sport", "power", "voltage")
 ROADS = {"motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "motorway_link",
          "trunk_link", "primary_link", "secondary_link", "busway", "bus_guideway", "pedestrian"}
 FOOT = {"footway", "cycleway", "path"}
 GREEN_LEISURE = {"park", "garden", "pitch", "golf_course", "nature_reserve"}
 GREEN_LANDUSE = {"grass", "forest", "recreation_ground", "village_green", "cemetery"}
 GREEN_NATURAL = {"wood", "scrub", "wetland"}
-LAYERS = ("water", "green", "roads", "rail", "ferry", "bridges", "buildings", "aero", "trees", "signals", "paths", "art", "play")
+LAYERS = ("water", "green", "roads", "rail", "ferry", "bridges", "buildings", "aero", "trees", "signals", "paths", "art", "play", "power")
 
 
 class Out:
@@ -106,6 +106,8 @@ class Handler(osmium.SimpleHandler):
             layer = "trees"
         elif t.get("highway") == "traffic_signals":
             layer = "signals"
+        elif t.get("power") == "tower":
+            layer = "power"
         elif t.get("tourism") == "artwork" or t.get("historic") in ("memorial", "monument") and t.get("name"):
             layer = "art"
         else:
@@ -132,6 +134,8 @@ class Handler(osmium.SimpleHandler):
             layer = "water"
         elif t.get("aeroway") in ("runway", "taxiway"):
             layer = "aero"
+        elif t.get("power") in ("line", "minor_line"):
+            layer = "power"                                    # overhead transmission lines
         elif t.get("natural") == "cliff" or t.get("man_made") == "pier":
             layer = "play"                                     # cliffs for the climbers, piers for the anglers
         elif t.get("waterway") == "river" and "Brisbane River" in (t.get("name") or ""):

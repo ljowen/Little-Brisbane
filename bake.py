@@ -312,6 +312,27 @@ def art_layer(osm, council, wiki_rows):
     return out
 
 
+def power_layer(elements):
+    """Overhead transmission lines as [[kind, points], ...] (kind 0 main, 1 minor) and towers as flat [x, y, ...]."""
+    lines, towers = [], []
+    for el in elements:
+        tags = el.get("tags", {})
+        if el.get("type") == "node" and tags.get("power") == "tower":
+            x, y = proj(el["lat"], el["lon"])
+            if 0 <= x <= WIDTH and 0 <= y <= HEIGHT:
+                towers += [q(x), q(y)]
+        elif el.get("type") == "way" and tags.get("power") in ("line", "minor_line"):
+            line = element_line(el)
+            if line is None:
+                continue
+            for part in lines_of(line.intersection(BOX)):      # every point is a tower or pole, so no simplifying
+                pts = flat(part.coords)
+                if len(pts) >= 4:
+                    lines.append([0 if tags["power"] == "line" else 1, pts])
+    print(f"  power: {len(lines)} lines, {len(towers)//2} towers")
+    return {"lines": lines, "towers": towers}
+
+
 def play_layer(elements):
     """Cricket grounds and piers as points, cliffs as lines."""
     cricket, piers, cliffs = [], [], []
@@ -663,6 +684,7 @@ def main():
     wiki_rows = json.load(open(wiki_path, encoding="utf-8")).get("rows", []) if os.path.exists(wiki_path) else []
     art = art_layer(load("art"), load("council_art"), wiki_rows)
     play = play_layer(load("play"))
+    power = power_layer(load("power"))
     her_path = os.path.join(config.RAW_DIR, "heritage.json")
     heritage = []
     for r in (json.load(open(her_path, encoding="utf-8")).get("rows", []) if os.path.exists(her_path) else []):
@@ -696,7 +718,7 @@ def main():
         },
         "water": water, "green": green, "roads": roads, "rail": rail,
         "ferry": ferry, "buildings": buildings, "labels": labels, "aero": aero, "river": river,
-        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals, "paths": paths, "dogparks": dogparks, "art": art, "heritage": heritage, "play": play,
+        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals, "paths": paths, "dogparks": dogparks, "art": art, "heritage": heritage, "play": play, "power": power,
     }
     if bins:
         doc["bins"] = bins

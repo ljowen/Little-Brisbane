@@ -70,7 +70,7 @@ def make_feed(path):
     trip("M1", "WK", "m0", "", 9*3600, [("ma", 0, 0), ("mb", 100, 100)])
     for sid, x, y in (("ba", 1000, 300), ("bb", 2000, 300)):
         stop(sid, x, y)
-    trip("B9", "WK", "b0", "", 9*3600, [("ba", 0, 0), ("bb", 100, 100)])   # ordinary bus: dropped
+    trip("B9", "WK", "b0", "", 9*3600, [("ba", 0, 0), ("bb", 100, 100)])   # ordinary bus
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for name, rows in f.items():
             z.writestr(name + ".txt", "\ufeff" + "\n".join(rows) + "\n")
@@ -95,7 +95,7 @@ def main():
     check("exit code 0", code == 0)
     check("timetable day is a Wednesday", datetime.date.fromisoformat(d["meta"]["date"]).weekday() == 2)
     modes = sorted(r[0] for r in d["routes"])
-    check("ferry, metro and rail kept; ordinary bus dropped", modes == ["ferry", "metro", "rail"])
+    check("ferry, metro, rail and ordinary bus all kept", modes == ["bus", "ferry", "metro", "rail"])
     by = lambda mode: [p for p in d["patterns"] if d["routes"][p[0]][0] == mode]
     fer = by("ferry")
     check("one ferry pattern holding the 5 weekday trips", len(fer) == 1 and len(fer[0][3]) == 5)

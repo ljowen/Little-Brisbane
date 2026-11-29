@@ -104,11 +104,10 @@ def main():
             kept = 0
             for v in read_feed(buf):
                 short = v["route"].split("-")[0]
-                if mode == "metro" and short not in METRO:
-                    continue
+                kind = "bus" if mode == "metro" and short not in METRO else mode   # the Bus feed carries Metro and every other bus
                 if not (S - PAD <= v["lat"] <= N + PAD and W - PAD <= v["lon"] <= E + PAD):
                     continue
-                vehicles.append([mode, short, v["label"], round(v["lat"], 5), round(v["lon"], 5)])
+                vehicles.append([kind, short, v["label"], round(v["lat"], 5), round(v["lon"], 5)])
                 newest = max(newest, v["time"])
                 kept += 1
             print(f"{name}: {kept} vehicles in the box")
