@@ -121,7 +121,6 @@
   <div class="row">
     <button class="chip" id="liveBtn" aria-pressed="false">Live</button>
     <button class="chip" id="floodBtn" aria-pressed="false">Flood</button>
-    <button class="chip" id="tilt" aria-pressed="true">Tilt-shift</button>
     <button class="chip" id="labelsBtn" aria-pressed="true">Labels</button>
     <button class="chip" id="reset">Reset</button>
     <button class="chip" id="aboutBtn">About</button>
@@ -130,7 +129,7 @@
 </div>
 <dialog id="about">
   <h2>Tiny Brisbane</h2>
-  <p>A pocket model of inner Brisbane, drawn to look like a tilt-shift photograph.</p>
+  <p>A pocket model of Greater Brisbane in a soft storybook style.</p>
   <h3>How to move</h3>
   <ul>
     <li>Drag to move. Pinch to zoom.</li>
@@ -1713,7 +1712,7 @@ function makeAir(map, scene, B, worldOf, getProxy) {
   };
 }
 
-// ---------- tilt-shift post-processing ----------
+// ---------- optional blur (the old tilt-shift look; only with ?tiltshift=on) ----------
 const VERT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
 const AMOUNT = "uniform float focus, band, fall; float amount(float y){ return smoothstep(band, band + fall, abs(y - focus)); }";
 const BLUR = `precision mediump float; varying vec2 vUv; uniform sampler2D tMap; uniform vec2 dir; ${AMOUNT}
@@ -1999,14 +1998,14 @@ function start(map, transit, flood) {
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blur); quad.frustumCulled = false;
   const postScene = new THREE.Scene(); postScene.add(quad);
   const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  let tiltShift = true, pw = 1, ph = 1, dpr = 1;
+  let tiltShift = QUERY.get("tiltshift") === "on", pw = 1, ph = 1, dpr = 1;   // off: the scene is drawn straight to the screen
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr);
     renderer.setSize(innerWidth, innerHeight, false);
     pw = Math.round(innerWidth * dpr); ph = Math.round(innerHeight * dpr);
-    rtScene.setSize(pw, ph); rtHalf.setSize(pw >> 1, ph >> 1); rtA.setSize(pw >> 2, ph >> 2); rtB.setSize(pw >> 2, ph >> 2);
+    if (tiltShift) { rtScene.setSize(pw, ph); rtHalf.setSize(pw >> 1, ph >> 1); rtA.setSize(pw >> 2, ph >> 2); rtB.setSize(pw >> 2, ph >> 2); }   // the blur's buffers are only made when it is on
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     invalidate();
   }
@@ -2047,7 +2046,7 @@ function start(map, transit, flood) {
     if (best) setFollow(best);
   }
 
-  // Place names, shown only inside the sharp band and only when zoomed in.
+  // Place names, shown only when zoomed in.
   let labelsOn = true;
   const labs = (map.labels || []).map(([x, y, kind, name]) => {
     const el = document.createElement("div"); el.className = "lab " + kind; el.textContent = name;
@@ -2060,7 +2059,7 @@ function start(map, transit, flood) {
     const cands = [];
     if (show) for (const L of labs) {
       lv.set(L.x, groundAt(L.x, L.z) + 14, L.z).project(camera);
-      if (lv.z > 1 || Math.abs(lv.x) > 0.96 || Math.abs(lv.y) > 0.58) continue;
+      if (lv.z > 1 || Math.abs(lv.x) > 0.96 || Math.abs(lv.y) > 0.8) continue;
       L.sx = (lv.x + 1) / 2 * innerWidth; L.sy = (1 - lv.y) / 2 * innerHeight; L.rank = L.order * 10 + Math.hypot(lv.x, lv.y * 2);
       cands.push(L);
     }
@@ -2366,7 +2365,6 @@ function start(map, transit, flood) {
     invalidate();
   });
 
-  $("tilt").onclick = () => { tiltShift = !tiltShift; $("tilt").setAttribute("aria-pressed", tiltShift); invalidate(); };
   $("reset").onclick = () => { setFollow(null); Object.assign(view, HOME); invalidate(); };
   $("unfollow").onclick = () => setFollow(null);
   $("labelsBtn").onclick = () => { labelsOn = !labelsOn; $("labelsBtn").setAttribute("aria-pressed", labelsOn); invalidate(); };

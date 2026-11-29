@@ -1,10 +1,10 @@
 # Tiny Brisbane
 
-A pocket-sized, tilt-shift model of inner Brisbane that runs on a phone.
+A pocket-sized storybook model of Greater Brisbane that runs on a phone.
 Live at https://ljowen.github.io/Tiny-Brisbane-/
 
 - Phase 1 (done): bake OpenStreetMap data into one small JSON file, with a 2D preview.
-- Phase 2 (done): `app.html`, a three.js diorama with a tilt-shift look.
+- Phase 2 (done): `app.html`, a three.js diorama. (The original tilt-shift blur is now off; `?tiltshift=on` brings it back.)
   Drag to move, pinch to zoom, twist two fingers to turn, slide two fingers to tilt.
   Add `?stats` to the address to see the time per frame.
 - Phase 3 (done): ferries, trains and Brisbane Metro run to the Translink
@@ -98,7 +98,7 @@ GitHub's servers. It is set up for a public repository.
 | `fetch_osm.py` | The older Overpass download. Still works for a small box. |
 | `bake.py` | Clip, simplify, project to metres, pack as integers. Format is documented at the top. |
 | `preview.html` | 2D canvas viewer for the baked file. |
-| `app.html` | The 3D tilt-shift diorama (three.js r128 from cdnjs). |
+| `app.html` | The 3D diorama (three.js r128 from cdnjs). |
 | `bake_gtfs.py` | Turns the Translink GTFS timetable into vehicle paths and timings (`data/tiny_transit.json`). |
 | `bake_flood.py` | Rasterises the council's historic flood outlines and open terrain tiles onto a 20 m grid (`data/tiny_flood.json`). |
 | `relay_live.py` | Reads Translink's live feeds and writes the snapshot the Live button uses. |
