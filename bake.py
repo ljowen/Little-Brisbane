@@ -688,7 +688,7 @@ def hero_parts(name, p, h, tagged):
         add(drum, 15, 22, "#efdcb4", "#9fc9b8", 1)
         for d, lo, hi in ((r * 0.2, 22, 25), (r * 0.45, 25, 27.5), (r * 0.7, 27.5, 29.5)):
             add(inset(drum, d), lo, hi, "#9fc9b8", "#8fbcaa", 0)
-    elif re.search(r"powerhouse", n) and p.area > 1200:        # a brick power station: tall walls, a long roof lantern, two stacks
+    elif re.search(r"^(the )?brisbane powerhouse$", n) and p.area > 1200:        # a brick power station: tall walls, a long roof lantern, two stacks
         top = h if tagged else 26
         add(p, 0, top, "#d39a7c", "#b9bdc3", 1)
         add(inset(p, short_side(p) * 0.3), top - 0.5, top + 4.5, "#c98f73", "#aeb3b9", 1)
@@ -700,7 +700,7 @@ def hero_parts(name, p, h, tagged):
         add(p, 0, 20, "", "", 1); add(inset(p, 2), 18.5, top - 20, "#bcd7ee", "#eaf0f3", 1)
         add(inset(p, 5), top - 21.5, top - 8, "#cfe2f2", "#eaf0f3", 1); add(inset(p, 9), top - 9.5, top, "#dcebf6", "#f4f6f7", 0)
     elif re.search(r"^(1|one) william st", n):                 # a curved glass slab with a long sloping top
-        top = h if tagged else 260
+        top = max(h, 259)                                      # 259.8 m; the mapped figure is lower
         add(p, 0, top - 45, "#a9c8dd", "#e4ecf0", 1)
         for i, frac in enumerate((0.8, 0.6, 0.4, 0.2)):
             add(along(p, frac), top - 46.5 + i * 11.5, top - 45 + (i + 1) * 11.25, "#b7d2e4", "#eef3f5", 1)
@@ -709,7 +709,7 @@ def hero_parts(name, p, h, tagged):
         add(p, 0, 16, "", "", 1); add(inset(p, 2.5), 14.5, top, "#c2d9cf", "#eef2ee", 1)
         c = p.centroid
         add(box(c.x - 1.6, c.y - 1.6, c.x + 1.6, c.y + 1.6), top - 1, top + 50, "#dfe3e6", "#dfe3e6", 0)
-    elif re.search(r"infinity", n) and h >= 60:
+    elif re.search(r"^infinity( tower)?$", n) and h >= 150:
         top = h if tagged else 249
         add(p, 0, top - 24, "#c9d8e6", "#eef2f5", 1)
         add(along(p, 0.66), top - 25.5, top - 12, "#d4e1ec", "#eef2f5", 1); add(along(p, 0.33), top - 13.5, top, "#dee8f0", "#f4f6f7", 1)
