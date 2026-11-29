@@ -141,7 +141,7 @@
     <li>Live swaps the timetable for where ferries, trains and Metro really are. Without a relay of your own it is a snapshot a few minutes old.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The cars, the people on the footpaths, the planes and the ships are decoration, not data. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
+  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The cars, the people on the footpaths, the planes and the ships are decoration, not data. Traffic lights stand at real signalled intersections, but their timing is invented. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
   <h3>Credits</h3>
@@ -151,6 +151,7 @@
     <li>Weather by <a href="https://open-meteo.com/">Open-Meteo</a>, CC BY 4.0</li>
     <li>Flood outlines © <a href="https://data.brisbane.qld.gov.au/">Brisbane City Council</a>, CC BY 4.0. Peak heights from the Bureau of Meteorology</li>
     <li>Terrain from Mapzen / AWS Terrain Tiles</li>
+    <li>Botanic collection trees © Brisbane City Council, CC BY 4.0</li>
     <li>Drawn with <a href="https://threejs.org/">three.js</a></li>
   </ul>
   <p><a href="tiny-brisbane-preview.html">Flat 2D map</a> · <a href="https://github.com/ljowen/Tiny-Brisbane-">Source code</a></p>
@@ -346,8 +347,13 @@ function builders(map) {
   }
 
   // Scatter trees inside park polygons, away from the edges of nothing in particular: toy-like, not surveyed.
-  function trees(max, perTree, perPark) {
-    const spots = [];
+  // Every tree as [x, z, type, size]. Individually mapped trees come first, with their real species
+  // where it is recorded. Parks, bush and wetland are then planted at random with a mix that suits each:
+  // bush is mostly eucalypt, wetland is mangrove, parks get Brisbane's street and park favourites.
+  function treeSpots(big) {
+    const out = [];
+    const T = map.trees || [];
+    for (let i = 0; i < T.length; i += 3) out.push(X(T[i]), Z(T[i + 1]), T[i + 2], 0.85 + rnd(i) * 0.4);
     const inside = (r, x, y) => {
       let c = false;
       for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
@@ -355,29 +361,31 @@ function builders(map) {
       return c;
     };
     let seed = 0;
-    for (const rings of map.green || []) {
-      const o = rings[0]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, area = 0;
-      for (let i = 0, j = o.length - 2; i < o.length; j = i, i += 2) {
-        x0 = Math.min(x0, o[i]); x1 = Math.max(x1, o[i]); y0 = Math.min(y0, o[i + 1]); y1 = Math.max(y1, o[i + 1]);
-        area += o[j] * o[i + 1] - o[i] * o[j + 1];
+    const plant = (polys, perTree, perPoly, cap, mix) => {     // mix: [type, share, type, share, ...]
+      const spots = [];
+      for (const rings of polys || []) {
+        const o = rings[0]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, area = 0;
+        for (let i = 0, j = o.length - 2; i < o.length; j = i, i += 2) {
+          x0 = Math.min(x0, o[i]); x1 = Math.max(x1, o[i]); y0 = Math.min(y0, o[i + 1]); y1 = Math.max(y1, o[i + 1]);
+          area += o[j] * o[i + 1] - o[i] * o[j + 1];
+        }
+        const want = Math.min(perPoly, Math.round(Math.abs(area) / 2 * U * U / perTree));
+        for (let t = 0, got = 0; t < want * 4 && got < want; t++) {
+          const x = x0 + rnd(seed++) * (x1 - x0), y = y0 + rnd(seed++) * (y1 - y0);
+          if (inside(o, x, y) && !rings.slice(1).some(h => inside(h, x, y))) { spots.push(x, y); got++; }
+        }
       }
-      const want = Math.min(perPark, Math.round(Math.abs(area) / 2 * U * U / perTree));
-      for (let t = 0, got = 0; t < want * 4 && got < want; t++) {
-        const x = x0 + rnd(seed++) * (x1 - x0), y = y0 + rnd(seed++) * (y1 - y0);
-        if (inside(o, x, y) && !rings.slice(1).some(h => inside(h, x, y))) { spots.push(X(x), Z(y)); got++; }
+      const n = Math.min(cap, spots.length / 2), step = n ? (spots.length / 2) / n : 0;
+      for (let i = 0; i < n; i++) {
+        const k = Math.floor(i * step), r = rnd(seed++); let type = 0, sum = 0;
+        for (let m = 0; m < mix.length; m += 2) { sum += mix[m + 1]; if (r < sum) { type = mix[m]; break; } }
+        out.push(X(spots[2 * k]), Z(spots[2 * k + 1]), type, 0.8 + rnd(seed++) * 0.5);
       }
-    }
-    const n = Math.min(max, spots.length / 2), step = (spots.length / 2) / n;
-    const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0),
-      new THREE.MeshLambertMaterial(), n);
-    const m = new THREE.Matrix4(), c = new THREE.Color();
-    for (let i = 0; i < n; i++) {
-      const s = Math.floor(i * step), r = 5 + rnd(i + 7) * 5;
-      m.makeScale(r, r * 1.25, r).setPosition(spots[2 * s], r * 1.05, spots[2 * s + 1]);
-      mesh.setMatrixAt(i, m);
-      mesh.setColorAt(i, c.set(PAL.tree[Math.floor(rnd(i + 31) * PAL.tree.length)]));
-    }
-    return mesh;
+    };
+    plant(map.green, big ? 2400 : 900, big ? 900 : 400, big ? 13000 : 4500, [1, 0.28, 2, 0.13, 3, 0.06, 4, 0.08, 5, 0.06, 6, 0.05]);
+    plant(map.bush, 1700, 2600, 22000, [1, 0.82, 6, 0.06]);
+    plant(map.wetland, 1500, 900, 5000, [7, 0.9]);
+    return out;
   }
   // ----- raised bridges -----
   // Each bridge line becomes a deck that ramps up from the ground at its loose ends and stays level
@@ -574,7 +582,7 @@ function builders(map) {
     return { rail: make((map.rail || []).filter(r => (r[0] & 6) && r[1].length >= 4).map(r => r[1])),
              metro: make((map.roads || []).filter(r => r[0] === 4 && (r[1] & 6) && r[2].length >= 4).map(r => r[2])) };
   }
-  return { W, H, flatPolys, ribbons, buildings, trees, bridges, storyBridge, track, tunnels };
+  return { W, H, flatPolys, ribbons, buildings, treeSpots, bridges, storyBridge, track, tunnels };
 }
 
 // Minimal GTFS-realtime reader: just the vehicle positions.
@@ -835,6 +843,80 @@ function makeFleet(transit, map, scene, heights) {
   return { update, updateLive, setLive, live, meshes, day: transit.meta.day || "Weekday" };
 }
 
+// ---------- trees ----------
+// Eight simple tree shapes. Jacarandas turn purple in October and November and poincianas red from
+// November to February, going by today's date in Brisbane.
+function makeTrees(spots, scene) {
+  const month = new Date(Date.now() + 10 * 3600e3).getUTCMonth() + 1;
+  const jac = month === 10 || month === 11, poin = month >= 11 || month <= 2;
+  // type: [trunk height, trunk radius, trunk colour, crown radius, crown squash, crown colour, cone?]
+  const KINDS = [
+    [5, 0.9, "#7a5c3e", 6, 0.85, "#4f9a4a"],                       // any other tree
+    [15, 0.8, "#e9e3d2", 5.5, 0.75, "#7d9a76"],                    // eucalypt: tall pale trunk, grey-green crown
+    [6, 0.9, "#6b4f3a", 7.5, 0.6, jac ? "#9a78e0" : "#6fae5a"],    // jacaranda
+    [5, 1.0, "#6b4f3a", 9.5, 0.38, poin ? "#e2512e" : "#5fa64c"],  // poinciana: wide and flat
+    [4, 2.2, "#6e5a44", 12, 0.55, "#2f6d3b"],                      // fig: a big dark dome
+    [13, 0.55, "#b9aa8b", 3.4, 0.45, "#4a9a48"],                   // palm
+    [5, 0.8, "#5f4a38", 4.2, 1, "#2d5f45", true],                  // hoop pine and friends: a cone
+    [0, 0, "#000000", 4, 0.55, "#647f4c"],                         // mangrove: low and olive
+  ];
+  const geos = KINDS.map(([th, tr, tc, cr, sq, cc, cone]) => {
+    const pos = [], nrm = [], col = [];
+    const add = (g, colour) => {
+      const n = g.index ? g.toNonIndexed() : g, c = new THREE.Color(colour);
+      pos.push(...n.attributes.position.array); nrm.push(...n.attributes.normal.array);
+      for (let i = 0; i < n.attributes.position.count; i++) col.push(c.r, c.g, c.b);
+    };
+    if (th > 0) add(new THREE.CylinderGeometry(tr * 0.75, tr, th, 4, 1, true).translate(0, th / 2, 0), tc);
+    if (cone) add(new THREE.ConeGeometry(cr, 19, 6).translate(0, th + 9.5, 0), cc);
+    else add(new THREE.IcosahedronGeometry(cr, 0).scale(1, sq, 1).translate(0, th + cr * sq * 0.8, 0), cc);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    return g;
+  });
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // Group into 2 km squares, one mesh per tree type in each, so only nearby trees are ever drawn.
+  const CELL = 2000, cells = new Map();
+  for (let i = 0; i < spots.length; i += 4) {
+    const k = Math.floor(spots[i] / CELL) + "," + Math.floor(spots[i + 1] / CELL);
+    const cell = cells.get(k) || cells.set(k, { cx: (Math.floor(spots[i] / CELL) + 0.5) * CELL, cz: (Math.floor(spots[i + 1] / CELL) + 0.5) * CELL, by: KINDS.map(() => []) }).get(k);
+    cell.by[spots[i + 2]].push(i);
+  }
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
+  const chunks = [];
+  let total = 0;
+  for (const cell of cells.values()) {
+    const meshes = [];
+    cell.by.forEach((list, type) => {
+      if (!list.length) return;
+      const mesh = new THREE.InstancedMesh(geos[type], mat, list.length);
+      list.forEach((i, n) => {
+        const size = spots[i + 3];
+        q.setFromAxisAngle(UP, rnd(i) * 6.283); p.set(spots[i], 0.3, spots[i + 1]); sc.set(size, size * (0.9 + rnd(i + 5) * 0.3), size);
+        mesh.setMatrixAt(n, m4.compose(p, q, sc)); const v = 0.86 + rnd(i + 9) * 0.22; mesh.setColorAt(n, c.setRGB(v, v, v));
+      });
+      mesh.castShadow = true; mesh.frustumCulled = false; mesh.visible = false; mesh.matrixAutoUpdate = false;
+      scene.add(mesh); meshes.push(mesh); total += list.length;
+    });
+    chunks.push({ sphere: new THREE.Sphere(new THREE.Vector3(cell.cx, 0, cell.cz), CELL * 0.72 + 40), meshes, on: false });
+  }
+  const frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
+  return {
+    total,
+    update(camera, dist) {                                     // returns true when the set of visible trees changed
+      pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);
+      let changed = false;
+      for (const ch of chunks) {
+        const on = dist < 12000 && frustum.intersectsSphere(ch.sphere);
+        if (on !== ch.on) { ch.on = on; changed = true; for (const m of ch.meshes) m.visible = on; }
+      }
+      return changed;
+    },
+  };
+}
+
 // ---------- decoration: cars on the main roads, people on the footbridges ----------
 // None of this is data. Cars keep left, as they do in Brisbane, and thin out at night.
 function makeTraffic(map, scene, B, heights) {
@@ -880,6 +962,48 @@ function makeTraffic(map, scene, B, heights) {
   const cars = group(roads, 520, [10, 3.6, 4.4], [16, 30], ["#f4f1ea", "#d9dcdf", "#c9483a", "#2f6fb5", "#3b3f45", "#f2c230", "#f4f1ea", "#9aa3ab"], heights.metro);
   const people = group(walks, 380, [2.2, 4.6, 2.2], [2.4, 4.6], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#8a5fd0", "#f08a3c", "#2b2a26"], heights.foot);
 
+  // --- traffic lights: real locations, invented timing ---
+  // Each signalled intersection runs a 60 second cycle: north-south traffic goes, then east-west.
+  const SIG = [], U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U, sigGrid = new Map();
+  for (let i = 0; i < (map.signals || []).length; i += 2) {
+    const x = map.signals[i] * U - W / 2, z = H / 2 - map.signals[i + 1] * U, k = Math.floor(x / CELL) + "," + Math.floor(z / CELL);
+    (sigGrid.get(k) || sigGrid.set(k, []).get(k)).push(SIG.length);
+    SIG.push({ x, z, shift: rnd(i + 3) * 60 });
+  }
+  if (cars) for (let n = 0; n < SIG.length; n++) {             // find where each road meets each signal
+    const sg = SIG[n], list = new Set(), gx = Math.floor(sg.x / CELL), gz = Math.floor(sg.z / CELL);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const li of cars.grid.get((gx + a) + "," + (gz + b)) || []) list.add(li);
+    for (const li of list) {
+      const L = roads[li], T = L.T;
+      let best = 22 * 22, at = -1;
+      for (let d = 0; d <= T.length; d += 6) { const c = T.at(d), d2 = (c[0] - sg.x) ** 2 + (c[1] - sg.z) ** 2; if (d2 < best) { best = d2; at = d; } }
+      if (at >= 0) (L.stops || (L.stops = [])).push({ d: at, sig: n });
+    }
+  }
+  const sigState = (sg, ns, clock) => {                        // 0 green, 1 amber, 2 red, for one direction of travel
+    const t = (clock + sg.shift) % 60, u = ns ? t : (t + 30) % 60;
+    return u < 25 ? 0 : u < 29 ? 1 : 2;
+  };
+  const lamps = SIG.length ? new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial(), 420) : null;
+  if (lamps) { lamps.setColorAt(0, col.set("#ffffff")); lamps.count = 0; lamps.frustumCulled = false; scene.add(lamps); }
+  const LAMP = ["#2fd27a", "#ffc02e", "#ff4a3d"];
+  function drawSignals(cx, cz, R, clock) {
+    if (!lamps) return;
+    let n = 0;
+    const r2 = R * R, c0 = Math.floor((cx - R) / CELL), c1 = Math.floor((cx + R) / CELL), z0 = Math.floor((cz - R) / CELL), z1 = Math.floor((cz + R) / CELL);
+    for (let a = c0; a <= c1; a++) for (let b = z0; b <= z1; b++) for (const i of sigGrid.get(a + "," + b) || []) {
+      const sg = SIG[i];
+      if (n > 416 || (sg.x - cx) ** 2 + (sg.z - cz) ** 2 > r2) continue;
+      const px = sg.x + 9, pz = sg.z + 9;                      // a pole on the corner, with a lamp for each street
+      quat.identity();
+      lamps.setMatrixAt(n, m4.compose(pos.set(px, 6, pz), quat, scl.set(1, 12, 1))); lamps.setColorAt(n++, col.set("#3a3d42"));
+      lamps.setMatrixAt(n, m4.compose(pos.set(px, 12.5, pz), quat, scl.set(2, 2, 6))); lamps.setColorAt(n++, col.set(LAMP[sigState(sg, true, clock)]));
+      lamps.setMatrixAt(n, m4.compose(pos.set(px, 15.2, pz), quat, scl.set(6, 2, 2))); lamps.setColorAt(n++, col.set(LAMP[sigState(sg, false, clock)]));
+    }
+    lamps.count = n; lamps.instanceMatrix.needsUpdate = true; lamps.instanceColor.needsUpdate = true;
+  }
+  let wall = 0;
+
   function spawn(g, it, cx, cz, R) {                           // somewhere within R of the camera's target
     for (let tries = 0; tries < 4; tries++) {
       const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * R;
@@ -900,7 +1024,14 @@ function makeTraffic(map, scene, B, heights) {
       const it = g.items[i];
       if (!it.line && !spawn(g, it, cx, cz, R)) continue;
       let L = it.line;
+      const was = it.d;
       it.d += it.dir * it.v * dt;
+      if (!turnAtEnds && L.stops) for (const st of L.stops) {  // wait at a red or amber light
+        const line = st.d - it.dir * 17;                       // the stop line, a little short of the crossing
+        if ((line - was) * it.dir < 0 || (it.d - line) * it.dir <= 0) continue;   // already past it, or not there yet
+        const a = L.T.at(st.d - 3), b = L.T.at(st.d + 3);
+        if (sigState(SIG[st.sig], Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0]), wall)) { it.d = line; break; }
+      }
       if (it.d < 0 || it.d > L.T.length) {
         if (turnAtEnds) { it.dir = -it.dir; it.d = Math.min(L.T.length, Math.max(0, it.d)); }
         else {
@@ -942,6 +1073,8 @@ function makeTraffic(map, scene, B, heights) {
   return {
     update(dt, t, night, view) {
       const h = t / 3600, busy = Math.min(1, 0.1 + 0.55 * bell(h, 13, 5) + 0.5 * bell(h, 8, 1.3) + 0.5 * bell(h, 17.2, 1.5));
+      wall += dt;                                              // the lights keep the cars' time, not the clock's
+      drawSignals(view.tx, view.tz, view.dist > 4500 ? 0 : Math.min(1500, Math.max(400, view.dist * 0.5)), wall);
       step(cars, dt, view.dist > 9000 ? 0 : busy, false, view.tx, view.tz, Math.min(2600, Math.max(500, view.dist * 0.55)));
       step(people, dt, view.dist > 3200 ? 0 : Math.min(1, 0.04 + bell(h, 12.5, 4.5) + 0.25 * bell(h, 19, 2)), true, view.tx, view.tz, Math.min(900, Math.max(260, view.dist * 0.3)));
       if (cars) cars.mesh.material.emissive.setScalar(0.4 * night);   // headlights, more or less
@@ -1136,6 +1269,8 @@ function start(map, transit, flood) {
         }`);
   };
   add(B.flatPolys(map.green || [], 0.4), M.green, false, true);
+  add(B.flatPolys(map.bush || [], 0.5), lam("#6ea35c"), false, true);       // woodland and reserves: a deeper green
+  add(B.flatPolys(map.wetland || [], 0.55), lam("#8fa97a"), false, true);   // mangroves and marsh
   add(B.flatPolys(map.water || [], 0.8), M.water, false, true);
   const roads = { road: [[], [], [], []], motorway: [], busway: [], foot: [] };
   for (const [cls, flags, pts] of map.roads || []) {
@@ -1178,7 +1313,8 @@ function start(map, transit, flood) {
     if (g.small) smallMeshes.push(m);
   }
   let smallShown = true;
-  const trees = B.trees(BIG ? 11000 : 4500, BIG ? 2600 : 900, BIG ? 1500 : 400); trees.castShadow = true; trees.receiveShadow = true; scene.add(trees);
+  let forest = null;
+  if (QUERY.get("trees") !== "off") { try { forest = makeTrees(B.treeSpots(BIG), scene); } catch (e) { console.warn("No trees:", e); } }
   let air = null;
   let traffic = null;
   try { BR.heights.hide = B.tunnels(); } catch (e) { console.warn("No tunnel data:", e); }
@@ -1387,7 +1523,6 @@ function start(map, transit, flood) {
     setDaylight(clock.t);
     const wantSmall = view.dist < 17000;                      // from far away a house is under a pixel
     if (wantSmall !== smallShown) { smallShown = wantSmall; for (const m of smallMeshes) m.visible = wantSmall; shadowAt.x = 1e9; }
-    aimShadows(false);
     if (FLOOD.step) FLOOD.step(t0);
     if (air) air.update(clock.t, night, LIVE.on);
     view.pitch = Math.min(1.38, Math.max(0.42, view.pitch));
@@ -1399,6 +1534,8 @@ function start(map, transit, flood) {
     camera.near = Math.max(20, view.dist * 0.2); camera.far = view.dist * 3 + 14000;
     camera.updateProjectionMatrix(); camera.lookAt(view.tx, 0, view.tz);
     camera.updateMatrixWorld();
+    if (forest && forest.update(camera, view.dist)) shadowAt.x = 1e9;   // new trees in view: redraw the shadows
+    aimShadows(false);
     placeLabels();
     if (!tiltShift) {
       renderer.setRenderTarget(null); renderer.render(scene, camera);

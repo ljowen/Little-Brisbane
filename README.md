@@ -23,6 +23,12 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - Planes and ships: decoration on the real runways and the real lower river. Real aircraft appear
   in Live mode if you run `worker.js`. No open service offers live ship positions without a key.
 
+- Trees and traffic lights (done): individually mapped trees (OpenStreetMap, plus the council's
+  Sherwood Arboretum collection) with their species where recorded; eucalypt bush, mangrove wetland
+  and mixed park planting elsewhere, placed at random. Lights stand at the real signalled
+  intersections with invented timing, and the decorative cars obey them.
+  `?trees=off` and `?houses=off` are there for testing speed.
+
 ## Live positions
 
 Translink's live feeds send no cross-origin header, so a web page cannot read them directly.
@@ -72,6 +78,7 @@ GitHub's servers. It is set up for a public repository.
 | --- | --- |
 | `config.py` | The box, tolerances, size budget. Change the area here. |
 | `fetch_pbf.py` | Reads one regional OpenStreetMap extract (BBBike) into cached layers. Used for the big map. |
+| `fetch_council_trees.py` | Fetches the council's tree-by-tree botanic collection records. |
 | `fetch_osm.py` | The older Overpass download. Still works for a small box. |
 | `bake.py` | Clip, simplify, project to metres, pack as integers. Format is documented at the top. |
 | `preview.html` | 2D canvas viewer for the baked file. |
@@ -103,3 +110,4 @@ Timetable data (c) State of Queensland (Translink), licensed under CC BY 4.0.
 Weather data by Open-Meteo.com, licensed under CC BY 4.0.
 Flood outlines (c) Brisbane City Council, licensed under CC BY 4.0. Peak heights from the Bureau of Meteorology.
 Terrain from Mapzen / AWS Terrain Tiles.
+Botanic collection trees (c) Brisbane City Council, licensed under CC BY 4.0.
