@@ -334,9 +334,30 @@ def power_layer(elements):
     return {"lines": lines, "towers": towers}
 
 
+def water_mask(water, cell=10.0):
+    """Where the water is, as a grid of bits (row 0 on the southern edge), so nothing gets planted or walked into it."""
+    import numpy as np
+    import shapely
+    polys = []
+    for rings in water:
+        ring = [(rings[0][i] * U, rings[0][i + 1] * U) for i in range(0, len(rings[0]), 2)]
+        holes = [[(r[i] * U, r[i + 1] * U) for i in range(0, len(r), 2)] for r in rings[1:]]
+        if len(ring) >= 3:
+            polys += polys_of(Polygon(ring, holes))
+    cols, rows = int(math.ceil(WIDTH / cell)), int(math.ceil(HEIGHT / cell))
+    if not polys:
+        return {"cell": cell, "cols": cols, "rows": rows, "data": ""}
+    area = unary_union(polys)
+    shapely.prepare(area)
+    X, Y = np.meshgrid((np.arange(cols) + 0.5) * cell, (np.arange(rows) + 0.5) * cell)
+    wet = shapely.contains_xy(area, X, Y)
+    print(f"  water mask: {cols} x {rows} cells of {cell:.0f} m, {wet.mean()*100:.1f}% water")
+    return {"cell": cell, "cols": cols, "rows": rows, "data": base64.b64encode(np.packbits(wet.ravel()).tobytes()).decode()}
+
+
 def play_layer(elements):
     """Cricket grounds and piers as points, cliffs as lines."""
-    cricket, piers, cliffs = [], [], []
+    cricket, piers, cliffs, pier_lines, pier_areas = [], [], [], [], []
     for el in elements:
         tags = el.get("tags", {})
         if el.get("type") == "node" and tags.get("sport") == "cricket":
@@ -354,6 +375,12 @@ def play_layer(elements):
                 x, y = pts[-1] if len(pts) < 4 or pts[0] != pts[-1] else (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
                 if 0 <= x <= WIDTH and 0 <= y <= HEIGHT:
                     piers += [q(x), q(y)]
+                    if len(pts) >= 4 and pts[0] == pts[-1]:    # the deck itself, so anglers have something to stand on
+                        ring = flat(pts, closed=True)
+                        if len(ring) >= 6:
+                            pier_areas.append([ring])
+                    else:
+                        pier_lines.append(flat(pts))
     lines = []
     for l in cliffs:                                           # kept in their mapped direction: high ground is on the left
         for part in lines_of(l.intersection(BOX)):
@@ -361,7 +388,7 @@ def play_layer(elements):
             if len(pts) >= 4:
                 lines.append(pts)
     print(f"  play: {len(cricket)//2} cricket grounds, {len(piers)//2} piers, {len(lines)} cliff lines")
-    return {"cricket": cricket, "piers": piers, "cliffs": lines}
+    return {"cricket": cricket, "piers": piers, "cliffs": lines, "pier_lines": pier_lines, "pier_areas": pier_areas}
 
 
 def dogpark_layer(elements):
@@ -907,6 +934,7 @@ def main():
                        or t.get("tunnel") not in (None, "no"),
                        extra=sea_polygons(raw_water))
     river = river_line(raw_water)
+    watermask = water_mask(water)
     aero, aero_names = aero_layer(load("aero"))
     raw_green = load("green")
     green = area_layer(raw_green, config.TOL_GREEN, config.MIN_GREEN_AREA, skip=lambda t: green_kind(t) != "park")
@@ -954,7 +982,7 @@ def main():
         },
         "water": water, "green": green, "roads": roads, "rail": rail,
         "ferry": ferry, "buildings": buildings, "labels": labels, "aero": aero, "river": river,
-        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals, "paths": paths, "dogparks": dogparks, "art": art, "heritage": heritage, "play": play, "power": power,
+        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals, "paths": paths, "dogparks": dogparks, "art": art, "heritage": heritage, "play": play, "power": power, "watermask": watermask,
     }
     if bins:
         doc["bins"] = bins
