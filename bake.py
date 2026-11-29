@@ -30,6 +30,7 @@ of the box. Point lists are flat: [x0, y0, x1, y1, ...].
   signals    flat [x, y, ...]                   one point per signalled intersection
   paths      [[kind, points], ...]              off-road paths; kind 0 walking, 1 cycling
   dogparks   [[x, y, radius_m], ...]            council dog off-leash areas
+  art        [[x, y, kind, name, artist, year], ...]   public artworks
   bins       grid of suburb indexes on 400 m squares, and per suburb [name, weekday (0 Monday), next recycling date, next garden date]
 
 Map data (c) OpenStreetMap contributors, ODbL.
@@ -266,6 +267,46 @@ def path_layer(elements):
     out = []
     for kind, lines in groups.items():
         out += [[kind, pts] for pts in merge_clip(lines, 2.5) if len(pts) >= 4]
+    return out
+
+
+def art_layer(osm, council, wiki_rows):
+    """Public artworks: [[x, y, kind, name, artist, year], ...]. kind: statue | sculpture | mural | memorial.
+
+    Positions come from OpenStreetMap and any council dataset. Wikipedia's list has no coordinates,
+    so it only adds artists and years to works whose names match.
+    """
+    plain = lambda s: re.sub(r"[^a-z0-9]+", " ", str(s or "").lower()).strip()
+    wiki = {}
+    for r in wiki_rows:
+        wiki.setdefault(plain(r.get("name")), r)
+    out, seen, matched = [], set(), set()
+    for el in list(osm) + list(council):
+        if el.get("type") != "node" or "lat" not in el:
+            continue
+        tags = el.get("tags", {})
+        name = str(tags.get("name") or "").strip()
+        x, y = proj(el["lat"], el["lon"])
+        if not name or not (0 <= x <= WIDTH and 0 <= y <= HEIGHT):
+            continue
+        key = (plain(name), int(x // 40), int(y // 40))
+        if key in seen:
+            continue
+        seen.add(key)
+        w = wiki.get(plain(name))
+        if w:
+            matched.add(plain(name))
+        artist = str(tags.get("artist_name") or (w or {}).get("artist") or "").strip()
+        year = (re.search(r"\d{4}", str(tags.get("start_date") or (w or {}).get("year") or "")) or [""])[0]
+        kind_tag = str(tags.get("artwork_type") or "").lower()
+        kind = ("mural" if any(k in kind_tag for k in ("mural", "paint", "graffiti", "mosaic", "street")) else
+                "statue" if any(k in kind_tag for k in ("statue", "bust")) else
+                "memorial" if tags.get("historic") else "sculpture")
+        out.append([q(x), q(y), kind, name[:70], artist[:60], year])
+    print(f"  public art: {len(out)} works placed, {len(matched)} of Wikipedia's {len(wiki)} matched by name")
+    missing = [r["name"] for k, r in wiki.items() if k not in matched]
+    if missing:
+        print("  on Wikipedia's list but not placed (no position found): " + "; ".join(missing[:40]))
     return out
 
 
@@ -586,6 +627,9 @@ def main():
     signals = signal_layer(load("signals"))
     paths = path_layer(load("paths"))
     dogparks = dogpark_layer(load("dog_parks"))
+    wiki_path = os.path.join(config.RAW_DIR, "wiki_art.json")
+    wiki_rows = json.load(open(wiki_path, encoding="utf-8")).get("rows", []) if os.path.exists(wiki_path) else []
+    art = art_layer(load("art"), load("council_art"), wiki_rows)
     bins = bin_layer()
     roads = road_layer(load("roads"))
     raw_rail, raw_ferry = load("rail"), load("ferry")
@@ -612,7 +656,7 @@ def main():
         },
         "water": water, "green": green, "roads": roads, "rail": rail,
         "ferry": ferry, "buildings": buildings, "labels": labels, "aero": aero, "river": river,
-        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals, "paths": paths, "dogparks": dogparks,
+        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals, "paths": paths, "dogparks": dogparks, "art": art,
     }
     if bins:
         doc["bins"] = bins

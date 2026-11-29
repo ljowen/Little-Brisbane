@@ -29,21 +29,14 @@ M_LON = 111195.0 * math.cos(math.radians((S + N) / 2))
 
 KEEP = ("name", "building", "building:levels", "height", "layer", "location", "bridge", "tunnel", "covered",
         "highway", "railway", "service", "route", "amenity", "natural", "water", "waterway", "leisure",
-        "landuse", "man_made", "aeroway", "wetland", "species", "genus", "taxon", "species:en", "leaf_type", "bicycle", "footway", "segregated", "place", "tourism", "craft", "sport")
+        "landuse", "man_made", "aeroway", "wetland", "species", "genus", "taxon", "species:en", "leaf_type", "bicycle", "footway", "segregated", "tourism", "artist_name", "artwork_type", "start_date", "material", "historic")
 ROADS = {"motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "motorway_link",
          "trunk_link", "primary_link", "secondary_link", "busway", "bus_guideway", "pedestrian"}
 FOOT = {"footway", "cycleway", "path"}
 GREEN_LEISURE = {"park", "garden", "pitch", "golf_course", "nature_reserve"}
 GREEN_LANDUSE = {"grass", "forest", "recreation_ground", "village_green", "cemetery"}
 GREEN_NATURAL = {"wood", "scrub", "wetland"}
-LAYERS = ("water", "green", "roads", "rail", "ferry", "bridges", "buildings", "aero", "trees", "signals", "paths", "sights")
-# Named places the model gives a special treatment. Matched against the lower-case name.
-SIGHTS = ("wheel of brisbane", "streets beach", "xxxx brewery", "castlemaine perkins", "xxxx ale house")
-
-
-def is_sight(tags):
-    name = (tags.get("name") or "").lower()
-    return any(s in name for s in SIGHTS) or tags.get("leisure") == "dog_park"
+LAYERS = ("water", "green", "roads", "rail", "ferry", "bridges", "buildings", "aero", "trees", "signals", "paths", "art")
 
 
 class Out:
@@ -113,8 +106,8 @@ class Handler(osmium.SimpleHandler):
             layer = "trees"
         elif t.get("highway") == "traffic_signals":
             layer = "signals"
-        elif t.get("place") == "suburb" or is_sight(t):
-            layer = "sights"
+        elif t.get("tourism") == "artwork" or t.get("historic") in ("memorial", "monument") and t.get("name"):
+            layer = "art"
         else:
             return
         if not n.location.valid() or not inside(n.location.lat, n.location.lon, 0):
@@ -149,14 +142,16 @@ class Handler(osmium.SimpleHandler):
 
     def area(self, a):
         t = a.tags
-        if is_sight(t):                                        # copied to the sights layer as well as its normal one
+        if t.get("tourism") == "artwork":                      # artworks drawn as outlines become points
             try:
-                for outer in a.outer_rings():
-                    pts = ring_points(outer)
-                    if len(pts) >= 4 and touches_box(pts):
-                        self.out["sights"].add({"type": "way", "id": a.orig_id(), "tags": tags_of(a), "geometry": pts})
+                ring = ring_points(next(iter(a.outer_rings())))
+                lat, lon = sum(p["lat"] for p in ring) / len(ring), sum(p["lon"] for p in ring) / len(ring)
+                if inside(lat, lon, 0):
+                    self.out["art"].add({"type": "node", "id": a.orig_id(), "lat": lat, "lon": lon, "tags": tags_of(a)})
             except Exception:                                  # noqa: BLE001
                 pass
+            if "building" not in t:
+                return
         if "building" in t:
             layer = "buildings"
         elif t.get("natural") == "water" or t.get("waterway") == "riverbank":
