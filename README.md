@@ -29,6 +29,10 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   intersections with invented timing, and the decorative cars obey them.
   `?trees=off` and `?houses=off` are there for testing speed.
 
+- Paths and models (done): off-road footpaths (cream) and cycleways (blue) from OpenStreetMap,
+  with walkers and cyclists on them. Cars, people and cyclists are proper little models, and trees
+  grow trunks, limbs and clumps of leaves when you zoom in. `?detail=low` goes back to plain shapes.
+
 ## Live positions
 
 Translink's live feeds send no cross-origin header, so a web page cannot read them directly.

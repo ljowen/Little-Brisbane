@@ -137,11 +137,11 @@
     <li>Twist two fingers to turn. Slide two fingers up or down to tilt.</li>
     <li>Tap a ferry, train or Metro to follow it.</li>
     <li>Drag the clock to see another time of day.</li>
-    <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b> to hide small buildings if it runs slowly.</li>
+    <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b>, <b>?trees=off</b> or <b>?detail=low</b> if it runs slowly.</li>
     <li>Live swaps the timetable for where ferries, trains and Metro really are. Without a relay of your own it is a snapshot a few minutes old.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The cars, the people on the footpaths, the planes and the ships are decoration, not data. Traffic lights stand at real signalled intersections, but their timing is invented. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
+  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The cars, the people, the cyclists, the planes and the ships are decoration, not data. Footpaths are cream and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
   <h3>Credits</h3>
@@ -843,6 +843,150 @@ function makeFleet(transit, map, scene, heights) {
   return { update, updateLive, setLive, live, meshes, day: transit.meta.day || "Weekday" };
 }
 
+// ---------- shapes ----------
+// A small kit for building models out of simple solids, each with its own colour. Parts marked
+// "tint" take the colour of the individual car or person; the rest (glass, tyres, skin) keep theirs.
+const DETAIL = QUERY.get("detail") !== "low";                  // ?detail=low goes back to plain boxes and blobs
+function Kit() {
+  const pos = [], nrm = [], col = [], tint = [], c = new THREE.Color();
+  const kit = {
+    add(g, colour, tinted) {
+      const n = g.index ? g.toNonIndexed() : g;
+      if (!n.attributes.normal) n.computeVertexNormals();
+      c.set(colour);
+      const P = n.attributes.position.array, N = n.attributes.normal.array;
+      for (let i = 0; i < P.length; i++) { pos.push(P[i]); nrm.push(N[i]); }
+      for (let i = 0; i < n.attributes.position.count; i++) { col.push(c.r, c.g, c.b); tint.push(tinted ? 1 : 0); }
+      return kit;
+    },
+    // A tapered rod between two points: trunks, branches, legs.
+    limb(a, b, r0, r1, colour, sides, tinted) {
+      const dir = new THREE.Vector3().subVectors(b, a), len = dir.length();
+      const g = new THREE.CylinderGeometry(r1, r0, len, sides || 5, 1, false).translate(0, len / 2, 0);
+      g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()))).translate(a.x, a.y, a.z);
+      return kit.add(g, colour, tinted);
+    },
+    blob(x, y, z, r, squash, colour, detail) {
+      return kit.add(new THREE.IcosahedronGeometry(r, detail || 0).scale(1, squash, 1).translate(x, y, z), colour);
+    },
+    // A side-on outline pushed sideways: car bodies.
+    slab(points, width, colour, tinted) {
+      const shape = new THREE.Shape(points.map(q => new THREE.Vector2(q[0], q[1])));
+      return kit.add(new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false }).translate(0, 0, -width / 2), colour, tinted);
+    },
+    box(x, y, z, sx, sy, sz, colour, tinted) { return kit.add(new THREE.BoxGeometry(sx, sy, sz).translate(x, y, z), colour, tinted); },
+    done() {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
+      g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+      g.setAttribute("tint", new THREE.Float32BufferAttribute(tint, 1));
+      return g;
+    },
+  };
+  return kit;
+}
+function tintMaterial() {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = shader => {
+    const chunk = THREE.ShaderChunk.color_vertex, mark = "vColor.xyz *= instanceColor.xyz;";
+    if (!chunk.includes(mark)) return;                         // unexpected library version: everything gets tinted
+    shader.vertexShader = "attribute float tint;\n" + shader.vertexShader.replace("#include <color_vertex>",
+      chunk.replace(mark, "vColor.xyz *= mix(vec3(1.0), instanceColor.xyz, tint);"));
+  };
+  return m;
+}
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+function carModels() {
+  const wheels = (k, x1, x2) => {
+    for (const x of [x1, x2]) for (const z of [-1.95, 1.95])
+      k.add(new THREE.CylinderGeometry(0.88, 0.88, 0.75, 8).rotateX(Math.PI / 2).translate(x, 0.88, z), "#1b1c1f");
+    for (const z of [-1.5, 1.5]) { k.box(4.98, 1.45, z, 0.12, 0.42, 0.85, "#fff4c8"); k.box(-4.98, 1.55, z, 0.12, 0.4, 0.8, "#d8342c"); }
+    return k;
+  };
+  const sedan = wheels(Kit(), 3.05, -3.05)
+    .slab([[-5, 0.75], [5, 0.75], [5, 1.85], [4.3, 2.1], [1.9, 2.3], [-3.3, 2.3], [-5, 2.05]], 4.3, "#ffffff", true)
+    .slab([[-3.1, 2.3], [1.75, 2.3], [0.6, 3.45], [-2.35, 3.45]], 3.7, "#27313d")
+    .box(-0.88, 3.5, 0, 2.9, 0.14, 3.5, "#ffffff", true).done();
+  const van = wheels(Kit(), 3.2, -3.1)
+    .slab([[-5, 0.75], [5, 0.75], [5, 2.1], [4.5, 2.45], [3.3, 2.6], [-5, 2.6]], 4.4, "#ffffff", true)
+    .slab([[-4.85, 2.6], [3.2, 2.6], [2.1, 3.95], [-4.7, 3.95]], 3.9, "#27313d")
+    .box(-1.3, 4.0, 0, 6.7, 0.14, 3.7, "#ffffff", true).done();
+  const ute = wheels(Kit(), 3.1, -3.1)
+    .slab([[-5, 0.75], [5, 0.75], [5, 1.9], [4.3, 2.15], [2.2, 2.3], [-5, 2.3]], 4.3, "#ffffff", true)
+    .slab([[-0.6, 2.3], [2.0, 2.3], [1.1, 3.5], [-0.5, 3.5]], 3.7, "#27313d")
+    .box(0.3, 3.55, 0, 1.55, 0.14, 3.5, "#ffffff", true)
+    .box(-2.9, 2.6, 2.0, 4.0, 0.6, 0.18, "#ffffff", true).box(-2.9, 2.6, -2.0, 4.0, 0.6, 0.18, "#ffffff", true).box(-4.9, 2.6, 0, 0.18, 0.6, 4.0, "#ffffff", true).done();
+  return [sedan, sedan, van, ute];
+}
+function personModels() {                                      // two walking poses to flick between
+  return [0.5, -0.5].map(swing => {
+    const k = Kit();
+    k.limb(V(0, 2.1, 0.36), V(Math.sin(swing) * 2.0, 2.1 - Math.cos(swing) * 2.0, 0.36), 0.34, 0.26, "#2e3848", 5);
+    k.limb(V(0, 2.1, -0.36), V(-Math.sin(swing) * 2.0, 2.1 - Math.cos(swing) * 2.0, -0.36), 0.34, 0.26, "#2e3848", 5);
+    k.limb(V(0, 2.0, 0), V(0, 3.75, 0), 0.56, 0.68, "#ffffff", 6, true);
+    k.limb(V(0, 3.6, 0.82), V(-Math.sin(swing) * 1.3, 3.6 - Math.cos(swing) * 1.45, 0.9), 0.2, 0.17, "#ffffff", 4, true);
+    k.limb(V(0, 3.6, -0.82), V(Math.sin(swing) * 1.3, 3.6 - Math.cos(swing) * 1.45, -0.9), 0.2, 0.17, "#ffffff", 4, true);
+    k.blob(0, 4.25, 0, 0.5, 1, "#dcae86", 1);
+    k.blob(-0.08, 4.5, 0, 0.5, 0.62, "#3b2b22", 0);
+    return k.done();
+  });
+}
+function bikeModel() {
+  const k = Kit();
+  for (const x of [-1.7, 1.7]) k.add(new THREE.CylinderGeometry(1.0, 1.0, 0.14, 10).rotateX(Math.PI / 2).translate(x, 1.0, 0), "#1b1c1f");
+  k.limb(V(-1.7, 1.0, 0), V(-0.4, 2.2, 0), 0.1, 0.1, "#c7ccd1", 4).limb(V(-0.4, 2.2, 0), V(1.2, 2.3, 0), 0.1, 0.1, "#c7ccd1", 4)
+   .limb(V(1.7, 1.0, 0), V(1.2, 2.6, 0), 0.1, 0.1, "#c7ccd1", 4).limb(V(-0.4, 2.2, 0), V(0.2, 1.0, 0), 0.1, 0.1, "#c7ccd1", 4);
+  k.limb(V(-0.5, 2.4, 0), V(0.9, 3.9, 0), 0.55, 0.6, "#ffffff", 6, true);                         // rider leaning forward
+  k.limb(V(0.8, 3.7, 0.5), V(1.25, 2.65, 0.45), 0.18, 0.15, "#ffffff", 4, true).limb(V(0.8, 3.7, -0.5), V(1.25, 2.65, -0.45), 0.18, 0.15, "#ffffff", 4, true);
+  k.limb(V(-0.5, 2.4, 0.3), V(0.3, 1.2, 0.3), 0.3, 0.22, "#2e3848", 5).limb(V(-0.5, 2.4, -0.3), V(0.0, 1.5, -0.3), 0.3, 0.22, "#2e3848", 5);
+  k.blob(1.2, 4.3, 0, 0.5, 1, "#dcae86", 1).blob(1.15, 4.52, 0, 0.56, 0.6, "#f2c230", 0);          // helmet
+  return [k.done()];
+}
+// Trees with trunks, limbs and clumps of leaves, for when you are close enough to see them.
+function fancyTrees(jac, poin) {
+  const leafy = (trunkH, trunkR, bark, limbs, reach, rise, clumpR, squash, leaf, leaf2, top) => {
+    const k = Kit(), crown = V(trunkR * 0.4, trunkH, trunkR * 0.2);
+    k.limb(V(0, 0, 0), crown, trunkR, trunkR * 0.62, bark, 6);
+    for (let i = 0; i < limbs; i++) {
+      const a = i / limbs * 6.283 + rnd(i + limbs * 7) * 0.9, r = reach * (0.75 + rnd(i + 31 + limbs) * 0.4), y = trunkH + rise * (0.7 + rnd(i + 57) * 0.5);
+      const from = V(crown.x * (0.5 + 0.5 * rnd(i)), trunkH * (0.62 + rnd(i + 3) * 0.3), crown.z), end = V(Math.cos(a) * r, y, Math.sin(a) * r);
+      k.limb(from, end, trunkR * 0.42, trunkR * 0.18, bark, 4);
+      k.blob(end.x, end.y + clumpR * squash * 0.35, end.z, clumpR * (0.85 + rnd(i + 91) * 0.3), squash, i % 2 ? leaf2 : leaf, 0);
+    }
+    if (top) k.blob(crown.x, trunkH + rise + clumpR * squash * 0.6, crown.z, clumpR * 1.05, squash, leaf, 0);
+    return k.done();
+  };
+  const palm = (() => {
+    const k = Kit();
+    k.limb(V(0, 0, 0), V(0.5, 6.5, 0), 0.62, 0.5, "#b9aa8b", 5).limb(V(0.5, 6.5, 0), V(0.2, 13, 0.2), 0.5, 0.4, "#b9aa8b", 5);
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * 6.283, frond = new THREE.BoxGeometry(5.2, 0.16, 1.15).translate(2.6, 0, 0).rotateZ(-0.42).rotateY(a).translate(0.2, 13.1, 0.2);
+      k.add(frond, i % 2 ? "#4a9a48" : "#3f8a45");
+    }
+    return k.blob(0.2, 12.9, 0.2, 0.9, 0.8, "#6b5a3a", 0).done();
+  })();
+  const pine = (() => {
+    const k = Kit().limb(V(0, 0, 0), V(0, 9, 0), 0.8, 0.45, "#5f4a38", 5);
+    [[4.6, 7, 6], [3.8, 6, 11], [2.9, 5.5, 15.5], [1.9, 5, 19.5]].forEach(([r, h, y], i) => k.add(new THREE.ConeGeometry(r, h, 7).translate(0, y, 0), i % 2 ? "#2d5f45" : "#356b4c"));
+    return k.done();
+  })();
+  const mangrove = (() => {
+    const k = Kit();
+    for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; k.limb(V(Math.cos(a) * 2.2, 0, Math.sin(a) * 2.2), V(Math.cos(a) * 0.5, 2.2, Math.sin(a) * 0.5), 0.16, 0.2, "#5a4a3a", 4); }
+    [[0, 3, 0, 3], [1.8, 2.4, 1, 2.3], [-1.5, 2.5, -1.2, 2.4], [0.4, 2.2, -2, 2]].forEach(([x, y, z, r], i) => k.blob(x, y, z, r, 0.6, i % 2 ? "#5d7a47" : "#6a8750", 0));
+    return k.done();
+  })();
+  return [
+    leafy(5, 0.9, "#7a5c3e", 4, 4.2, 3.2, 3.6, 0.8, "#4f9a4a", "#5aa653", true),
+    leafy(12.5, 0.85, "#e9e3d2", 3, 4.4, 4.2, 3.3, 0.68, "#7d9a76", "#8aa583", true),               // eucalypt
+    leafy(5.2, 0.95, "#6b4f3a", 5, 6.2, 3.0, 4.3, 0.55, jac ? "#9a78e0" : "#6fae5a", jac ? "#b08ff0" : "#7dba66", true),
+    leafy(3.8, 1.05, "#6b4f3a", 6, 8.2, 2.6, 4.6, 0.34, poin ? "#e2512e" : "#5fa64c", poin ? "#f0703a" : "#6fb65a", false),
+    leafy(4.5, 2.3, "#6e5a44", 6, 8.5, 4.5, 6.4, 0.7, "#2f6d3b", "#3a7a46", true),                  // fig
+    palm, pine, mangrove,
+  ];
+}
+
 // ---------- trees ----------
 // Eight simple tree shapes. Jacarandas turn purple in October and November and poincianas red from
 // November to February, going by today's date in Brisbane.
@@ -877,8 +1021,9 @@ function makeTrees(spots, scene) {
     return g;
   });
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  // Group into 2 km squares, one mesh per tree type in each, so only nearby trees are ever drawn.
-  const CELL = 2000, cells = new Map();
+  const fancy = DETAIL ? fancyTrees(jac, poin) : null;
+  // Group into 1 km squares, one mesh per tree type in each, so only nearby trees are ever drawn.
+  const CELL = 1000, cells = new Map();
   for (let i = 0; i < spots.length; i += 4) {
     const k = Math.floor(spots[i] / CELL) + "," + Math.floor(spots[i + 1] / CELL);
     const cell = cells.get(k) || cells.set(k, { cx: (Math.floor(spots[i] / CELL) + 0.5) * CELL, cz: (Math.floor(spots[i + 1] / CELL) + 0.5) * CELL, by: KINDS.map(() => []) }).get(k);
@@ -887,30 +1032,41 @@ function makeTrees(spots, scene) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
   const chunks = [];
   let total = 0;
-  for (const cell of cells.values()) {
+  const build = (cell, shapes) => {
     const meshes = [];
     cell.by.forEach((list, type) => {
       if (!list.length) return;
-      const mesh = new THREE.InstancedMesh(geos[type], mat, list.length);
+      const mesh = new THREE.InstancedMesh(shapes[type], mat, list.length);
       list.forEach((i, n) => {
         const size = spots[i + 3];
         q.setFromAxisAngle(UP, rnd(i) * 6.283); p.set(spots[i], 0.3, spots[i + 1]); sc.set(size, size * (0.9 + rnd(i + 5) * 0.3), size);
         mesh.setMatrixAt(n, m4.compose(p, q, sc)); const v = 0.86 + rnd(i + 9) * 0.22; mesh.setColorAt(n, c.setRGB(v, v, v));
       });
       mesh.castShadow = true; mesh.frustumCulled = false; mesh.visible = false; mesh.matrixAutoUpdate = false;
-      scene.add(mesh); meshes.push(mesh); total += list.length;
+      scene.add(mesh); meshes.push(mesh);
     });
-    chunks.push({ sphere: new THREE.Sphere(new THREE.Vector3(cell.cx, 0, cell.cz), CELL * 0.72 + 40), meshes, on: false });
+    return meshes;
+  };
+  for (const cell of cells.values()) {
+    cell.by.forEach(list => { total += list.length; });
+    chunks.push({ cell, sphere: new THREE.Sphere(new THREE.Vector3(cell.cx, 0, cell.cz), CELL * 0.72 + 40), far: build(cell, geos), near: null, on: 0 });
   }
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
   return {
     total,
-    update(camera, dist) {                                     // returns true when the set of visible trees changed
+    update(camera, dist, tx, tz) {                             // returns true when the set of visible trees changed
       pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);
       let changed = false;
+      const reach = (1500 + CELL * 0.7) ** 2;
       for (const ch of chunks) {
-        const on = dist < 12000 && frustum.intersectsSphere(ch.sphere);
-        if (on !== ch.on) { ch.on = on; changed = true; for (const m of ch.meshes) m.visible = on; }
+        // 0 hidden, 1 simple shapes, 2 the branching versions (only close to where you are looking)
+        let on = dist < 12000 && frustum.intersectsSphere(ch.sphere) ? 1 : 0;
+        if (on && fancy && dist < 2700 && (ch.cell.cx - tx) ** 2 + (ch.cell.cz - tz) ** 2 < reach) on = 2;
+        if (on === ch.on) continue;
+        if (on === 2 && !ch.near) ch.near = build(ch.cell, fancy);   // made the first time they are needed
+        ch.on = on; changed = true;
+        for (const m of ch.far) m.visible = on === 1;
+        if (ch.near) for (const m of ch.near) m.visible = on === 2;
       }
       return changed;
     },
@@ -934,6 +1090,13 @@ function makeTraffic(map, scene, B, heights) {
     if (cls === 5 && (flags & 1) && T.length > 40) walks.push({ T, base: 2.1, lane: 0.9, deck: true });
     else if (cls >= 1 && cls <= 3 && !(flags & 1) && T.length > 30) walks.push({ T, base: 0.3, lane: [0, 8.5, 7, 5.2][cls], deck: false });
   }
+  const rides = [];                                            // off-road paths: walkers on both kinds, riders on cycleways
+  for (const [kind, pts] of map.paths || []) {
+    if (pts.length < 4) continue;
+    const T = B.track(pts); if (T.length < 40) continue;
+    walks.push({ T, base: 0.85, lane: 0.7, deck: false, path: true });
+    if (kind === 1 && T.length > 120) rides.push({ T, base: 0.9, lane: 1.0, deck: false, path: true });
+  }
   // A coarse grid of which lines pass where, so agents can be dealt out around the camera.
   const CELL = 300;
   const index = lines => {
@@ -948,19 +1111,22 @@ function makeTraffic(map, scene, B, heights) {
   };
   const box = new THREE.BoxGeometry(1, 1, 1), m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(),
         scl = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
-  function group(lines, n, size, speeds, colours, height) {
+  // shapes: proper models, or null for plain boxes (?detail=low). poses: flick between the shapes to look like walking.
+  const shared = DETAIL ? tintMaterial() : new THREE.MeshLambertMaterial();
+  function group(lines, n, size, speeds, colours, height, shapes, poses) {
     if (!lines.length) return null;
-    const mesh = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), n), items = [];
-    for (let i = 0; i < n; i++) {
-      items.push({ line: null, d: 0, dir: 1, v: speeds[0] + Math.random() * (speeds[1] - speeds[0]), side: Math.random() < 0.5 ? 1 : -1 });
-      mesh.setColorAt(i, col.set(colours[Math.floor(Math.random() * colours.length)]));
-    }
-    mesh.count = 0; mesh.frustumCulled = false; scene.add(mesh);
+    const meshes = (shapes || [box]).map(g => { const m = new THREE.InstancedMesh(g, shared, n); m.setColorAt(0, col.set("#ffffff")); m.count = 0; m.frustumCulled = false; m.castShadow = !!shapes; scene.add(m); return m; });
+    const items = [];
+    for (let i = 0; i < n; i++)
+      items.push({ line: null, d: 0, dir: 1, v: speeds[0] + Math.random() * (speeds[1] - speeds[0]), side: Math.random() < 0.5 ? 1 : -1,
+                   colour: new THREE.Color(colours[Math.floor(Math.random() * colours.length)]), kind: Math.floor(Math.random() * meshes.length),
+                   grow: 0.9 + Math.random() * 0.22, seed: Math.random() * 10 });
     lines.forEach((L, i) => { L.id = i; });
-    return { mesh, items, size, height, lines, grid: index(lines) };
+    return { meshes, items, size, height, lines, grid: index(lines), model: !!shapes, poses: !!poses, used: meshes.map(() => 0) };
   }
-  const cars = group(roads, 520, [10, 3.6, 4.4], [16, 30], ["#f4f1ea", "#d9dcdf", "#c9483a", "#2f6fb5", "#3b3f45", "#f2c230", "#f4f1ea", "#9aa3ab"], heights.metro);
-  const people = group(walks, 380, [2.2, 4.6, 2.2], [2.4, 4.6], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#8a5fd0", "#f08a3c", "#2b2a26"], heights.foot);
+  const cars = group(roads, 520, [10, 3.6, 4.4], [16, 30], ["#f4f1ea", "#d9dcdf", "#c9483a", "#2f6fb5", "#3b3f45", "#f2c230", "#f4f1ea", "#9aa3ab"], heights.metro, DETAIL && carModels());
+  const people = group(walks, 380, [2.2, 4.6, 2.2], [2.4, 4.6], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#8a5fd0", "#f08a3c", "#2b2a26"], heights.foot, DETAIL && personModels(), true);
+  const riders = group(rides, 110, [3.4, 4.4, 1.2], [9, 15], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#f08a3c", "#e0409a"], heights.foot, DETAIL && bikeModel());
 
   // --- traffic lights: real locations, invented timing ---
   // Each signalled intersection runs a 60 second cycle: north-south traffic goes, then east-west.
@@ -1019,7 +1185,7 @@ function makeTraffic(map, scene, B, heights) {
   function step(g, dt, share, turnAtEnds, cx, cz, R) {
     if (!g) return;
     const count = Math.round(g.items.length * share), keep = (R * 1.35) ** 2;
-    let shown = 0; active.length = 0;
+    active.length = 0; g.used.fill(0);
     for (let i = 0; i < count; i++) {
       const it = g.items[i];
       if (!it.line && !spawn(g, it, cx, cz, R)) continue;
@@ -1063,11 +1229,13 @@ function makeTraffic(map, scene, B, heights) {
       let tx = (b[0] - a[0]) * it.dir, tz = (b[1] - a[1]) * it.dir; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
       const off = turnAtEnds ? L.lane * (L.deck ? it.side : it.side * it.dir) : L.lane;   // cars keep left; people pick a side
       const x = c[0] + tz * off, z = c[1] - tx * off;
-      pos.set(x, L.base + (turnAtEnds && !L.deck ? 0 : g.height(x, z)) + g.size[1] / 2, z);
-      quat.setFromAxisAngle(UP, Math.atan2(-tz, tx)); scl.set(g.size[0], g.size[1], g.size[2]);
-      g.mesh.setMatrixAt(shown++, m4.compose(pos, quat, scl));
+      pos.set(x, L.base + (turnAtEnds && !L.deck ? 0 : g.height(x, z)) + (g.model ? 0 : g.size[1] / 2), z);
+      quat.setFromAxisAngle(UP, Math.atan2(-tz, tx));
+      if (g.model) scl.setScalar(it.grow); else scl.set(g.size[0], g.size[1], g.size[2]);
+      const which = g.poses ? Math.floor(wall * 2.8 + it.seed) % g.meshes.length : it.kind % g.meshes.length, mesh = g.meshes[which], k = g.used[which]++;
+      mesh.setMatrixAt(k, m4.compose(pos, quat, scl)); mesh.setColorAt(k, it.colour);
     }
-    g.mesh.count = shown; g.mesh.instanceMatrix.needsUpdate = true;
+    g.meshes.forEach((mesh, i) => { mesh.count = g.used[i]; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; });
   }
   const bell = (h, mid, wide) => Math.exp(-(((h - mid) / wide) ** 2));
   return {
@@ -1075,10 +1243,13 @@ function makeTraffic(map, scene, B, heights) {
       const h = t / 3600, busy = Math.min(1, 0.1 + 0.55 * bell(h, 13, 5) + 0.5 * bell(h, 8, 1.3) + 0.5 * bell(h, 17.2, 1.5));
       wall += dt;                                              // the lights keep the cars' time, not the clock's
       drawSignals(view.tx, view.tz, view.dist > 4500 ? 0 : Math.min(1500, Math.max(400, view.dist * 0.5)), wall);
-      step(cars, dt, view.dist > 9000 ? 0 : busy, false, view.tx, view.tz, Math.min(2600, Math.max(500, view.dist * 0.55)));
-      step(people, dt, view.dist > 3200 ? 0 : Math.min(1, 0.04 + bell(h, 12.5, 4.5) + 0.25 * bell(h, 19, 2)), true, view.tx, view.tz, Math.min(900, Math.max(260, view.dist * 0.3)));
-      if (cars) cars.mesh.material.emissive.setScalar(0.4 * night);   // headlights, more or less
-      if (people) people.mesh.material.emissive.setScalar(0.12 * night);
+      // Fewer of everything when zoomed in on a small patch, so streets do not look like a festival.
+      const thin = (R, full) => Math.min(1, Math.max(0.14, (R / full) ** 2));
+      const Rc = Math.min(2600, Math.max(500, view.dist * 0.55)), Rp = Math.min(900, Math.max(260, view.dist * 0.3)), Rr = Math.min(1400, Math.max(350, view.dist * 0.45));
+      step(cars, dt, view.dist > 9000 ? 0 : busy * thin(Rc, 1700), false, view.tx, view.tz, Rc);
+      step(people, dt, view.dist > 3200 ? 0 : Math.min(1, 0.04 + bell(h, 12.5, 4.5) + 0.25 * bell(h, 19, 2)) * thin(Rp, 750), true, view.tx, view.tz, Rp);
+      step(riders, dt, view.dist > 3600 ? 0 : Math.min(1, 0.05 + 0.6 * bell(h, 7.5, 1.6) + 0.6 * bell(h, 17, 1.8) + 0.4 * bell(h, 12, 4)) * thin(Rr, 1300), true, view.tx, view.tz, Rr);
+      shared.emissive.setScalar(0.22 * night);                 // enough to pick them out after dark
     },
   };
 }
@@ -1270,6 +1441,8 @@ function start(map, transit, flood) {
   };
   add(B.flatPolys(map.green || [], 0.4), M.green, false, true);
   add(B.flatPolys(map.bush || [], 0.5), lam("#6ea35c"), false, true);       // woodland and reserves: a deeper green
+  add(B.ribbons((map.paths || []).filter(q => q[0] === 0).map(q => q[1]), 3.2, 0.8), lam("#f0e4c6"), false, true);   // footpaths
+  add(B.ribbons((map.paths || []).filter(q => q[0] === 1).map(q => q[1]), 4.4, 0.9), lam("#7d8fe0"), false, true);   // cycleways
   add(B.flatPolys(map.wetland || [], 0.55), lam("#8fa97a"), false, true);   // mangroves and marsh
   add(B.flatPolys(map.water || [], 0.8), M.water, false, true);
   const roads = { road: [[], [], [], []], motorway: [], busway: [], foot: [] };
@@ -1534,7 +1707,7 @@ function start(map, transit, flood) {
     camera.near = Math.max(20, view.dist * 0.2); camera.far = view.dist * 3 + 14000;
     camera.updateProjectionMatrix(); camera.lookAt(view.tx, 0, view.tz);
     camera.updateMatrixWorld();
-    if (forest && forest.update(camera, view.dist)) shadowAt.x = 1e9;   // new trees in view: redraw the shadows
+    if (forest && forest.update(camera, view.dist, view.tx, view.tz)) shadowAt.x = 1e9;   // new trees in view: redraw the shadows
     aimShadows(false);
     placeLabels();
     if (!tiltShift) {
