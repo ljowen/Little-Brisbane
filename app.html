@@ -147,7 +147,7 @@
     <li>Live swaps the timetable for where ferries, trains and Metro really are. Without a relay of your own it is a snapshot a few minutes old.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. The cars, the people, the cyclists, the dogs, the swimmers, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. Public artworks stand where OpenStreetMap places them, with artists and years from Wikipedia's list where the names match; each is shown as a simple stand-in on a plinth, not a copy of the real piece. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
+  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. The cars, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. Public artworks stand where OpenStreetMap places them, with artists and years from Wikipedia's list where the names match; each is shown as a simple stand-in on a plinth, not a copy of the real piece. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>Riverfire is a re-creation of the fireworks night, with a C-17 Globemaster flying low along the river as the Air Force has done at the real event. It is not live and not a schedule.</p>
   <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
@@ -1794,6 +1794,47 @@ function makeBirds(spots, scene) {
   };
 }
 
+// ---------- koalas ----------
+// About one eucalypt in twelve has a koala in the fork. They only appear close up. Decoration.
+function makeKoalas(spots, scene) {
+  const k = Kit(), fur = "#a9adb3", pale = "#e9e7e2";
+  k.add(new THREE.IcosahedronGeometry(0.8, 1).scale(0.95, 1.15, 0.95).translate(0, 0.9, 0), fur);                 // body
+  k.add(new THREE.IcosahedronGeometry(0.42, 0).scale(0.6, 0.9, 0.9).translate(-0.48, 0.85, 0), pale);            // pale chest, against the trunk
+  k.blob(0, 2.05, 0, 0.6, 0.92, fur, 1);                                                                          // head
+  for (const z of [-0.62, 0.62]) { k.blob(0.02, 2.5, z, 0.36, 0.95, fur, 0); k.blob(-0.1, 2.5, z, 0.2, 0.9, pale, 0); }   // big round ears
+  k.blob(-0.52, 1.98, 0, 0.2, 1.3, "#2b2a28", 0);                                                                 // nose
+  for (const z of [-0.2, 0.2]) k.blob(-0.5, 2.2, z, 0.07, 1, "#1b1b1b", 0);                                       // eyes
+  for (const z of [-0.55, 0.55]) { k.limb(V(0.1, 1.5, z), V(-0.95, 1.7, z * 0.5), 0.2, 0.15, fur, 4); k.limb(V(0.1, 0.5, z), V(-0.95, 0.5, z * 0.55), 0.24, 0.17, fur, 4); }   // arms and legs round the trunk
+  const mesh = new THREE.InstancedMesh(k.done(), new THREE.MeshLambertMaterial({ vertexColors: true }), 160);
+  mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true; scene.add(mesh);
+  const CELL = 300, grid = new Map(), homes = [];
+  for (let i = 0; i < spots.length; i += 4) {
+    if (spots[i + 2] !== 1 || rnd(i + 4242) > 0.085) continue;   // eucalypts only
+    const key = Math.floor(spots[i] / CELL) + "," + Math.floor(spots[i + 1] / CELL);
+    (grid.get(key) || grid.set(key, []).get(key)).push(homes.length);
+    homes.push(i);
+  }
+  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  let last = "";
+  return {
+    count: homes.length, where: n => [spots[homes[n]], spots[homes[n] + 1]],
+    update(view) {
+      const R = view.dist > 1500 ? 0 : Math.min(600, Math.max(200, view.dist * 0.5)), now = Math.round(view.tx / 40) + "," + Math.round(view.tz / 40) + "," + Math.round(R / 50);
+      if (now === last) return; last = now;
+      let n = 0;
+      if (R) for (let a = Math.floor((view.tx - R) / CELL); a <= Math.floor((view.tx + R) / CELL); a++) for (let b = Math.floor((view.tz - R) / CELL); b <= Math.floor((view.tz + R) / CELL); b++)
+        for (const h of grid.get(a + "," + b) || []) {
+          const i = homes[h], x = spots[i], z = spots[i + 1], size = spots[i + 3];
+          if (n >= 160 || (x - view.tx) ** 2 + (z - view.tz) ** 2 > R * R) continue;
+          const turn = rnd(i + 77) * 6.283, up = (6.5 + rnd(i + 3) * 3.5) * size * (0.9 + rnd(i + 5) * 0.3), out = 1.55 * size;   // partway up the trunk
+          quat.setFromAxisAngle(UP, turn);
+          mesh.setMatrixAt(n++, m4.compose(pos.set(x + Math.cos(turn) * out, groundAt(x, z) + up, z - Math.sin(turn) * out), quat, scl.setScalar(1.15)));
+        }
+      mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+
 // ---------- trees ----------
 // Eight simple tree shapes. Jacarandas turn purple in October and November and poincianas red from
 // November to February, going by today's date in Brisbane.
@@ -2337,11 +2378,12 @@ function start(map, transit, flood) {
   let houses = null;
   if (HOUSES) { try { houses = makeHouses(map, scene); } catch (e) { console.warn("No houses:", e); } }
   let forest = null;
-  let birds = null;
+  let birds = null, koalas = null;
   if (QUERY.get("trees") !== "off") {
     const spots = B.treeSpots(BIG);
     try { forest = makeTrees(spots, scene); } catch (e) { console.warn("No trees:", e); }
     try { birds = makeBirds(spots, scene); } catch (e) { console.warn("No birds:", e); }
+    try { koalas = makeKoalas(spots, scene); } catch (e) { console.warn("No koalas:", e); }
   }
   let air = null, sights = null, markers = null, riverfire = null, leisure = null;
   let traffic = null;
@@ -2364,7 +2406,7 @@ function start(map, transit, flood) {
   // The shadow map only covers the part of the city in view, and is redrawn when the view moves on.
   const shadowAt = { x: 1e9, z: 1e9, half: 1, time: 0 };
   function aimShadows(force) {
-    const half = Math.min(9000, Math.max(1500, view.dist * 0.95)), now = performance.now();
+    const half = Math.min(9000, Math.max(600, view.dist * 0.95)), now = performance.now();
     if (!force) {
       if (Math.hypot(view.tx - shadowAt.x, view.tz - shadowAt.z) < shadowAt.half * 0.3 && Math.abs(half - shadowAt.half) < shadowAt.half * 0.3) return;
       if (now - shadowAt.time < 400) { invalidate(); return; }   // not on every frame of a drag
@@ -2567,6 +2609,7 @@ function start(map, transit, flood) {
       render.last = nowMs; if (sights) sights.begin();
       traffic.update(dtw, clock.t, night, view);
       if (birds) birds.update(dtw, night, view);
+      if (koalas) koalas.update(view);
     }
     setDaylight(clock.t);
     if (FLOOD.step) FLOOD.step(t0);
@@ -2575,13 +2618,13 @@ function start(map, transit, flood) {
     if (markers) markers.update(view);
     if (riverfire) riverfire.update();
     if (leisure) leisure.update(view, night);
-    view.pitch = Math.min(1.38, Math.max(0.42, view.pitch));
-    view.dist = Math.min(FAR, Math.max(350, view.dist));
+    view.pitch = Math.min(1.38, Math.max(0.12, view.pitch));   // tilt almost to street level
+    view.dist = Math.min(FAR, Math.max(45, view.dist));         // close enough to count a koala's ears
     view.tx = Math.min(W / 2, Math.max(-W / 2, view.tx)); view.tz = Math.min(H / 2, Math.max(-H / 2, view.tz));
     const cp = Math.cos(view.pitch);
     camera.position.set(view.tx + view.dist * cp * Math.sin(view.yaw), view.dist * Math.sin(view.pitch),
                         view.tz + view.dist * cp * Math.cos(view.yaw));
-    camera.near = Math.max(20, view.dist * 0.2); camera.far = view.dist * 3 + 14000;
+    camera.near = Math.max(1.5, view.dist * 0.12); camera.far = view.dist * 3 + 14000;
     const gy = groundAt(view.tx, view.tz);                     // orbit the ground you are looking at, hill or valley
     view.gy = view.gy === undefined ? gy : view.gy + (gy - view.gy) * 0.2;
     if (Math.abs(gy - view.gy) > 0.5) invalidate();
@@ -2874,7 +2917,7 @@ function start(map, transit, flood) {
   DARK.addEventListener("change", setTable);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
   setTable(); resize();
-  window.tinyBrisbane = { riverfire, view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
+  window.tinyBrisbane = { koalas, riverfire, view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
