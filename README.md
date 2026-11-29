@@ -7,8 +7,10 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - Phase 2 (done): `app.html`, a three.js diorama with a tilt-shift look.
   Drag to move, pinch to zoom, twist two fingers to turn, slide two fingers to tilt.
   Add `?stats` to the address to see the time per frame.
-- Phase 3 (in progress): ferries, trains and Brisbane Metro run to the Translink
+- Phase 3 (done): ferries, trains and Brisbane Metro run to the Translink
   timetable for an ordinary Wednesday. Scrub the clock, pause it, or change its speed.
+- Phase 4 (in progress): the sun follows its real path, with night lights after dark;
+  live weather from Open-Meteo; tap a vehicle to follow it; place labels; an About panel.
 
 ## Run it
 
@@ -73,3 +75,4 @@ GitHub's servers. It is set up for a public repository.
 
 Map data (c) OpenStreetMap contributors, licensed under the ODbL.
 Timetable data (c) State of Queensland (Translink), licensed under CC BY 4.0.
+Weather data by Open-Meteo.com, licensed under CC BY 4.0.

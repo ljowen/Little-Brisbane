@@ -32,6 +32,7 @@
   }
   h1 { margin: 0; font-size: 17px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; }
   h1 span { color: var(--jacaranda); }
+  body.night h1 { color: #ece6d8; } body.night h1 span { color: #b79be0; }
   #bar {
     position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 8px;
     padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 12px); pointer-events: none;
@@ -57,7 +58,28 @@
   .chip:focus-visible { outline: 2px solid var(--jacaranda); outline-offset: 2px; }
   #credit { margin-left: auto; color: var(--muted); font-size: 11px; background: var(--chip); border-radius: 999px; padding: 4px 10px; }
   #credit a { color: inherit; }
-  #stats { position: fixed; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 12px); font-size: 11px;
+  #wx { position: fixed; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 8px); font-size: 12px; display: none;
+        background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; }
+  #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .lab { position: absolute; left: 0; top: 0; display: none; white-space: nowrap; font-size: 11px; font-weight: 600;
+         background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px 2px 6px; will-change: transform; }
+  .lab::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: var(--muted); }
+  .lab.ferry::before { background: #1f74c4; } .lab.bridge::before { background: var(--jacaranda); }
+  #follow { display: none; align-items: center; gap: 10px; pointer-events: auto; background: var(--chip);
+            border: 1px solid var(--jacaranda); border-radius: 22px; padding: 6px 6px 6px 14px;
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #follow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #follow b { font-weight: 700; }
+  #follow .chip { min-height: 34px; padding: 4px 12px; background: transparent; }
+  dialog { border: 1px solid var(--line); border-radius: 18px; padding: 20px; max-width: min(92vw, 420px);
+           background: var(--table); color: var(--ink); font: inherit; -webkit-user-select: text; user-select: text; }
+  dialog::backdrop { background: rgba(0, 0, 0, .45); }
+  dialog h2 { margin: 0 0 8px; font-size: 16px; letter-spacing: .1em; text-transform: uppercase; }
+  dialog h3 { margin: 16px 0 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  dialog p, dialog ul { margin: 0 0 6px; padding: 0; } dialog li { margin: 0 0 4px 18px; }
+  dialog a { color: var(--jacaranda); }
+  dialog form { margin-top: 14px; text-align: right; }
+  #stats { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 44px) !important; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 12px); font-size: 11px;
            color: var(--muted); font-variant-numeric: tabular-nums; display: none; text-align: right; }
   #msg { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px;
          gap: 10px; background: var(--table); }
@@ -68,8 +90,11 @@
 <body>
 <canvas id="c" aria-label="3D model of inner Brisbane. Drag to move, pinch to zoom, twist with two fingers to turn."></canvas>
 <header><h1>Tiny <span>Brisbane</span></h1></header>
+<div id="labels"></div>
+<div id="wx" title="Weather in Brisbane right now"></div>
 <div id="stats"></div>
 <div id="bar">
+  <div id="follow"><span id="followText"></span><button class="chip" id="unfollow">Stop following</button></div>
   <div id="clock">
     <button class="chip" id="play" aria-label="Pause the clock">Pause</button>
     <output id="time" aria-live="off">--:--</output>
@@ -79,11 +104,34 @@
   </div>
   <div class="row">
     <button class="chip" id="tilt" aria-pressed="true">Tilt-shift</button>
+    <button class="chip" id="labelsBtn" aria-pressed="true">Labels</button>
     <button class="chip" id="reset">Reset view</button>
-    <a class="chip" href="tiny-brisbane-preview.html">2D map</a>
+    <button class="chip" id="aboutBtn">About</button>
     <span id="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://translink.com.au/about-translink/open-data">Translink</a></span>
   </div>
 </div>
+<dialog id="about">
+  <h2>Tiny Brisbane</h2>
+  <p>A pocket model of inner Brisbane, drawn to look like a tilt-shift photograph.</p>
+  <h3>How to move</h3>
+  <ul>
+    <li>Drag to move. Pinch to zoom.</li>
+    <li>Twist two fingers to turn. Slide two fingers up or down to tilt.</li>
+    <li>Tap a ferry, train or Metro to follow it.</li>
+    <li>Drag the clock to see another time of day.</li>
+  </ul>
+  <h3>What is real</h3>
+  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates.</p>
+  <h3>Credits</h3>
+  <ul>
+    <li>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL</li>
+    <li>Timetable © State of Queensland (<a href="https://translink.com.au/about-translink/open-data">Translink</a>), CC BY 4.0</li>
+    <li>Weather by <a href="https://open-meteo.com/">Open-Meteo</a>, CC BY 4.0</li>
+    <li>Drawn with <a href="https://threejs.org/">three.js</a></li>
+  </ul>
+  <p><a href="tiny-brisbane-preview.html">Flat 2D map</a> · <a href="https://github.com/ljowen/Tiny-Brisbane-">Source code</a></p>
+  <form method="dialog"><button class="chip">Close</button></form>
+</dialog>
 <div id="msg"><p>Building the model…</p></div>
 <script id="inline-data" type="application/json"></script>
 <script id="inline-transit" type="application/json"></script>
@@ -190,10 +238,12 @@ function builders(map) {
     const R = map.buildings.rects || [], P = map.buildings.polys || [];
     let nv = (R.length / 6) * 20, ni = (R.length / 6) * 30;
     for (const [, ring] of P) { const n = ring.length / 2; nv += 5 * n; ni += 6 * n + 3 * (n - 2); }
-    const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), col = new Uint8Array(nv * 3);
+    const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), col = new Uint8Array(nv * 3), glow = new Uint8Array(nv);
     const idx = new Uint32Array(ni);
     let v = 0, k = 0, count = 0;
+    let lit = 0;                                               // how brightly this building's windows glow at night
     const put = (x, y, z, nx, ny, nz, c, shade) => {
+      glow[v] = ny ? 0 : lit;
       pos[3 * v] = x; pos[3 * v + 1] = y; pos[3 * v + 2] = z;
       nrm[3 * v] = nx; nrm[3 * v + 1] = ny; nrm[3 * v + 2] = nz;
       col[3 * v] = c[0] * shade; col[3 * v + 1] = c[1] * shade; col[3 * v + 2] = c[2] * shade;
@@ -202,6 +252,7 @@ function builders(map) {
     // pts: flat [x, y, ...] in map units, counter-clockwise seen from above.
     function prism(pts, h, roofTris) {
       const id = count++, n = pts.length / 2, r1 = rnd(id), r2 = rnd(id + 99991);
+      lit = rnd(id + 5557) < 0.12 ? 0 : 110 + Math.floor(rnd(id + 777) * 145);
       const walls = h < 9 ? PAL.lowWall : h < 32 ? PAL.midWall : PAL.highWall;
       const roofs = h < 9 ? PAL.lowRoof : h < 32 ? PAL.midRoof : PAL.highRoof;
       const wc = walls[Math.floor(r1 * walls.length)], rc = roofs[Math.floor(r2 * roofs.length)];
@@ -239,6 +290,7 @@ function builders(map) {
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     g.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
     g.setAttribute("color", new THREE.BufferAttribute(col, 3, true));
+    g.setAttribute("glow", new THREE.BufferAttribute(glow, 1, true));
     g.setIndex(new THREE.BufferAttribute(idx.subarray(0, k), 1));
     return g;
   }
@@ -298,12 +350,13 @@ function makeFleet(transit, map, scene) {
     return { n, x, z, cum, length: cum[n - 1] };
   });
   const patterns = [];
-  for (const [ri, pi, keys, starts] of transit.patterns) {
+  for (const [ri, pi, keys, starts, headsign] of transit.patterns) {
     const route = transit.routes[ri], kind = KIND[route[0]], path = paths[pi];
     if (!kind || !path || path.n < 2) continue;
     // The baked distances were measured before rounding to the grid, so rescale to this path.
     const k = path.length / Math.max(1, keys[keys.length - 1]);
-    patterns.push({ mode: route[0], path, keys, k, starts, t0: keys[0], t1: keys[keys.length - 2],
+    patterns.push({ id: patterns.length, name: route[1], long: route[2], head: headsign || "",
+                    mode: route[0], path, keys, k, starts, t0: keys[0], t1: keys[keys.length - 2],
                     // Translink colours every ferry teal, which vanishes against the river, so ferries keep CityCat blue.
                     colour: new THREE.Color(route[0] !== "ferry" && /^[0-9a-f]{6}$/.test(route[3]) ? "#" + route[3] : kind.colour) });
   }
@@ -319,22 +372,25 @@ function makeFleet(transit, map, scene) {
   for (const mode in KIND) body[mode] = new THREE.Color(KIND[mode].body);
 
   function place(mode, path, d, len, high, wide, y, colour) {
-    if (d < 0 || d > path.length) return;
+    if (d < 0 || d > path.length) return false;
     let lo = 0, hi = path.n - 1;
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (path.cum[mid] <= d) lo = mid; else hi = mid; }
     const span = path.cum[lo + 1] - path.cum[lo], t = span ? (d - path.cum[lo]) / span : 0;
     const dx = path.x[lo + 1] - path.x[lo], dz = path.z[lo + 1] - path.z[lo];
     const m = meshes[mode], i = used[mode];
-    if (i >= m.instanceMatrix.count) return;
+    if (i >= m.instanceMatrix.count) return false;
     pos.set(path.x[lo] + dx * t, y + high / 2, path.z[lo] + dz * t);
     quat.setFromAxisAngle(UP, Math.atan2(-dz, dx)); scl.set(len, high, wide);
     m.setMatrixAt(i, mat.compose(pos, quat, scl)); m.setColorAt(i, colour); used[mode] = i + 1;
+    return true;
   }
   const lower = (a, v) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; } return lo; };
-  const counts = { ferry: 0, rail: 0, metro: 0 };
+  const counts = { ferry: 0, rail: 0, metro: 0 }, live = [];   // live: every vehicle on the map this frame
+  let nLive = 0;
 
   function update(T) {
     for (const mode in KIND) { used[mode] = 0; counts[mode] = 0; }
+    nLive = 0;
     for (const p of patterns) {
       const kind = KIND[p.mode];
       for (let day = 0; day <= 86400; day += 86400) {          // trips that began before midnight still run after it
@@ -345,13 +401,18 @@ function makeFleet(transit, map, scene) {
           const dt = keys[j + 2] - keys[j], f = dt > 0 ? Math.min(1, Math.max(0, (rel - keys[j]) / dt)) : 0;
           const d = (keys[j + 1] + (keys[j + 3] - keys[j + 1]) * f) * p.k;
           counts[p.mode]++;
+          const v = live[nLive] || (live[nLive] = {}); nLive++;
+          v.id = p.id * 4096 + i * 2 + (day ? 1 : 0); v.p = p;
           if (p.mode === "ferry") {
             place("ferry", p.path, d, kind.len, kind.high, kind.wide, kind.y, body.ferry);
+            v.x = pos.x; v.z = pos.z;
             place("ferry", p.path, d, kind.len * 0.55, kind.high * 1.9, kind.wide * 0.7, kind.y + kind.high * 0.6, p.colour);
           } else {
-            for (let c = 0; c < kind.cars; c++)
-              place(p.mode, p.path, d - c * (kind.len + kind.gap), kind.len, kind.high, kind.wide, kind.y,
-                    c === 0 || p.mode === "metro" ? p.colour : body[p.mode]);
+            for (let c = 0; c < kind.cars; c++) {
+              const shown = place(p.mode, p.path, d - c * (kind.len + kind.gap), kind.len, kind.high, kind.wide, kind.y,
+                                  c === 0 || p.mode === "metro" ? p.colour : body[p.mode]);
+              if (c === 0) { if (shown) { v.x = pos.x; v.z = pos.z; } else nLive--; }
+            }
           }
         }
       }
@@ -360,9 +421,10 @@ function makeFleet(transit, map, scene) {
       const m = meshes[mode]; m.count = used[mode];
       m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }
+    live.length = nLive;
     return counts;
   }
-  return { update, day: transit.meta.day || "Weekday" };
+  return { update, live, meshes, day: transit.meta.day || "Weekday" };
 }
 
 // ---------- tilt-shift post-processing ----------
@@ -413,36 +475,114 @@ function start(map, transit) {
   board.position.y = -35.5; board.updateMatrix();
   const land = add(new THREE.PlaneGeometry(W, H), lam(PAL.land), false, true);
   land.rotation.x = -Math.PI / 2; land.updateMatrix();
-  add(B.flatPolys(map.green || [], 0.4), lam(PAL.green), false, true);
-  add(B.flatPolys(map.water || [], 0.8), lam(PAL.water), false, true);
+  const M = { green: lam(PAL.green), water: lam(PAL.water), road: lam(PAL.road), foot: lam(PAL.foot), busway: lam(PAL.busway),
+              motorway: lam(PAL.motorway), rail: lam(PAL.rail), building: new THREE.MeshLambertMaterial({ vertexColors: true }) };
+  // Lit windows after dark: a grid of small squares on the walls, some on and some off.
+  const nightU = { value: 0 };
+  M.building.onBeforeCompile = shader => {
+    shader.uniforms.uNight = nightU;
+    shader.vertexShader = "attribute float glow; varying float vGlow; varying vec3 vWp;\n" +
+      shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vGlow = glow; vWp = position;");
+    shader.fragmentShader = "uniform float uNight; varying float vGlow; varying vec3 vWp;\n" +
+      shader.fragmentShader.replace("vec3 totalEmissiveRadiance = emissive;", `vec3 totalEmissiveRadiance = emissive;
+        if (uNight > 0.01 && vGlow > 0.0) {
+          vec2 g = vec2((vWp.x + vWp.z) / 9.0, vWp.y / 7.0), f = fract(g);
+          float pane = step(0.22, f.x) * step(f.x, 0.78) * step(0.28, f.y) * step(f.y, 0.8);
+          float on = step(0.42, fract(sin(dot(floor(g), vec2(12.9898, 78.233))) * 43758.5453));
+          totalEmissiveRadiance += vec3(1.0, 0.8, 0.46) * (pane * on * vGlow * uNight);
+        }`);
+  };
+  add(B.flatPolys(map.green || [], 0.4), M.green, false, true);
+  add(B.flatPolys(map.water || [], 0.8), M.water, false, true);
   const roads = { road: [[], [], [], []], motorway: [], busway: [], foot: [] };
   for (const [cls, flags, pts] of map.roads || []) {
     if (flags & 2) continue;                                   // tunnels stay hidden
     if (cls === 0) roads.motorway.push(pts); else if (cls === 4) roads.busway.push(pts);
     else if (cls === 5) roads.foot.push(pts); else roads.road[cls].push(pts);
   }
-  add(B.ribbons(roads.road[3], 7, 1.2), lam(PAL.road), false, true);
-  add(B.ribbons(roads.road[2], 10, 1.5), lam(PAL.road), false, true);
-  add(B.ribbons(roads.road[1], 13, 1.8), lam(PAL.road), false, true);
-  add(B.ribbons(roads.foot, 5, 2.1), lam(PAL.foot), false, true);
-  add(B.ribbons(roads.busway, 9, 2.4), lam(PAL.busway), false, true);
-  add(B.ribbons(roads.motorway, 16, 2.7), lam(PAL.motorway), false, true);
-  add(B.ribbons((map.rail || []).filter(r => !(r[0] & 2)).map(r => r[1]), 5, 3.0), lam(PAL.rail), false, true);
-  add(B.buildings(), new THREE.MeshLambertMaterial({ vertexColors: true }), true, true);
+  add(B.ribbons(roads.road[3], 7, 1.2), M.road, false, true);
+  add(B.ribbons(roads.road[2], 10, 1.5), M.road, false, true);
+  add(B.ribbons(roads.road[1], 13, 1.8), M.road, false, true);
+  add(B.ribbons(roads.foot, 5, 2.1), M.foot, false, true);
+  add(B.ribbons(roads.busway, 9, 2.4), M.busway, false, true);
+  add(B.ribbons(roads.motorway, 16, 2.7), M.motorway, false, true);
+  add(B.ribbons((map.rail || []).filter(r => !(r[0] & 2)).map(r => r[1]), 5, 3.0), M.rail, false, true);
+  add(B.buildings(), M.building, true, true);
   const trees = B.trees(4500); trees.castShadow = true; trees.receiveShadow = true; scene.add(trees);
   let fleet = null;
   if (transit) { try { fleet = makeFleet(transit, map, scene); } catch (e) { console.warn("Timetable not usable:", e); } }
 
-  // Sun in the northern sky, as it is in Brisbane, so shadows fall to the south.
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xcdbf9f, 0.72));
+  // The sun follows its real path over Brisbane for today's date, so it sits in the northern sky
+  // and shadows fall to the south. Shadows are redrawn only when the sun has moved a little.
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xcdbf9f, 0.72); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff1d6, 0.62);
-  sun.position.set(W * 0.42, 3600, -H * 0.5);
   sun.castShadow = true;
   const sc = sun.shadow.camera, half = Math.max(W, H) * 0.75;
-  sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.near = 500; sc.far = 12000;
+  sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.near = 500; sc.far = 14000;
   const smap = Math.min(4096, renderer.capabilities.maxTextureSize);
   sun.shadow.mapSize.set(smap, smap); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 1.5; sun.shadow.radius = 2;
   scene.add(sun);
+
+  const RAD = Math.PI / 180, LAT = -27.47 * RAD;
+  const dayOfYear = (() => { const d = new Date(Date.now() + 10 * 3600e3); return Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5); })();
+  const DECL = -23.44 * RAD * Math.cos(2 * Math.PI * (dayOfYear + 10) / 365);
+  function sunAt(t) {                                          // t: seconds after midnight, Brisbane clock time
+    const hour = (t / 3600 + 0.2 - 12) * 15 * RAD;             // Brisbane's clock runs about 12 minutes behind the sun
+    const sinEl = Math.sin(LAT) * Math.sin(DECL) + Math.cos(LAT) * Math.cos(DECL) * Math.cos(hour);
+    const az = Math.atan2(-Math.sin(hour) * Math.cos(DECL), (Math.sin(DECL) - Math.sin(LAT) * sinEl) / Math.cos(LAT));
+    return { el: Math.asin(sinEl), az };                       // az: clockwise from north
+  }
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const C = hex => new THREE.Color(hex);
+  const SKY = { sunDay: C("#fff1d6"), sunGold: C("#ffab5e"), moon: C("#8fa6f0"), hemiDay: C("#ffffff"), hemiNight: C("#6b82c8"),
+                groundDay: C("#cdbf9f"), groundNight: C("#141a30"), tableNight: C("#0a0e1c"), windows: C("#ffc56e"), lamps: C("#ffae52") };
+  const weather = { cloud: 0, wet: 0 };
+  const lastSun = new THREE.Vector3(), sunDir = new THREE.Vector3(), table = new THREE.Color();
+  let lightKey = "", night = 0;
+  function setDaylight(t) {
+    const key = Math.floor(t / 20) + "|" + weather.cloud + "|" + weather.wet + "|" + DARK.matches;
+    if (key === lightKey) return;
+    lightKey = key;
+    const { el, az } = sunAt(t), day = smooth(-6 * RAD, 9 * RAD, el), gold = day * (1 - smooth(5 * RAD, 30 * RAD, el));
+    night = 1 - day;
+    // By night a fixed moon stands in for the sun so the model keeps some shape.
+    const e = day > 0.02 ? Math.max(el, 11 * RAD) : 52 * RAD, a = day > 0.02 ? az : -0.6;
+    sunDir.set(Math.cos(e) * Math.sin(a), Math.sin(e), -Math.cos(e) * Math.cos(a));
+    if (sunDir.angleTo(lastSun) > 1.2 * RAD) {
+      lastSun.copy(sunDir); sun.position.copy(sunDir).multiplyScalar(7000); sun.updateMatrixWorld();
+      renderer.shadowMap.needsUpdate = true;
+    }
+    const dull = 1 - 0.5 * weather.cloud;
+    sun.color.copy(SKY.sunDay).lerp(SKY.sunGold, gold); sun.color.lerpColors(SKY.moon, sun.color.clone(), day);
+    sun.intensity = 0.13 + (0.62 * dull - 0.13) * day;
+    hemi.color.lerpColors(SKY.hemiNight, SKY.hemiDay, day); hemi.groundColor.lerpColors(SKY.groundNight, SKY.groundDay, day);
+    hemi.intensity = 0.34 + (0.72 + 0.12 * weather.cloud - 0.34) * day - 0.1 * gold;
+    // After dark, windows and street lights glow.
+    M.building.emissive.copy(SKY.windows).multiplyScalar(0.05 * night); nightU.value = night;
+    for (const m of [M.road, M.motorway, M.busway, M.foot]) m.emissive.copy(SKY.lamps).multiplyScalar(0.36 * night);
+    document.body.classList.toggle("night", night > 0.5);
+    if (fleet) for (const mode in fleet.meshes) fleet.meshes[mode].material.emissive.setScalar(0.45 * night);
+    table.set(DARK.matches ? "#1d1f22" : "#ebe5d6").lerp(SKY.tableNight, night); scene.background = table;
+    final.uniforms.lift.value = 0.02 * day; final.uniforms.vignette.value = 0.55 + 0.5 * night;
+    final.uniforms.sat.value = 1.28 - 0.22 * weather.wet - 0.08 * weather.cloud;
+  }
+  const WMO = [[0, "Clear"], [1, "Mostly clear"], [2, "Partly cloudy"], [3, "Overcast"], [48, "Fog"], [57, "Drizzle"], [67, "Rain"],
+               [77, "Snow"], [82, "Showers"], [86, "Snow"], [99, "Storms"]];
+  async function loadWeather() {
+    try {
+      const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=-27.47&longitude=153.03" +
+                            "&current=temperature_2m,weather_code,cloud_cover&timezone=Australia%2FBrisbane");
+      if (!r.ok) return;
+      const c = (await r.json()).current;
+      if (!c || typeof c.temperature_2m !== "number") return;
+      const code = c.weather_code, words = (WMO.find(w => code <= w[0]) || [0, ""])[1];
+      weather.cloud = Math.round(Math.min(100, Math.max(0, c.cloud_cover || 0)) / 10) / 10;
+      weather.wet = code >= 51 ? 1 : 0;
+      $("wx").textContent = "Now " + Math.round(c.temperature_2m) + "°" + (words ? " · " + words : "");
+      $("wx").style.display = "block";
+      invalidate();
+    } catch (e) { /* no weather is fine */ }
+  }
 
   const camera = new THREE.PerspectiveCamera(22, 1, 50, 30000);
   const HOME = { tx: 120, tz: 60, dist: 3300, yaw: 0.72, pitch: 0.74 };
@@ -476,9 +616,70 @@ function start(map, transit) {
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     invalidate();
   }
-  function setTable() {
-    scene.background = new THREE.Color(DARK.matches ? "#1d1f22" : "#ebe5d6");
+  function setTable() { invalidate(); }                         // the table colour is set with the light
+
+  // Following a vehicle: a small marker hovers over it and the view tracks it.
+  const marker = new THREE.Mesh(new THREE.ConeGeometry(13, 30, 4), new THREE.MeshBasicMaterial({ color: "#8a5fd0" }));
+  marker.rotation.x = Math.PI; marker.visible = false; scene.add(marker);
+  const follow = { id: -1 };
+  const MODE = { ferry: "Ferry", rail: "Train", metro: "Metro" };
+  function setFollow(v) {
+    follow.id = v ? v.id : -1; marker.visible = !!v;
+    $("follow").style.display = v ? "flex" : "none";
+    if (v) {
+      const where = v.p.head || v.p.long;
+      $("followText").innerHTML = "<b></b> "; $("followText").firstChild.textContent = MODE[v.p.mode] + " " + v.p.name;
+      $("followText").append(where ? "to " + where.replace(/^to /i, "") : "");
+    }
     invalidate();
+  }
+  function track() {
+    if (follow.id < 0) return;
+    const v = fleet.live.find(o => o.id === follow.id);
+    if (!v) return setFollow(null);                            // it has left the map or finished its run
+    const dx = v.x - view.tx, dz = v.z - view.tz;
+    view.tx += dx * 0.18; view.tz += dz * 0.18;
+    marker.position.set(v.x, 52 + 4 * Math.sin(performance.now() / 300), v.z);
+    if (Math.abs(dx) + Math.abs(dz) > 2) invalidate();          // keep gliding until the view catches up
+  }
+  function pick(px, py) {
+    if (!fleet) return;
+    const v3 = new THREE.Vector3(); let best = null, bestD = 38;   // reach of a fingertip, in pixels
+    for (const v of fleet.live) {
+      v3.set(v.x, 6, v.z).project(camera);
+      const d = Math.hypot((v3.x + 1) / 2 * innerWidth - px, (1 - v3.y) / 2 * innerHeight - py);
+      if (v3.z < 1 && d < bestD) { bestD = d; best = v; }
+    }
+    if (best) setFollow(best);
+  }
+
+  // Place names, shown only inside the sharp band and only when zoomed in.
+  let labelsOn = true;
+  const labs = (map.labels || []).map(([x, y, kind, name]) => {
+    const el = document.createElement("div"); el.className = "lab " + kind; el.textContent = name;
+    $("labels").appendChild(el);
+    return { el, x: x * map.meta.unit - W / 2, z: H / 2 - y * map.meta.unit, w: name.length * 6.4 + 30, on: false, order: kind === "bridge" ? 0 : 1 };
+  });
+  const lv = new THREE.Vector3();
+  function placeLabels() {
+    const show = labelsOn && view.dist < 6000, taken = [];
+    const cands = [];
+    if (show) for (const L of labs) {
+      lv.set(L.x, 14, L.z).project(camera);
+      if (lv.z > 1 || Math.abs(lv.x) > 0.96 || Math.abs(lv.y) > 0.58) continue;
+      L.sx = (lv.x + 1) / 2 * innerWidth; L.sy = (1 - lv.y) / 2 * innerHeight; L.rank = L.order * 10 + Math.hypot(lv.x, lv.y * 2);
+      cands.push(L);
+    }
+    cands.sort((a, b) => a.rank - b.rank);
+    const keep = new Set();
+    for (const L of cands) {
+      if (keep.size >= 9) break;
+      const x0 = L.sx - 10, x1 = x0 + L.w, y0 = L.sy - 12, y1 = L.sy + 12;
+      if (x1 > innerWidth - 4 || taken.some(t => x0 < t[1] && x1 > t[0] && y0 < t[3] && y1 > t[2])) continue;
+      taken.push([x0, x1, y0, y1]); keep.add(L);
+      L.el.style.transform = "translate(" + Math.round(L.sx - 10) + "px," + Math.round(L.sy - 11) + "px)";
+    }
+    for (const L of labs) { const on = keep.has(L); if (on !== L.on) { L.on = on; L.el.style.display = on ? "block" : "none"; } }
   }
 
   let queued = false, firstFrame = true;
@@ -486,6 +687,8 @@ function start(map, transit) {
   function render() {
     queued = false;
     const t0 = performance.now();
+    if (fleet) { showFleet(fleet.update(clock.t)); track(); }
+    setDaylight(clock.t);
     view.pitch = Math.min(1.38, Math.max(0.42, view.pitch));
     view.dist = Math.min(11000, Math.max(350, view.dist));
     view.tx = Math.min(W / 2, Math.max(-W / 2, view.tx)); view.tz = Math.min(H / 2, Math.max(-H / 2, view.tz));
@@ -494,8 +697,8 @@ function start(map, transit) {
                         view.tz + view.dist * cp * Math.cos(view.yaw));
     camera.near = Math.max(20, view.dist * 0.2); camera.far = view.dist * 3 + 14000;
     camera.updateProjectionMatrix(); camera.lookAt(view.tx, 0, view.tz);
-    if (fleet) showFleet(fleet.update(clock.t));
-    if (firstFrame) { renderer.shadowMap.needsUpdate = true; }
+    camera.updateMatrixWorld();
+    placeLabels();
     if (!tiltShift) {
       renderer.setRenderTarget(null); renderer.render(scene, camera);
     } else {
@@ -524,7 +727,7 @@ function start(map, transit) {
   // ---------- the clock ----------
   const SPEEDS = [1, 20, 120];
   const brisbaneNow = () => { const d = new Date(Date.now() + 10 * 3600e3); return d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds(); };
-  const clock = { t: brisbaneNow(), speed: 20, playing: !!fleet, last: 0, minute: -1, dragging: false, lastDraw: 0 };
+  const clock = { t: brisbaneNow(), speed: 20, playing: true, last: 0, minute: -1, dragging: false, lastDraw: 0 };
   let fleetText = "";
   function showClock() {
     const minute = Math.floor(clock.t / 60);
@@ -553,7 +756,7 @@ function start(map, transit) {
     $("play").setAttribute("aria-label", on ? "Pause the clock" : "Start the clock");
     if (on) { clock.last = performance.now(); requestAnimationFrame(tick); }
   }
-  if (fleet) {
+  {
     $("clock").style.display = "grid";
     $("play").onclick = () => setPlaying(!clock.playing);
     $("speed").onclick = () => { clock.speed = SPEEDS[(SPEEDS.indexOf(clock.speed) + 1) % SPEEDS.length]; $("speed").textContent = clock.speed + "×"; };
@@ -571,12 +774,21 @@ function start(map, transit) {
     const k = perPixel(), s = Math.sin(view.yaw), c = Math.cos(view.yaw), f = dy * k / Math.sin(view.pitch);
     view.tx += -c * dx * k - s * f; view.tz += s * dx * k - c * f;
   }
-  canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); touches.set(e.pointerId, { x: e.clientX, y: e.clientY, turn: e.button === 2 || e.shiftKey }); });
+  let tap = null;
+  canvas.addEventListener("pointerdown", e => {
+    canvas.setPointerCapture(e.pointerId);
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY, turn: e.button === 2 || e.shiftKey });
+    tap = touches.size === 1 ? { x: e.clientX, y: e.clientY, at: performance.now() } : null;
+  });
   canvas.addEventListener("pointermove", e => {
     const p = touches.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (touches.size === 1) {
-      if (p.turn) { view.yaw -= dx * 0.005; view.pitch += dy * 0.004; } else pan(dx, dy);
+      if (p.turn) { view.yaw -= dx * 0.005; view.pitch += dy * 0.004; }
+      else {
+        pan(dx, dy);
+        if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) { tap = null; if (follow.id >= 0) setFollow(null); }   // a real drag takes back control
+      }
     } else if (touches.size === 2) {
       const o = [...touches.entries()].find(([id]) => id !== e.pointerId)[1];
       const d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
@@ -588,7 +800,12 @@ function start(map, transit) {
     }
     p.x = e.clientX; p.y = e.clientY; invalidate();
   });
-  for (const t of ["pointerup", "pointercancel"]) canvas.addEventListener(t, e => touches.delete(e.pointerId));
+  canvas.addEventListener("pointerup", e => {
+    touches.delete(e.pointerId);
+    if (tap && performance.now() - tap.at < 450 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10) pick(e.clientX, e.clientY);
+    tap = null;
+  });
+  canvas.addEventListener("pointercancel", e => { touches.delete(e.pointerId); tap = null; });
   canvas.addEventListener("wheel", e => { e.preventDefault(); view.dist *= Math.exp(e.deltaY * 0.0012); invalidate(); }, { passive: false });
   canvas.addEventListener("contextmenu", e => e.preventDefault());
   addEventListener("keydown", e => {
@@ -601,12 +818,17 @@ function start(map, transit) {
   });
 
   $("tilt").onclick = () => { tiltShift = !tiltShift; $("tilt").setAttribute("aria-pressed", tiltShift); invalidate(); };
-  $("reset").onclick = () => { Object.assign(view, HOME); invalidate(); };
+  $("reset").onclick = () => { setFollow(null); Object.assign(view, HOME); invalidate(); };
+  $("unfollow").onclick = () => setFollow(null);
+  $("labelsBtn").onclick = () => { labelsOn = !labelsOn; $("labelsBtn").setAttribute("aria-pressed", labelsOn); invalidate(); };
+  $("aboutBtn").onclick = () => { const d = $("about"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); };
+  loadWeather();
   addEventListener("resize", resize);
   DARK.addEventListener("change", setTable);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
   setTable(); resize();
-  window.tinyBrisbane = { view, invalidate, renderer, clock };          // handy for debugging in the console
+  window.tinyBrisbane = { view, invalidate, renderer, clock, fleet, setFollow, pick, weather,
+    project: v => { const q = new THREE.Vector3(v.x, 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
 if (!window.THREE) fail("The 3D library could not be loaded. Check your connection and reload.");
