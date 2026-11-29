@@ -141,7 +141,7 @@
     <li>Live swaps the timetable for where ferries, trains and Metro really are. Without a relay of your own it is a snapshot a few minutes old.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The cars, the people, the cyclists, the planes and the ships are decoration, not data. Footpaths are cream and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
+  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The cars, the people, the cyclists, the planes and the ships are decoration, not data. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
   <h3>Credits</h3>
@@ -1441,7 +1441,7 @@ function start(map, transit, flood) {
   };
   add(B.flatPolys(map.green || [], 0.4), M.green, false, true);
   add(B.flatPolys(map.bush || [], 0.5), lam("#6ea35c"), false, true);       // woodland and reserves: a deeper green
-  add(B.ribbons((map.paths || []).filter(q => q[0] === 0).map(q => q[1]), 3.2, 0.8), lam("#f0e4c6"), false, true);   // footpaths
+  add(B.ribbons((map.paths || []).filter(q => q[0] === 0).map(q => q[1]), 3.2, 0.8), lam("#aab0b6"), false, true);   // footpaths
   add(B.ribbons((map.paths || []).filter(q => q[0] === 1).map(q => q[1]), 4.4, 0.9), lam("#7d8fe0"), false, true);   // cycleways
   add(B.flatPolys(map.wetland || [], 0.55), lam("#8fa97a"), false, true);   // mangroves and marsh
   add(B.flatPolys(map.water || [], 0.8), M.water, false, true);

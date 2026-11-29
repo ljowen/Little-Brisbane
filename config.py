@@ -43,7 +43,7 @@ DEFAULT_HEIGHTS = {
 FALLBACK_HEIGHT = 6
 
 # Size budget for the baked map, gzipped bytes.
-MAP_BUDGET_GZ = 3_500_000
+MAP_BUDGET_GZ = 20_000_000
 
 OVERPASS_URLS = [
     "https://overpass-api.de/api/interpreter",
