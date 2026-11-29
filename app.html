@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ebe5d6">
+<title>Tiny Brisbane</title>
+<style>
+  :root {
+    color-scheme: light;
+    --table: #ebe5d6; --ink: #2b2a26; --muted: #6d675a; --jacaranda: #7b5ea7;
+    --chip: rgba(250, 245, 233, .86); --line: rgba(43, 42, 38, .2);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --table: #1d1f22; --ink: #ece6d8; --muted: #a39d90; --jacaranda: #b79be0;
+      --chip: rgba(32, 34, 37, .82); --line: rgba(236, 230, 216, .22);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--table); color: var(--ink); overflow: hidden;
+    font: 14px/1.35 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  header {
+    position: fixed; left: 0; right: 0; top: 0; pointer-events: none;
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 0;
+  }
+  h1 { margin: 0; font-size: 17px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; }
+  h1 span { color: var(--jacaranda); }
+  #bar {
+    position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px;
+    align-items: center; padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+    pointer-events: none;
+  }
+  #bar > * { pointer-events: auto; }
+  .chip {
+    font: inherit; color: var(--ink); background: var(--chip); text-decoration: none;
+    border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; min-height: 40px;
+    display: inline-flex; align-items: center; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .chip[aria-pressed="true"] { border-color: var(--jacaranda); box-shadow: inset 0 0 0 1px var(--jacaranda); }
+  .chip:focus-visible { outline: 2px solid var(--jacaranda); outline-offset: 2px; }
+  #credit { margin-left: auto; color: var(--muted); font-size: 11px; background: var(--chip); border-radius: 999px; padding: 4px 10px; }
+  #credit a { color: inherit; }
+  #stats { position: fixed; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 12px); font-size: 11px;
+           color: var(--muted); font-variant-numeric: tabular-nums; display: none; text-align: right; }
+  #msg { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px;
+         gap: 10px; background: var(--table); }
+  #msg p { margin: 0; max-width: 34ch; color: var(--muted); }
+  #msg a { color: var(--jacaranda); font-weight: 600; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="3D model of inner Brisbane. Drag to move, pinch to zoom, twist with two fingers to turn."></canvas>
+<header><h1>Tiny <span>Brisbane</span></h1></header>
+<div id="stats"></div>
+<div id="bar">
+  <button class="chip" id="tilt" aria-pressed="true">Tilt-shift</button>
+  <button class="chip" id="reset">Reset view</button>
+  <a class="chip" href="tiny-brisbane-preview.html">2D map</a>
+  <span id="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</span>
+</div>
+<div id="msg"><p>Building the model…</p></div>
+<script id="inline-data" type="application/json"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fail = html => { $("msg").style.display = "grid"; $("msg").innerHTML = "<p>" + html + '</p><p><a href="tiny-brisbane-preview.html">Open the 2D map instead</a></p>'; };
+const DARK = matchMedia("(prefers-color-scheme: dark)");
+const SHOW_STATS = new URLSearchParams(location.search).has("stats");
+
+// ---------- data ----------
+async function loadMap() {
+  const inline = $("inline-data").textContent.trim();
+  if (inline) return JSON.parse(inline);
+  for (const url of ["data/tiny_brisbane.json", "data/test_map.json"]) {
+    try { const r = await fetch(url, { cache: "no-store" }); if (r.ok) return await r.json(); } catch (e) { /* next */ }
+  }
+  throw new Error("No baked map found. Run bake.py first.");
+}
+
+// Small deterministic random, so the model looks the same on every visit.
+function rnd(i) {
+  let x = Math.imul(i + 1, 2654435761) >>> 0;
+  x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13;
+  return (x >>> 0) / 4294967296;
+}
+const rgb = hex => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+
+const PAL = {
+  land: "#ddd4bc", board: "#b3a78c", water: "#62a3a4", green: "#93bd6c",
+  road: "#f7f2e6", motorway: "#f0b24f", busway: "#d9634c", foot: "#f7f2e6", rail: "#5b564d",
+  tree: ["#4f9a4a", "#3f8a45", "#6aad4f", "#57a05a", "#4f9a4a", "#3f8a45", "#8a6bb8"],   // one jacaranda in seven
+  lowWall: ["#f4ecdb", "#eadfc8", "#f7f2e8", "#e6d7c0"].map(rgb),
+  lowRoof: ["#bf5a48", "#dcdcd8", "#8a9c8d", "#bcc3c8", "#e9e4d8", "#cfd3d2", "#a9b5ad", "#d9cfc0"].map(rgb),
+  midWall: ["#f1e6d0", "#ebdbc7", "#ded5ca", "#f4eee4", "#dbc5aa", "#e8cfc0"].map(rgb),
+  midRoof: ["#d2cdc2", "#c6c2b8", "#dedad0"].map(rgb),
+  highWall: ["#bcd2e0", "#a8c2d3", "#d8e0e3", "#c9d6cb", "#e4dac7", "#9db8cd", "#b9cbd9"].map(rgb),
+  highRoof: ["#ece9e2", "#dfe3e4"].map(rgb),
+};
+
+// ---------- geometry builders (map units in, metres out; x east, z south, y up) ----------
+function builders(map) {
+  const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
+  const X = x => x * U - W / 2, Z = y => H / 2 - y * U;
+
+  function flatPolys(polys, y) {
+    const pos = [], idx = [];
+    for (const rings of polys) {
+      const toV = r => { const a = []; for (let i = 0; i < r.length; i += 2) a.push(new THREE.Vector2(r[i], r[i + 1])); return a; };
+      const contour = toV(rings[0]), holes = rings.slice(1).map(toV);
+      const all = contour.concat(...holes), base = pos.length / 3;
+      for (const v of all) pos.push(X(v.x), y, Z(v.y));
+      for (const t of THREE.ShapeUtils.triangulateShape(contour, holes)) {
+        const a = all[t[0]], b = all[t[1]], c = all[t[2]];
+        const ccw = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y) > 0;
+        idx.push(base + t[0], base + (ccw ? t[1] : t[2]), base + (ccw ? t[2] : t[1]));
+      }
+    }
+    return upGeometry(pos, idx);
+  }
+
+  function ribbons(lines, width, y) {
+    const pos = [], idx = [], hw = width / 2 / U;
+    for (const p of lines) {
+      const n = p.length / 2, base = pos.length / 3;
+      if (n < 2) continue;
+      for (let i = 0; i < n; i++) {
+        const ax = p[2 * Math.max(i - 1, 0)], ay = p[2 * Math.max(i - 1, 0) + 1];
+        const bx = p[2 * Math.min(i + 1, n - 1)], by = p[2 * Math.min(i + 1, n - 1) + 1];
+        let dx = bx - ax, dy = by - ay; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+        const x = p[2 * i], yy = p[2 * i + 1];
+        pos.push(X(x - dy * hw), y, Z(yy + dx * hw), X(x + dy * hw), y, Z(yy - dx * hw));   // left, right
+      }
+      for (let i = 0; i < n - 1; i++) {
+        const L = base + 2 * i, R = L + 1, L2 = L + 2, R2 = L + 3;
+        idx.push(R, R2, L2, R, L2, L);
+      }
+    }
+    return upGeometry(pos, idx);
+  }
+
+  function upGeometry(pos, idx) {
+    const g = new THREE.BufferGeometry(), nrm = new Float32Array(pos.length);
+    for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
+    g.setIndex(idx);
+    return g;
+  }
+
+  function buildings() {
+    const R = map.buildings.rects || [], P = map.buildings.polys || [];
+    let nv = (R.length / 6) * 20, ni = (R.length / 6) * 30;
+    for (const [, ring] of P) { const n = ring.length / 2; nv += 5 * n; ni += 6 * n + 3 * (n - 2); }
+    const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), col = new Uint8Array(nv * 3);
+    const idx = new Uint32Array(ni);
+    let v = 0, k = 0, count = 0;
+    const put = (x, y, z, nx, ny, nz, c, shade) => {
+      pos[3 * v] = x; pos[3 * v + 1] = y; pos[3 * v + 2] = z;
+      nrm[3 * v] = nx; nrm[3 * v + 1] = ny; nrm[3 * v + 2] = nz;
+      col[3 * v] = c[0] * shade; col[3 * v + 1] = c[1] * shade; col[3 * v + 2] = c[2] * shade;
+      return v++;
+    };
+    // pts: flat [x, y, ...] in map units, counter-clockwise seen from above.
+    function prism(pts, h, roofTris) {
+      const id = count++, n = pts.length / 2, r1 = rnd(id), r2 = rnd(id + 99991);
+      const walls = h < 9 ? PAL.lowWall : h < 32 ? PAL.midWall : PAL.highWall;
+      const roofs = h < 9 ? PAL.lowRoof : h < 32 ? PAL.midRoof : PAL.highRoof;
+      const wc = walls[Math.floor(r1 * walls.length)], rc = roofs[Math.floor(r2 * roofs.length)];
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n, px = pts[2 * i], py = pts[2 * i + 1], qx = pts[2 * j], qy = pts[2 * j + 1];
+        let nx = qy - py, nz = qx - px; const len = Math.hypot(nx, nz) || 1; nx /= len; nz /= len;
+        const a = put(X(px), 0, Z(py), nx, 0, nz, wc, 0.78), b = put(X(qx), 0, Z(qy), nx, 0, nz, wc, 0.78);
+        const c = put(X(qx), h, Z(qy), nx, 0, nz, wc, 1), d = put(X(px), h, Z(py), nx, 0, nz, wc, 1);
+        idx[k++] = a; idx[k++] = b; idx[k++] = c; idx[k++] = a; idx[k++] = c; idx[k++] = d;
+      }
+      const base = v;
+      for (let i = 0; i < n; i++) put(X(pts[2 * i]), h, Z(pts[2 * i + 1]), 0, 1, 0, rc, 1);
+      for (const t of roofTris) {
+        const ax = pts[2 * t[0]], ay = pts[2 * t[0] + 1], bx = pts[2 * t[1]], by = pts[2 * t[1] + 1];
+        const cx = pts[2 * t[2]], cy = pts[2 * t[2] + 1];
+        const ccw = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay) > 0;
+        idx[k++] = base + t[0]; idx[k++] = base + (ccw ? t[1] : t[2]); idx[k++] = base + (ccw ? t[2] : t[1]);
+      }
+    }
+    const QUAD = [[0, 1, 2], [0, 2, 3]], q = new Array(8);
+    for (let i = 0; i < R.length; i += 6) {
+      const cx = R[i], cy = R[i + 1], w = R[i + 2] / 2, d = R[i + 3] / 2;
+      const a = R[i + 4] * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+      q[0] = cx - w * ca + d * sa; q[1] = cy - w * sa - d * ca;
+      q[2] = cx + w * ca + d * sa; q[3] = cy + w * sa - d * ca;
+      q[4] = cx + w * ca - d * sa; q[5] = cy + w * sa + d * ca;
+      q[6] = cx - w * ca - d * sa; q[7] = cy - w * sa + d * ca;
+      prism(q, R[i + 5], QUAD);
+    }
+    for (const [h, ring] of P) {
+      const contour = []; for (let i = 0; i < ring.length; i += 2) contour.push(new THREE.Vector2(ring[i], ring[i + 1]));
+      prism(ring, h, THREE.ShapeUtils.triangulateShape(contour, []));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3, true));
+    g.setIndex(new THREE.BufferAttribute(idx.subarray(0, k), 1));
+    return g;
+  }
+
+  // Scatter trees inside park polygons, away from the edges of nothing in particular: toy-like, not surveyed.
+  function trees(max) {
+    const spots = [];
+    const inside = (r, x, y) => {
+      let c = false;
+      for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
+        if ((r[i + 1] > y) !== (r[j + 1] > y) && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c;
+      return c;
+    };
+    let seed = 0;
+    for (const rings of map.green || []) {
+      const o = rings[0]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, area = 0;
+      for (let i = 0, j = o.length - 2; i < o.length; j = i, i += 2) {
+        x0 = Math.min(x0, o[i]); x1 = Math.max(x1, o[i]); y0 = Math.min(y0, o[i + 1]); y1 = Math.max(y1, o[i + 1]);
+        area += o[j] * o[i + 1] - o[i] * o[j + 1];
+      }
+      const want = Math.min(400, Math.round(Math.abs(area) / 2 * U * U / 900));
+      for (let t = 0, got = 0; t < want * 4 && got < want; t++) {
+        const x = x0 + rnd(seed++) * (x1 - x0), y = y0 + rnd(seed++) * (y1 - y0);
+        if (inside(o, x, y) && !rings.slice(1).some(h => inside(h, x, y))) { spots.push(X(x), Z(y)); got++; }
+      }
+    }
+    const n = Math.min(max, spots.length / 2), step = (spots.length / 2) / n;
+    const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0),
+      new THREE.MeshLambertMaterial(), n);
+    const m = new THREE.Matrix4(), c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      const s = Math.floor(i * step), r = 5 + rnd(i + 7) * 5;
+      m.makeScale(r, r * 1.25, r).setPosition(spots[2 * s], r * 1.05, spots[2 * s + 1]);
+      mesh.setMatrixAt(i, m);
+      mesh.setColorAt(i, c.set(PAL.tree[Math.floor(rnd(i + 31) * PAL.tree.length)]));
+    }
+    return mesh;
+  }
+  return { W, H, flatPolys, ribbons, buildings, trees };
+}
+
+// ---------- tilt-shift post-processing ----------
+const VERT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
+const AMOUNT = "uniform float focus, band, fall; float amount(float y){ return smoothstep(band, band + fall, abs(y - focus)); }";
+const BLUR = `precision mediump float; varying vec2 vUv; uniform sampler2D tMap; uniform vec2 dir; ${AMOUNT}
+void main(){
+  vec2 d = dir * amount(vUv.y) / 4.0;
+  vec4 c = texture2D(tMap, vUv) * 0.2270270270;
+  c += (texture2D(tMap, vUv + d) + texture2D(tMap, vUv - d)) * 0.1945945946;
+  c += (texture2D(tMap, vUv + d * 2.0) + texture2D(tMap, vUv - d * 2.0)) * 0.1216216216;
+  c += (texture2D(tMap, vUv + d * 3.0) + texture2D(tMap, vUv - d * 3.0)) * 0.0540540541;
+  c += (texture2D(tMap, vUv + d * 4.0) + texture2D(tMap, vUv - d * 4.0)) * 0.0162162162;
+  gl_FragColor = c;
+}`;
+const COPY = "precision mediump float; varying vec2 vUv; uniform sampler2D tMap; void main(){ gl_FragColor = texture2D(tMap, vUv); }";
+const FINAL = `precision mediump float; varying vec2 vUv; uniform sampler2D tSharp, tBlur;
+uniform float sat, contrast, vignette, lift; ${AMOUNT}
+void main(){
+  float a = amount(vUv.y);
+  vec3 col = mix(texture2D(tSharp, vUv).rgb, texture2D(tBlur, vUv).rgb, smoothstep(0.0, 0.3, a));
+  col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, sat);
+  col = (col - 0.5) * contrast + 0.5 + lift;
+  vec2 q = vUv - 0.5; col *= 1.0 - vignette * dot(q, q);
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+
+function start(map) {
+  const canvas = $("c");
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); }
+  catch (e) { return fail("This browser could not start 3D graphics."); }
+  const gl2 = renderer.capabilities.isWebGL2;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;                       // the map never moves: one shadow pass only
+
+  const B = builders(map), { W, H } = B;
+  const scene = new THREE.Scene();
+  const lam = (color, extra) => new THREE.MeshLambertMaterial(Object.assign({ color }, extra));
+  const add = (geometry, material, cast, receive) => {
+    const m = new THREE.Mesh(geometry, material); m.castShadow = !!cast; m.receiveShadow = !!receive;
+    m.matrixAutoUpdate = false; scene.add(m); return m;
+  };
+
+  // The board the model sits on, then flat layers stacked a little apart so they never flicker.
+  const board = add(new THREE.BoxGeometry(W + 80, 70, H + 80), lam(PAL.board), false, true);
+  board.position.y = -35.5; board.updateMatrix();
+  const land = add(new THREE.PlaneGeometry(W, H), lam(PAL.land), false, true);
+  land.rotation.x = -Math.PI / 2; land.updateMatrix();
+  add(B.flatPolys(map.green || [], 0.4), lam(PAL.green), false, true);
+  add(B.flatPolys(map.water || [], 0.8), lam(PAL.water), false, true);
+  const roads = { road: [[], [], [], []], motorway: [], busway: [], foot: [] };
+  for (const [cls, flags, pts] of map.roads || []) {
+    if (flags & 2) continue;                                   // tunnels stay hidden
+    if (cls === 0) roads.motorway.push(pts); else if (cls === 4) roads.busway.push(pts);
+    else if (cls === 5) roads.foot.push(pts); else roads.road[cls].push(pts);
+  }
+  add(B.ribbons(roads.road[3], 7, 1.2), lam(PAL.road), false, true);
+  add(B.ribbons(roads.road[2], 10, 1.5), lam(PAL.road), false, true);
+  add(B.ribbons(roads.road[1], 13, 1.8), lam(PAL.road), false, true);
+  add(B.ribbons(roads.foot, 5, 2.1), lam(PAL.foot), false, true);
+  add(B.ribbons(roads.busway, 9, 2.4), lam(PAL.busway), false, true);
+  add(B.ribbons(roads.motorway, 16, 2.7), lam(PAL.motorway), false, true);
+  add(B.ribbons((map.rail || []).filter(r => !(r[0] & 2)).map(r => r[1]), 5, 3.0), lam(PAL.rail), false, true);
+  add(B.buildings(), new THREE.MeshLambertMaterial({ vertexColors: true }), true, true);
+  const trees = B.trees(4500); trees.castShadow = true; trees.receiveShadow = true; scene.add(trees);
+
+  // Sun in the northern sky, as it is in Brisbane, so shadows fall to the south.
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xcdbf9f, 0.72));
+  const sun = new THREE.DirectionalLight(0xfff1d6, 0.62);
+  sun.position.set(W * 0.42, 3600, -H * 0.5);
+  sun.castShadow = true;
+  const sc = sun.shadow.camera, half = Math.max(W, H) * 0.75;
+  sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.near = 500; sc.far = 12000;
+  const smap = Math.min(4096, renderer.capabilities.maxTextureSize);
+  sun.shadow.mapSize.set(smap, smap); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 1.5; sun.shadow.radius = 2;
+  scene.add(sun);
+
+  const camera = new THREE.PerspectiveCamera(22, 1, 50, 30000);
+  const HOME = { tx: 120, tz: 60, dist: 3300, yaw: 0.72, pitch: 0.74 };
+  const view = Object.assign({}, HOME);
+
+  // Post-processing targets and passes.
+  const TargetClass = gl2 && THREE.WebGLMultisampleRenderTarget ? THREE.WebGLMultisampleRenderTarget : THREE.WebGLRenderTarget;
+  const opts = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
+  const rtScene = new TargetClass(4, 4, opts);
+  const plain = () => new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, opts));
+  const rtHalf = plain(), rtA = plain(), rtB = plain();       // half size, then two quarter-size blur buffers
+  const copy = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: COPY, depthTest: false, depthWrite: false,
+    uniforms: { tMap: { value: null } } });
+  const focus = { focus: { value: 0.5 }, band: { value: 0.07 }, fall: { value: 0.36 } };
+  const blur = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: BLUR, depthTest: false, depthWrite: false,
+    uniforms: Object.assign({ tMap: { value: null }, dir: { value: new THREE.Vector2() } }, focus) });
+  const final = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FINAL, depthTest: false, depthWrite: false,
+    uniforms: Object.assign({ tSharp: { value: rtScene.texture }, tBlur: { value: rtB.texture },
+      sat: { value: 1.28 }, contrast: { value: 1.08 }, vignette: { value: 0.55 }, lift: { value: 0.02 } }, focus) });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blur); quad.frustumCulled = false;
+  const postScene = new THREE.Scene(); postScene.add(quad);
+  const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  let tiltShift = true, pw = 1, ph = 1, dpr = 1;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(innerWidth, innerHeight, false);
+    pw = Math.round(innerWidth * dpr); ph = Math.round(innerHeight * dpr);
+    rtScene.setSize(pw, ph); rtHalf.setSize(pw >> 1, ph >> 1); rtA.setSize(pw >> 2, ph >> 2); rtB.setSize(pw >> 2, ph >> 2);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    invalidate();
+  }
+  function setTable() {
+    scene.background = new THREE.Color(DARK.matches ? "#1d1f22" : "#ebe5d6");
+    invalidate();
+  }
+
+  let queued = false, firstFrame = true;
+  function invalidate() { if (!queued) { queued = true; requestAnimationFrame(render); } }
+  function render() {
+    queued = false;
+    const t0 = performance.now();
+    view.pitch = Math.min(1.38, Math.max(0.42, view.pitch));
+    view.dist = Math.min(11000, Math.max(350, view.dist));
+    view.tx = Math.min(W / 2, Math.max(-W / 2, view.tx)); view.tz = Math.min(H / 2, Math.max(-H / 2, view.tz));
+    const cp = Math.cos(view.pitch);
+    camera.position.set(view.tx + view.dist * cp * Math.sin(view.yaw), view.dist * Math.sin(view.pitch),
+                        view.tz + view.dist * cp * Math.cos(view.yaw));
+    camera.near = Math.max(20, view.dist * 0.2); camera.far = view.dist * 3 + 14000;
+    camera.updateProjectionMatrix(); camera.lookAt(view.tx, 0, view.tz);
+    if (firstFrame) { renderer.shadowMap.needsUpdate = true; }
+    if (!tiltShift) {
+      renderer.setRenderTarget(null); renderer.render(scene, camera);
+    } else {
+      renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
+      const r = 11 * dpr;                                      // blur reach in screen pixels at full strength
+      const pass = (material, from, to) => {
+        quad.material = material; material.uniforms.tMap.value = from.texture;
+        renderer.setRenderTarget(to); renderer.render(postScene, postCam);
+      };
+      pass(copy, rtScene, rtHalf);                             // shrink twice so the blur stays smooth and cheap
+      pass(copy, rtHalf, rtB);
+      blur.uniforms.dir.value.set(r / pw, 0); pass(blur, rtB, rtA);
+      blur.uniforms.dir.value.set(0, r / ph); pass(blur, rtA, rtB);
+      quad.material = final;
+      renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+    }
+    if (firstFrame) { firstFrame = false; $("msg").style.display = "none"; }
+    if (SHOW_STATS) {
+      renderer.getContext().finish();
+      $("stats").style.display = "block";
+      $("stats").textContent = (performance.now() - t0).toFixed(1) + " ms · " +
+        Math.round(scene.children.reduce((n, m) => n + (m.geometry && m.geometry.index ? m.geometry.index.count / 3 : 0), 0) / 1000) + "k tris";
+    }
+  }
+
+  // ---------- touch and mouse ----------
+  const touches = new Map();
+  const perPixel = () => 2 * view.dist * Math.tan(camera.fov * Math.PI / 360) / innerHeight;
+  function pan(dx, dy) {
+    const k = perPixel(), s = Math.sin(view.yaw), c = Math.cos(view.yaw), f = dy * k / Math.sin(view.pitch);
+    view.tx += -c * dx * k - s * f; view.tz += s * dx * k - c * f;
+  }
+  canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); touches.set(e.pointerId, { x: e.clientX, y: e.clientY, turn: e.button === 2 || e.shiftKey }); });
+  canvas.addEventListener("pointermove", e => {
+    const p = touches.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (touches.size === 1) {
+      if (p.turn) { view.yaw -= dx * 0.005; view.pitch += dy * 0.004; } else pan(dx, dy);
+    } else if (touches.size === 2) {
+      const o = [...touches.entries()].find(([id]) => id !== e.pointerId)[1];
+      const d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+      if (d0 > 0 && d1 > 0) view.dist *= d0 / d1;                                        // pinch
+      let da = Math.atan2(e.clientY - o.y, e.clientX - o.x) - Math.atan2(p.y - o.y, p.x - o.x);
+      if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+      view.yaw += da;                                                                     // twist
+      view.pitch += dy * 0.002;                                                           // both fingers up or down tilts
+    }
+    p.x = e.clientX; p.y = e.clientY; invalidate();
+  });
+  for (const t of ["pointerup", "pointercancel"]) canvas.addEventListener(t, e => touches.delete(e.pointerId));
+  canvas.addEventListener("wheel", e => { e.preventDefault(); view.dist *= Math.exp(e.deltaY * 0.0012); invalidate(); }, { passive: false });
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+  addEventListener("keydown", e => {
+    const step = 40, k = e.key;
+    if (k === "ArrowLeft") pan(step, 0); else if (k === "ArrowRight") pan(-step, 0);
+    else if (k === "ArrowUp") pan(0, step); else if (k === "ArrowDown") pan(0, -step);
+    else if (k === "+" || k === "=") view.dist *= 0.85; else if (k === "-") view.dist /= 0.85;
+    else if (k === "q") view.yaw -= 0.1; else if (k === "e") view.yaw += 0.1; else return;
+    invalidate();
+  });
+
+  $("tilt").onclick = () => { tiltShift = !tiltShift; $("tilt").setAttribute("aria-pressed", tiltShift); invalidate(); };
+  $("reset").onclick = () => { Object.assign(view, HOME); invalidate(); };
+  addEventListener("resize", resize);
+  DARK.addEventListener("change", setTable);
+  canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
+  setTable(); resize();
+  window.tinyBrisbane = { view, invalidate, renderer };          // handy for debugging in the console
+}
+
+if (!window.THREE) fail("The 3D library could not be loaded. Check your connection and reload.");
+else loadMap().then(start).catch(e => fail(e.message));
+</script>
+</body>
+</html>

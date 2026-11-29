@@ -11,7 +11,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: [config.py, fetch_osm.py, bake.py, preview.html, build_preview.py, .github/workflows/bake.yml]
+    paths: [config.py, fetch_osm.py, bake.py, preview.html, app.html, build_preview.py, .github/workflows/bake.yml]
 
 permissions:
   contents: write      # push results to the 'baked' branch
@@ -79,7 +79,6 @@ jobs:
         run: |
           python3 build_preview.py
           cp data/tiny_brisbane.json dist/
-          cp dist/tiny-brisbane-preview.html dist/index.html
 
       - name: Collect logs
         if: always()

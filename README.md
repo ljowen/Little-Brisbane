@@ -1,7 +1,12 @@
-# Tiny Brisbane - phase 1: bake the map
+# Tiny Brisbane
 
-Turns OpenStreetMap data for inner Brisbane into one small JSON file, and
-shows it in a phone-friendly 2D preview.
+A pocket-sized, tilt-shift model of inner Brisbane that runs on a phone.
+Live at https://ljowen.github.io/Tiny-Brisbane-/
+
+- Phase 1 (done): bake OpenStreetMap data into one small JSON file, with a 2D preview.
+- Phase 2 (in progress): `app.html`, a three.js diorama with a tilt-shift look.
+  Drag to move, pinch to zoom, twist two fingers to turn, slide two fingers to tilt.
+  Add `?stats` to the address to see the time per frame.
 
 ## Run it
 
@@ -44,7 +49,8 @@ GitHub's servers. It is set up for a public repository.
 | `fetch_osm.py` | Overpass download, one cached file per layer. `--force` to refresh. |
 | `bake.py` | Clip, simplify, project to metres, pack as integers. Format is documented at the top. |
 | `preview.html` | 2D canvas viewer for the baked file. |
-| `build_preview.py` | Packs the preview and the baked map into one HTML file in `dist/`. |
+| `app.html` | The 3D tilt-shift diorama (three.js r128 from cdnjs). |
+| `build_preview.py` | Packs each page with the baked map into one HTML file in `dist/`. |
 | `.github/workflows/bake.yml` | Runs fetch, bake and pack on GitHub Actions. |
 | `tests/test_bake.py` | 22 checks on made-up data. Run after changing `bake.py`. |
 
