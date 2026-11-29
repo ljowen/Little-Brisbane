@@ -1,0 +1,36 @@
+# Temporary: checks whether Translink's live feeds can be read straight from a browser.
+name: Probe live feeds
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/probe.yml]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the feeds
+        run: |
+          mkdir out && cd out
+          base=https://gtfsrt.api.translink.com.au/api/realtime/SEQ
+          for f in VehiclePositions/Ferry VehiclePositions/Rail VehiclePositions/Bus VehiclePositions; do
+            name=$(echo $f | tr / _)
+            echo "=== GET $f" >> report.txt
+            curl -s -m 40 -H "Origin: https://ljowen.github.io" -D "$name.headers" -o "$name.pb" -w "status %{http_code} bytes %{size_download} type %{content_type}\n" "$base/$f" >> report.txt 2>&1 || echo "curl failed" >> report.txt
+            grep -i "access-control\|cache-control\|content-type\|content-encoding" "$name.headers" >> report.txt || echo "(no CORS or cache headers)" >> report.txt
+            echo "=== OPTIONS $f" >> report.txt
+            curl -s -m 20 -X OPTIONS -H "Origin: https://ljowen.github.io" -H "Access-Control-Request-Method: GET" -D - -o /dev/null "$base/$f" | grep -i "^HTTP\|access-control" >> report.txt || true
+          done
+          rm -f VehiclePositions.pb VehiclePositions_Bus.pb *.headers
+          ls -la >> report.txt; cat report.txt
+      - name: Publish to the 'probe' branch
+        working-directory: out
+        run: |
+          git init -q -b probe
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Probe"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" probe
