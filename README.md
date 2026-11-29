@@ -14,6 +14,9 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   Story Bridge model; decorative cars and walkers.
 - Phase 5 (done): a Live button swaps the timetable for real vehicle positions.
 
+- Flood button (done): fills Brisbane City Council's mapped outlines of the 1974, 2011 and 2022
+  floods, rising lowest ground first. A picture of what happened, not a flood model.
+
 ## Live positions
 
 Translink's live feeds send no cross-origin header, so a web page cannot read them directly.
@@ -67,6 +70,7 @@ GitHub's servers. It is set up for a public repository.
 | `preview.html` | 2D canvas viewer for the baked file. |
 | `app.html` | The 3D tilt-shift diorama (three.js r128 from cdnjs). |
 | `bake_gtfs.py` | Turns the Translink GTFS timetable into vehicle paths and timings (`data/tiny_transit.json`). |
+| `bake_flood.py` | Rasterises the council's historic flood outlines and open terrain tiles onto a 20 m grid (`data/tiny_flood.json`). |
 | `relay_live.py` | Reads Translink's live feeds and writes the snapshot the Live button uses. |
 | `worker.js` | Optional Cloudflare Worker relay for truly live positions. |
 | `build_preview.py` | Packs each page with the baked map into one HTML file in `dist/`. |
@@ -90,3 +94,5 @@ GitHub's servers. It is set up for a public repository.
 Map data (c) OpenStreetMap contributors, licensed under the ODbL.
 Timetable data (c) State of Queensland (Translink), licensed under CC BY 4.0.
 Weather data by Open-Meteo.com, licensed under CC BY 4.0.
+Flood outlines (c) Brisbane City Council, licensed under CC BY 4.0. Peak heights from the Bureau of Meteorology.
+Terrain from Mapzen / AWS Terrain Tiles.

@@ -75,6 +75,13 @@
   #follow { display: none; align-items: center; gap: 10px; pointer-events: auto; background: var(--chip);
             border: 1px solid var(--jacaranda); border-radius: 22px; padding: 6px 6px 6px 14px;
             backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #floodCard { display: none; pointer-events: auto; background: var(--chip); border: 1px solid #a8763f; border-radius: 22px;
+               padding: 8px 10px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #floodCard .row { margin-bottom: 6px; }
+  #floodCard .chip { min-height: 34px; padding: 4px 12px; background: transparent; }
+  #floodCard .chip[aria-pressed="true"] { border-color: #a8763f; box-shadow: inset 0 0 0 1px #a8763f; }
+  #floodText { font-size: 12.5px; padding: 0 4px; } #floodText b { font-weight: 700; }
+  #floodText small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
   #follow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #follow b { font-weight: 700; }
   #follow .chip { min-height: 34px; padding: 4px 12px; background: transparent; }
@@ -102,6 +109,7 @@
 <div id="wx" title="Weather in Brisbane right now"></div>
 <div id="stats"></div>
 <div id="bar">
+  <div id="floodCard"><div class="row" id="floodChips"></div><div id="floodText"></div></div>
   <div id="follow"><span id="followText"></span><button class="chip" id="unfollow">Stop following</button></div>
   <div id="clock">
     <button class="chip" id="play" aria-label="Pause the clock">Pause</button>
@@ -112,6 +120,7 @@
   </div>
   <div class="row">
     <button class="chip" id="liveBtn" aria-pressed="false">Live</button>
+    <button class="chip" id="floodBtn" aria-pressed="false">Flood</button>
     <button class="chip" id="tilt" aria-pressed="true">Tilt-shift</button>
     <button class="chip" id="labelsBtn" aria-pressed="true">Labels</button>
     <button class="chip" id="reset">Reset</button>
@@ -132,11 +141,15 @@
   </ul>
   <h3>What is real</h3>
   <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The cars and the people on the footbridges are decoration, not data.</p>
+  <h3>The Flood button</h3>
+  <p>The brown water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
   <h3>Credits</h3>
   <ul>
     <li>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL</li>
     <li>Timetable © State of Queensland (<a href="https://translink.com.au/about-translink/open-data">Translink</a>), CC BY 4.0</li>
     <li>Weather by <a href="https://open-meteo.com/">Open-Meteo</a>, CC BY 4.0</li>
+    <li>Flood outlines © <a href="https://data.brisbane.qld.gov.au/">Brisbane City Council</a>, CC BY 4.0. Peak heights from the Bureau of Meteorology</li>
+    <li>Terrain from Mapzen / AWS Terrain Tiles</li>
     <li>Drawn with <a href="https://threejs.org/">three.js</a></li>
   </ul>
   <p><a href="tiny-brisbane-preview.html">Flat 2D map</a> · <a href="https://github.com/ljowen/Tiny-Brisbane-">Source code</a></p>
@@ -145,6 +158,7 @@
 <div id="msg"><p>Building the model…</p></div>
 <script id="inline-data" type="application/json"></script>
 <script id="inline-transit" type="application/json"></script>
+<script id="inline-flood" type="application/json"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 "use strict";
@@ -173,6 +187,17 @@ async function loadTransit() {
     }
   } catch (e) { console.warn("Timetable not usable:", e); }
   return null;                                                // the model still works without vehicles
+}
+
+async function loadFlood() {
+  try {
+    const inline = $("inline-flood").textContent.trim();
+    if (inline) return JSON.parse(inline);
+    for (const url of ["data/tiny_flood.json", "data/test_flood.json"]) {
+      try { const r = await fetch(url, { cache: "no-store" }); if (r.ok) return await r.json(); } catch (e) { /* next */ }
+    }
+  } catch (e) { console.warn("Flood data not usable:", e); }
+  return null;
 }
 
 // Small deterministic random, so the model looks the same on every visit.
@@ -827,7 +852,7 @@ void main(){
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
 
-function start(map, transit) {
+function start(map, transit, flood) {
   const canvas = $("c");
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); }
@@ -1086,6 +1111,7 @@ function start(map, transit) {
       render.last = nowMs; traffic.update(dtw, clock.t, night);
     }
     setDaylight(clock.t);
+    if (FLOOD.step) FLOOD.step(t0);
     view.pitch = Math.min(1.38, Math.max(0.42, view.pitch));
     view.dist = Math.min(11000, Math.max(350, view.dist));
     view.tx = Math.min(W / 2, Math.max(-W / 2, view.tx)); view.tz = Math.min(H / 2, Math.max(-H / 2, view.tz));
@@ -1120,6 +1146,76 @@ function start(map, transit) {
         Math.round(scene.children.reduce((n, m) => n + (m.geometry && m.geometry.index ? m.geometry.index.count / 3 : 0), 0) / 1000) + "k tris";
     }
   }
+
+  // ---------- historic floods ----------
+  // A sheet of brown water just above street level. It is only ever drawn inside the council's mapped
+  // outline of the chosen flood; terrain heights decide the order in which that outline fills.
+  const FLOOD = { on: null, level: 0, target: 0, mesh: null, tex: null };
+  if (flood && flood.meta && flood.meta.events && flood.meta.events.length) {
+    try {
+      const { cols, rows, events } = flood.meta, bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      const mask = bytes(flood.mask), elev = bytes(flood.elev);
+      if (mask.length !== cols * rows || elev.length !== cols * rows) throw new Error("grid size mismatch");
+      const data = new Uint8Array(cols * rows);
+      FLOOD.tex = new THREE.DataTexture(data, cols, rows, THREE.LuminanceFormat);
+      FLOOD.tex.magFilter = FLOOD.tex.minFilter = THREE.LinearFilter;
+      const mat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false,
+        uniforms: { tFlood: { value: FLOOD.tex }, level: { value: 0 }, light: { value: 1 } },
+        vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+        fragmentShader: `precision mediump float; varying vec2 vUv; uniform sampler2D tFlood; uniform float level, light;
+          void main(){
+            float e = texture2D(tFlood, vUv).r * 255.0;
+            float a = 1.0 - smoothstep(level - 0.9, level + 0.9, e);
+            if (a < 0.02) discard;
+            gl_FragColor = vec4(vec3(0.58, 0.44, 0.27) * light, a * 0.9);
+          }`,
+      });
+      FLOOD.mesh = new THREE.Mesh(new THREE.PlaneGeometry(cols * flood.meta.cell, rows * flood.meta.cell), mat);
+      FLOOD.mesh.rotation.x = -Math.PI / 2;
+      FLOOD.mesh.position.set((cols * flood.meta.cell - W) / 2, 3.7, -(rows * flood.meta.cell - H) / 2);   // grid starts at the south-west corner
+      FLOOD.mesh.visible = false; FLOOD.mesh.renderOrder = 5; scene.add(FLOOD.mesh);
+      // How many of the map's buildings sit inside each outline.
+      const cellOf = (x, y) => { const c = Math.floor(x * map.meta.unit / flood.meta.cell), r = Math.floor(y * map.meta.unit / flood.meta.cell); return c >= 0 && r >= 0 && c < cols && r < rows ? mask[r * cols + c] : 0; };
+      const R = map.buildings.rects || [], P = map.buildings.polys || [], hits = {};
+      for (const ev of events) hits[ev.id] = 0;
+      const tally = m => { if (m) for (const ev of events) if (m & ev.bit) hits[ev.id]++; };
+      for (let i = 0; i < R.length; i += 6) tally(cellOf(R[i], R[i + 1]));
+      for (const [, ring] of P) tally(cellOf(ring[0], ring[1]));
+      const total = R.length / 6 + P.length;
+      function choose(ev) {
+        FLOOD.on = ev;
+        for (const b of $("floodChips").children) b.setAttribute("aria-pressed", b.dataset.id === (ev ? ev.id : "off"));
+        if (ev) {
+          for (let i = 0; i < data.length; i++) data[i] = mask[i] & ev.bit ? Math.min(250, elev[i]) : 255;
+          FLOOD.tex.needsUpdate = true; FLOOD.mesh.visible = true; FLOOD.level = 0; FLOOD.rise = 0;
+          FLOOD.top = Math.min(250, Math.round((ev.ground_p95 || 10) * 2));
+          $("floodText").innerHTML = "<b></b> <span></span><small></small>";
+          $("floodText").children[0].textContent = ev.name;
+          $("floodText").children[1].textContent = "· peaked at " + ev.peak.toFixed(2) + " m on the City gauge, " + ev.date;
+          $("floodText").children[2].textContent = "Inside the mapped flood line: " + Math.round(ev.share * 100) + "% of this map (river included) and about " +
+            hits[ev.id].toLocaleString() + " of its " + total.toLocaleString() + " buildings. Not every one of them flooded.";
+        } else $("floodText").textContent = "Choose a flood to see its mapped outline fill.";
+        FLOOD.dir = ev ? 1 : 0; FLOOD.last = performance.now(); invalidate();
+      }
+      const chip = (label, id, ev) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = label; b.dataset.id = id; b.onclick = () => choose(ev); $("floodChips").appendChild(b); };
+      for (const ev of events) chip(ev.id, ev.id, ev);
+      chip("Dry", "off", null);
+      FLOOD.step = now => {                                    // about six seconds to fill
+        if (!FLOOD.on) { FLOOD.mesh.visible = false; return; }
+        const dt = Math.min(0.1, (now - FLOOD.last) / 1000); FLOOD.last = now;
+        FLOOD.rise = Math.min(1, FLOOD.rise + dt / 6);
+        const f = FLOOD.rise; FLOOD.level = f < 0.85 ? FLOOD.top * (f / 0.85) : FLOOD.top + (254 - FLOOD.top) * ((f - 0.85) / 0.15);
+        mat.uniforms.level.value = FLOOD.level; mat.uniforms.light.value = 1 - 0.72 * night;
+        if (f < 1) invalidate();
+      };
+      $("floodBtn").onclick = () => {
+        const open = $("floodCard").style.display !== "block";
+        $("floodCard").style.display = open ? "block" : "none"; $("floodBtn").setAttribute("aria-pressed", open);
+        choose(open ? events.find(e => e.id === "2011") || events[0] : null);
+      };
+    } catch (e) { console.warn("Flood data not usable:", e); $("floodBtn").style.display = "none"; }
+  } else $("floodBtn").style.display = "none";
 
   // ---------- live positions ----------
   // Translink's feeds cannot be read from a web page directly. Two ways in:
@@ -1286,12 +1382,12 @@ function start(map, transit) {
   DARK.addEventListener("change", setTable);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
   setTable(); resize();
-  window.tinyBrisbane = { view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE,
+  window.tinyBrisbane = { view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD,
     project: v => { const q = new THREE.Vector3(v.x, 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
 if (!window.THREE) fail("The 3D library could not be loaded. Check your connection and reload.");
-else Promise.all([loadMap(), loadTransit()]).then(([map, transit]) => start(map, transit)).catch(e => fail(e.message));
+else Promise.all([loadMap(), loadTransit(), loadFlood()]).then(([map, transit, flood]) => start(map, transit, flood)).catch(e => fail(e.message));
 </script>
 </body>
 </html>
