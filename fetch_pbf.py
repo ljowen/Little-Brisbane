@@ -29,14 +29,14 @@ M_LON = 111195.0 * math.cos(math.radians((S + N) / 2))
 
 KEEP = ("name", "building", "building:levels", "height", "layer", "location", "bridge", "tunnel", "covered",
         "highway", "railway", "service", "route", "amenity", "natural", "water", "waterway", "leisure",
-        "landuse", "man_made", "aeroway", "wetland", "species", "genus", "taxon", "species:en", "leaf_type", "bicycle", "footway", "segregated", "tourism", "artist_name", "artwork_type", "start_date", "material", "historic")
+        "landuse", "man_made", "aeroway", "wetland", "species", "genus", "taxon", "species:en", "leaf_type", "bicycle", "footway", "segregated", "tourism", "artist_name", "artwork_type", "start_date", "material", "historic", "sport")
 ROADS = {"motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "motorway_link",
          "trunk_link", "primary_link", "secondary_link", "busway", "bus_guideway", "pedestrian"}
 FOOT = {"footway", "cycleway", "path"}
 GREEN_LEISURE = {"park", "garden", "pitch", "golf_course", "nature_reserve"}
 GREEN_LANDUSE = {"grass", "forest", "recreation_ground", "village_green", "cemetery"}
 GREEN_NATURAL = {"wood", "scrub", "wetland"}
-LAYERS = ("water", "green", "roads", "rail", "ferry", "bridges", "buildings", "aero", "trees", "signals", "paths", "art")
+LAYERS = ("water", "green", "roads", "rail", "ferry", "bridges", "buildings", "aero", "trees", "signals", "paths", "art", "play")
 
 
 class Out:
@@ -132,6 +132,8 @@ class Handler(osmium.SimpleHandler):
             layer = "water"
         elif t.get("aeroway") in ("runway", "taxiway"):
             layer = "aero"
+        elif t.get("natural") == "cliff" or t.get("man_made") == "pier":
+            layer = "play"                                     # cliffs for the climbers, piers for the anglers
         elif t.get("waterway") == "river" and "Brisbane River" in (t.get("name") or ""):
             layer = "water"
         else:
@@ -142,6 +144,14 @@ class Handler(osmium.SimpleHandler):
 
     def area(self, a):
         t = a.tags
+        if t.get("leisure") == "pitch" and "cricket" in (t.get("sport") or ""):   # cricket grounds, as points
+            try:
+                ring = ring_points(next(iter(a.outer_rings())))
+                lat, lon = sum(p["lat"] for p in ring) / len(ring), sum(p["lon"] for p in ring) / len(ring)
+                if inside(lat, lon, 0):
+                    self.out["play"].add({"type": "node", "id": a.orig_id(), "lat": lat, "lon": lon, "tags": {"sport": "cricket"}})
+            except Exception:                                  # noqa: BLE001
+                pass
         if t.get("tourism") == "artwork":                      # artworks drawn as outlines become points
             try:
                 ring = ring_points(next(iter(a.outer_rings())))

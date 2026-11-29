@@ -32,6 +32,7 @@ of the box. Point lists are flat: [x0, y0, x1, y1, ...].
   dogparks   [[x, y, radius_m], ...]            council dog off-leash areas
   art        [[x, y, kind, name, artist, year], ...]   public artworks
   heritage   [[x, y, name], ...]                heritage places from Wikipedia's category
+  play       cricket: flat [x, y, ...] grounds; piers: flat [x, y, ...]; cliffs: [points, ...]
   bins       grid of suburb indexes on 400 m squares, and per suburb [name, weekday (0 Monday), next recycling date, next garden date]
 
 Map data (c) OpenStreetMap contributors, ODbL.
@@ -309,6 +310,36 @@ def art_layer(osm, council, wiki_rows):
     if missing:
         print("  on Wikipedia's list but not placed (no position found): " + "; ".join(missing[:40]))
     return out
+
+
+def play_layer(elements):
+    """Cricket grounds and piers as points, cliffs as lines."""
+    cricket, piers, cliffs = [], [], []
+    for el in elements:
+        tags = el.get("tags", {})
+        if el.get("type") == "node" and tags.get("sport") == "cricket":
+            x, y = proj(el["lat"], el["lon"])
+            if 0 <= x <= WIDTH and 0 <= y <= HEIGHT:
+                cricket += [q(x), q(y)]
+        elif el.get("type") == "way" and tags.get("natural") == "cliff":
+            line = element_line(el)
+            if line is not None and line.length > 40:
+                cliffs.append(line)
+        elif el.get("type") == "way" and tags.get("man_made") == "pier":
+            pts = coords(el.get("geometry", []))
+            if len(pts) >= 2:
+                # the outer end of the pier: whichever end is further from the middle of its other points
+                x, y = pts[-1] if len(pts) < 4 or pts[0] != pts[-1] else (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+                if 0 <= x <= WIDTH and 0 <= y <= HEIGHT:
+                    piers += [q(x), q(y)]
+    lines = []
+    for l in cliffs:                                           # kept in their mapped direction: high ground is on the left
+        for part in lines_of(l.intersection(BOX)):
+            pts = flat(part.simplify(2.0).coords)
+            if len(pts) >= 4:
+                lines.append(pts)
+    print(f"  play: {len(cricket)//2} cricket grounds, {len(piers)//2} piers, {len(lines)} cliff lines")
+    return {"cricket": cricket, "piers": piers, "cliffs": lines}
 
 
 def dogpark_layer(elements):
@@ -631,6 +662,7 @@ def main():
     wiki_path = os.path.join(config.RAW_DIR, "wiki_art.json")
     wiki_rows = json.load(open(wiki_path, encoding="utf-8")).get("rows", []) if os.path.exists(wiki_path) else []
     art = art_layer(load("art"), load("council_art"), wiki_rows)
+    play = play_layer(load("play"))
     her_path = os.path.join(config.RAW_DIR, "heritage.json")
     heritage = []
     for r in (json.load(open(her_path, encoding="utf-8")).get("rows", []) if os.path.exists(her_path) else []):
@@ -664,7 +696,7 @@ def main():
         },
         "water": water, "green": green, "roads": roads, "rail": rail,
         "ferry": ferry, "buildings": buildings, "labels": labels, "aero": aero, "river": river,
-        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals, "paths": paths, "dogparks": dogparks, "art": art, "heritage": heritage,
+        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals, "paths": paths, "dogparks": dogparks, "art": art, "heritage": heritage, "play": play,
     }
     if bins:
         doc["bins"] = bins

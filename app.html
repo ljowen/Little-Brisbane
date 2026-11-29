@@ -71,6 +71,11 @@
   .lab { position: absolute; left: 0; top: 0; display: none; white-space: nowrap; font-size: 11px; font-weight: 600;
          background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px 2px 6px; will-change: transform; }
   .lab::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: var(--muted); }
+  .lab.art::before { background: #e0409a; } .lab.heritage::before { background: #b08a3c; }
+  #fireCard { display: none; align-items: center; gap: 10px; pointer-events: auto; background: var(--chip);
+              border: 1px solid #e0409a; border-radius: 22px; padding: 6px 6px 6px 14px; font-size: 12.5px;
+              backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #fireCard span { flex: 1; } #fireCard .chip { min-height: 34px; padding: 4px 12px; background: transparent; }
   .lab.sight::before { background: #e8574a; } .lab.airport::before { background: #5d6066; } .lab.ferry::before { background: #1f74c4; } .lab.bridge::before { background: var(--jacaranda); }
   #follow { display: none; align-items: center; gap: 10px; pointer-events: auto; background: var(--chip);
             border: 1px solid var(--jacaranda); border-radius: 22px; padding: 6px 6px 6px 14px;
@@ -110,6 +115,7 @@
 <div id="stats"></div>
 <div id="bar">
   <div id="floodCard"><div class="row" id="floodChips"></div><div id="floodText"></div></div>
+  <div id="fireCard"><span><b>Riverfire.</b> Fireworks from barges on the river, and a low pass by an Air Force C-17 Globemaster. A re-creation, not live.</span><button class="chip" id="fireStop">Stop</button></div>
   <div id="follow"><span id="followText"></span><button class="chip" id="unfollow">Stop following</button></div>
   <div id="clock">
     <button class="chip" id="play" aria-label="Pause the clock">Pause</button>
@@ -121,6 +127,7 @@
   <div class="row">
     <button class="chip" id="liveBtn" aria-pressed="false">Live</button>
     <button class="chip" id="floodBtn" aria-pressed="false">Flood</button>
+    <button class="chip" id="fireBtn" aria-pressed="false">Riverfire</button>
     <button class="chip" id="labelsBtn" aria-pressed="true">Labels</button>
     <button class="chip" id="reset">Reset</button>
     <button class="chip" id="aboutBtn">About</button>
@@ -140,8 +147,9 @@
     <li>Live swaps the timetable for where ferries, trains and Metro really are. Without a relay of your own it is a snapshot a few minutes old.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. The cars, the people, the cyclists, the dogs, the swimmers, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
+  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. The cars, the people, the cyclists, the dogs, the swimmers, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Public artworks stand where OpenStreetMap places them, with artists and years from Wikipedia's list where the names match; each is shown as a simple stand-in on a plinth, not a copy of the real piece. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
+  <p>Riverfire is a re-creation of the fireworks night, with a C-17 Globemaster flying low along the river as the Air Force has done at the real event. It is not live and not a schedule.</p>
   <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
   <h3>Credits</h3>
   <ul>
@@ -150,6 +158,7 @@
     <li>Weather by <a href="https://open-meteo.com/">Open-Meteo</a>, CC BY 4.0</li>
     <li>Flood outlines © <a href="https://data.brisbane.qld.gov.au/">Brisbane City Council</a>, CC BY 4.0. Peak heights from the Bureau of Meteorology</li>
     <li>Extra building outlines from <a href="https://overturemaps.org/">Overture Maps</a> (Microsoft and Esri Community Maps footprints), ODbL</li>
+    <li>Public art and heritage details from <a href="https://en.wikipedia.org/wiki/List_of_public_art_in_Brisbane">Wikipedia</a>, CC BY-SA 4.0</li>
     <li>Terrain from Mapzen / AWS Terrain Tiles</li>
     <li>Botanic collection trees © Brisbane City Council, CC BY 4.0</li>
     <li>Drawn with <a href="https://threejs.org/">three.js</a></li>
@@ -282,6 +291,21 @@ const PAL = {
 function builders(map) {
   const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
   const X = x => x * U - W / 2, Z = y => H / 2 - y * U;
+  // Heritage places, on a coarse grid, so the buildings they stand in can be given sandstone walls.
+  const oldGrid = new Map(), OLD = 80;
+  for (const [x, y] of map.heritage || []) { const k = Math.floor(x / OLD) + "," + Math.floor(y / OLD); (oldGrid.get(k) || oldGrid.set(k, []).get(k)).push(x, y); }
+  const isOld = pts => {
+    if (!oldGrid.size) return false;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < pts.length; i += 2) { x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]); y0 = Math.min(y0, pts[i + 1]); y1 = Math.max(y1, pts[i + 1]); }
+    if (x1 - x0 > 600 || y1 - y0 > 600) return false;          // not whole precincts
+    for (let a = Math.floor(x0 / OLD); a <= Math.floor(x1 / OLD); a++) for (let b = Math.floor(y0 / OLD); b <= Math.floor(y1 / OLD); b++) {
+      const list = oldGrid.get(a + "," + b); if (!list) continue;
+      for (let i = 0; i < list.length; i += 2) if (list[i] >= x0 && list[i] <= x1 && list[i + 1] >= y0 && list[i + 1] <= y1) return true;
+    }
+    return false;
+  };
+  const SAND = ["#ead3a4", "#e2c793", "#efdcb4"].map(rgb), SLATE = ["#9aa3ad", "#b8695a", "#8f9aa3"].map(rgb);
 
   function flatPolys(polys, y) {
     const tris = [];
@@ -405,8 +429,9 @@ function builders(map) {
       for (let i = 0; i < n; i++) { const g = groundAt(X(pts[2 * i]), Z(pts[2 * i + 1])); if (g < lowG) lowG = g; if (g > highG) highG = g; }
       const foot = lowG - 0.6, top = (lowG + highG) / 2 + h;     // walls run from below the lowest corner to a level roof
       lit = rnd(id + 5557) < 0.12 ? 0 : 110 + Math.floor(rnd(id + 777) * 145);
-      const walls = h < 9 ? PAL.lowWall : h < 32 ? PAL.midWall : PAL.highWall;
-      const roofs = h < 9 ? PAL.lowRoof : h < 32 ? PAL.midRoof : PAL.highRoof;
+      const old = n > 4 && h < 60 && isOld(pts);
+      const walls = old ? SAND : h < 9 ? PAL.lowWall : h < 32 ? PAL.midWall : PAL.highWall;
+      const roofs = old ? SLATE : h < 9 ? PAL.lowRoof : h < 32 ? PAL.midRoof : PAL.highRoof;
       const wc = walls[Math.floor(r1 * walls.length)], rc = roofs[Math.floor(r2 * roofs.length)];
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n, px = pts[2 * i], py = pts[2 * i + 1], qx = pts[2 * j], qy = pts[2 * j + 1];
@@ -1440,6 +1465,123 @@ function makeHouses(map, scene) {
   };
 }
 
+// ---------- public art and heritage markers ----------
+// Each artwork gets a simple stand-in on a plinth (a figure, an abstract form, a painted panel or an
+// obelisk), not a copy of the real piece; its name and artist appear as a label. Heritage places get a plaque.
+function makeMarkers(map, scene) {
+  const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
+  const plinth = k => k.box(0, 1.1, 0, 3, 2.2, 3, "#d5cec0");
+  const shapes = {
+    statue: plinth(Kit()).limb(V(0, 2.2, 0), V(0, 6.2, 0), 0.75, 0.6, "#8a6a45", 6).limb(V(0, 5.6, 0.7), V(0.5, 3.6, 1.0), 0.22, 0.18, "#8a6a45", 4)
+              .limb(V(0, 5.6, -0.7), V(0.3, 3.6, -1.0), 0.22, 0.18, "#8a6a45", 4).blob(0, 6.9, 0, 0.62, 1, "#8a6a45", 1).done(),
+    sculpture: (() => { const k = plinth(Kit()); [[0, 3.3, 0.3, 2.4], [0.5, 5.3, 0.9, 1.9], [-0.3, 7.0, 1.6, 1.4]].forEach(([x, y, a, sz]) =>
+                 k.add(new THREE.BoxGeometry(sz, 2, sz).rotateY(a).rotateZ(a * 0.3).translate(x, y, 0), "#ffffff", true)); return k.done(); })(),
+    mural: Kit().box(0, 3, 0, 9, 6, 0.5, "#f4efe6").box(-2.9, 3, 0.02, 2.6, 5.2, 0.52, "#ffffff", true).box(0, 3, 0.02, 2.6, 5.2, 0.52, "#f2c230").box(2.9, 3, 0.02, 2.6, 5.2, 0.52, "#3d7fc4").done(),
+    memorial: Kit().box(0, 0.6, 0, 4, 1.2, 4, "#d5cec0").limb(V(0, 1.2, 0), V(0, 9, 0), 1.2, 0.5, "#e2dbcc", 4).done(),
+    heritage: Kit().limb(V(0, 0, 0), V(0, 5, 0), 0.22, 0.22, "#2f4f7a", 5).add(new THREE.CylinderGeometry(1.5, 1.5, 0.25, 12).rotateX(Math.PI / 2).translate(0, 5.6, 0), "#2f4f7a")
+              .add(new THREE.CylinderGeometry(1.15, 1.15, 0.3, 12).rotateX(Math.PI / 2).translate(0, 5.6, 0), "#f4efe6").done(),
+  };
+  const mat = tintMaterial(), CELL = 400, grid = new Map(), items = [], meshes = {}, used = {};
+  const BRIGHT = ["#e8574a", "#3d7fc4", "#f2c230", "#49a36b", "#e0409a", "#8a5fd0", "#f08a3c", "#19a7b8"].map(c => new THREE.Color(c));
+  const add = (x, y, kind, seed) => {
+    const wx = x * U - W / 2, wz = H / 2 - y * U, k = Math.floor(wx / CELL) + "," + Math.floor(wz / CELL);
+    (grid.get(k) || grid.set(k, []).get(k)).push(items.length);
+    items.push({ x: wx, z: wz, kind: shapes[kind] ? kind : "sculpture", colour: BRIGHT[Math.floor(rnd(seed) * BRIGHT.length)], turn: rnd(seed + 5) * 6.283 });
+  };
+  (map.art || []).forEach(([x, y, kind], i) => add(x, y, kind, i));
+  (map.heritage || []).forEach(([x, y], i) => add(x + 14, y - 14, "heritage", i + 9999));   // beside the door, not in it
+  for (const kind in shapes) { const m = new THREE.InstancedMesh(shapes[kind], mat, 220); m.setColorAt(0, BRIGHT[0]); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m); meshes[kind] = m; }
+  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(1.5, 1.5, 1.5), UP = new THREE.Vector3(0, 1, 0);
+  let key = "";
+  return {
+    count: items.length,
+    update(view) {
+      const R = view.dist > 2800 ? 0 : Math.min(1200, Math.max(300, view.dist * 0.55)), now = Math.round(view.tx / 60) + "," + Math.round(view.tz / 60) + "," + Math.round(R / 80);
+      if (now === key) return; key = now;
+      for (const kind in meshes) used[kind] = 0;
+      if (R) for (let a = Math.floor((view.tx - R) / CELL); a <= Math.floor((view.tx + R) / CELL); a++) for (let b = Math.floor((view.tz - R) / CELL); b <= Math.floor((view.tz + R) / CELL); b++)
+        for (const i of grid.get(a + "," + b) || []) {
+          const it = items[i], m = meshes[it.kind], n = used[it.kind];
+          if (n >= 220 || (it.x - view.tx) ** 2 + (it.z - view.tz) ** 2 > R * R) continue;
+          quat.setFromAxisAngle(UP, it.turn);
+          m.setMatrixAt(n, m4.compose(pos.set(it.x, groundAt(it.x, it.z) + 0.3, it.z), quat, scl)); m.setColorAt(n, it.colour); used[it.kind] = n + 1;
+        }
+      for (const kind in meshes) { const m = meshes[kind]; m.count = used[kind]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+    },
+  };
+}
+
+// ---------- Riverfire ----------
+// A re-creation of Brisbane's river fireworks night: shells burst over barges moored between South
+// Bank and the Story Bridge, and a C-17 Globemaster flies low along the river through the city.
+function makeRiverfire(map, scene, B, worldOf, wake) {
+  let line = null;
+  for (const pts of map.river || []) { const T = B.track(pts); if (!line || T.length > line.length) line = T; }
+  if (!line || line.length < 3000) return null;
+  const nearest = p => { let best = 1e18, at = 0; for (let d = 0; d <= line.length; d += 30) { const c = line.at(d), q = (c[0] - p[0]) ** 2 + (c[1] - p[1]) ** 2; if (q < best) { best = q; at = d; } } return at; };
+  const dA = nearest(worldOf(-27.4745, 153.0195)), dB = nearest(worldOf(-27.4636, 153.0358));        // South Bank to the Story Bridge
+  const lo = Math.min(dA, dB), hi = Math.max(dA, dB), dir = dB > dA ? 1 : -1;
+  const barges = [0.05, 0.22, 0.4, 0.58, 0.76, 0.95].map(f => line.at(lo + (hi - lo) * f));
+  // The aircraft: about 53 m long with a 52 m wingspan, high swept wings, four engines and a T-tail.
+  const jet = (() => {
+    const k = Kit(), grey = "#8f97a0", dark = "#6f7780";
+    k.limb(V(-20, 0, 0), V(20, 0, 0), 3.4, 3.4, grey, 8).limb(V(20, 0, 0), V(26.5, -0.6, 0), 3.4, 1.2, grey, 8).limb(V(-20, 0, 0), V(-27, 2.6, 0), 3.4, 1.0, grey, 8);
+    for (const sgn of [-1, 1]) {
+      k.add(new THREE.BoxGeometry(8.5, 0.8, 25).rotateY(sgn * 0.4).translate(-1.5, 3.0, sgn * 14), grey);
+      for (const z of [8, 16.5]) k.add(new THREE.CylinderGeometry(1.25, 1.25, 5.5, 8).rotateZ(Math.PI / 2).translate(1.5 - (z - 8) * 0.42, 0.9, sgn * z), dark);
+    }
+    k.add(new THREE.BoxGeometry(7.5, 9.5, 0.9).translate(-23.5, 7.2, 0), grey).add(new THREE.BoxGeometry(5, 0.7, 19).translate(-25, 12, 0), grey);
+    k.box(22.5, 0.9, 0, 2.2, 1.0, 3.2, "#2b3440");
+    const mesh = new THREE.Mesh(k.done(), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x30343a }));
+    mesh.scale.setScalar(1.5); mesh.visible = false; mesh.castShadow = true; scene.add(mesh); return mesh;
+  })();
+  // Sparks: one cloud of points, each with a position, a velocity and a fading colour.
+  const MAX = 4200, pos = new Float32Array(MAX * 3), col = new Float32Array(MAX * 3), vel = new Float32Array(MAX * 3), life = new Float32Array(MAX), span = new Float32Array(MAX), base = new Float32Array(MAX * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  const sparks = new THREE.Points(geo, new THREE.PointsMaterial({ size: 24, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  sparks.frustumCulled = false; sparks.visible = false; scene.add(sparks);
+  const HUES = [[1, 0.35, 0.3], [1, 0.82, 0.3], [0.45, 0.8, 1], [0.75, 0.5, 1], [0.5, 1, 0.6], [1, 0.55, 0.85], [1, 1, 1]];
+  let next = 0, cursor = 0, active = false, last = 0, flightAt = 0;
+  function shell(x, z) {
+    const y = 130 + Math.random() * 130, c = HUES[Math.floor(Math.random() * HUES.length)], power = 48 + Math.random() * 34, n = 90 + Math.floor(Math.random() * 60);
+    for (let i = 0; i < n; i++) {
+      const k = cursor; cursor = (cursor + 1) % MAX;
+      const u = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.sqrt(1 - u * u), sp = power * (0.75 + Math.random() * 0.35);
+      pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
+      vel[k * 3] = r * Math.cos(a) * sp; vel[k * 3 + 1] = u * sp; vel[k * 3 + 2] = r * Math.sin(a) * sp;
+      base[k * 3] = c[0]; base[k * 3 + 1] = c[1]; base[k * 3 + 2] = c[2]; span[k] = life[k] = 1.9 + Math.random() * 1.3;
+    }
+  }
+  return {
+    get active() { return active; }, jet,
+    centre: line.at((lo + hi) / 2),
+    start() { active = true; last = performance.now(); next = 0; flightAt = last + 3000; sparks.visible = true; life.fill(0); wake(); },
+    stop() { active = false; sparks.visible = false; jet.visible = false; wake(); },
+    update() {
+      if (!active) return;
+      const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+      if (now > next) { const b = barges[Math.floor(Math.random() * barges.length)]; shell(b[0] + (Math.random() - 0.5) * 30, b[1] + (Math.random() - 0.5) * 30); next = now + 140 + Math.random() * 420; }
+      for (let k = 0; k < MAX; k++) {
+        if (life[k] <= 0) { col[k * 3] = col[k * 3 + 1] = col[k * 3 + 2] = 0; continue; }
+        life[k] -= dt; const f = Math.max(0, life[k] / span[k]), drag = 1 - 1.1 * dt;
+        vel[k * 3] *= drag; vel[k * 3 + 1] = vel[k * 3 + 1] * drag - 14 * dt; vel[k * 3 + 2] *= drag;
+        pos[k * 3] += vel[k * 3] * dt; pos[k * 3 + 1] += vel[k * 3 + 1] * dt; pos[k * 3 + 2] += vel[k * 3 + 2] * dt;
+        col[k * 3] = base[k * 3] * f; col[k * 3 + 1] = base[k * 3 + 1] * f; col[k * 3 + 2] = base[k * 3 + 2] * f;
+      }
+      geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+      // The low pass: in along the river from upstream of South Bank, out past the Story Bridge, every 50 seconds.
+      const t = (now - flightAt) / 1000, run = hi - lo + 5200, sp = 105, gone = t * sp;
+      const dd = dir > 0 ? lo - 2600 + gone : hi + 2600 - gone;
+      if (t >= 0 && gone <= run && dd > 100 && dd < line.length - 100) {
+        const a = line.at(dd - 90), b = line.at(dd + 90), c = line.at(dd), hx = (b[0] - a[0]) * dir, hz = (b[1] - a[1]) * dir;
+        jet.visible = true; jet.position.set(c[0], 105, c[1]); jet.rotation.set(0, Math.atan2(-hz, hx), 0);
+      } else { jet.visible = false; if (gone > run) flightAt = now + 18000; }
+      wake();
+    },
+  };
+}
+
 // ---------- ibises and brush turkeys ----------
 // Brisbane's two most familiar birds. Ibises work the parks; turkeys scratch about in the bush and
 // wander into parks. They potter near a tree, stop to peck, and go to roost at night. Decoration.
@@ -2084,7 +2226,7 @@ function start(map, transit, flood) {
     try { forest = makeTrees(spots, scene); } catch (e) { console.warn("No trees:", e); }
     try { birds = makeBirds(spots, scene); } catch (e) { console.warn("No birds:", e); }
   }
-  let air = null, sights = null;
+  let air = null, sights = null, markers = null, riverfire = null;
   let traffic = null;
   try { BR.heights.hide = B.tunnels(); } catch (e) { console.warn("No tunnel data:", e); }
   try { traffic = makeTraffic(map, scene, B, BR.heights); } catch (e) { console.warn("No traffic:", e); }
@@ -2266,16 +2408,19 @@ function start(map, transit, flood) {
     const w = worldOf(lat, lon);
     if (Math.abs(w[0]) < W / 2 && Math.abs(w[1]) < H / 2) (map.labels = map.labels || []).push([(w[0] + W / 2) / map.meta.unit, (H / 2 - w[1]) / map.meta.unit, "sight", name]);
   }
-  const labs = (map.labels || []).map(([x, y, kind, name]) => {
+  const extraLabels = (map.art || []).map(([x, y, kind, name, artist, year]) => [x, y, "art", name + (artist ? " · " + artist : "") + (year ? (artist ? ", " : " · ") + year : "")])
+    .concat((map.heritage || []).map(([x, y, name]) => [x, y, "heritage", name]));
+  const labs = (map.labels || []).concat(extraLabels).map(([x, y, kind, name]) => {
     const el = document.createElement("div"); el.className = "lab " + kind; el.textContent = name;
     $("labels").appendChild(el);
-    return { el, x: x * map.meta.unit - W / 2, z: H / 2 - y * map.meta.unit, w: name.length * 6.4 + 30, on: false, order: kind === "sight" ? -1 : kind === "bridge" ? 0 : 1 };
+    return { el, x: x * map.meta.unit - W / 2, z: H / 2 - y * map.meta.unit, w: name.length * 6.4 + 30, on: false, order: kind === "sight" ? -1 : kind === "bridge" ? 0 : kind === "art" ? 2 : kind === "heritage" ? 3 : 1, near: kind === "art" || kind === "heritage" ? 1500 : 0 };
   });
   const lv = new THREE.Vector3();
   function placeLabels() {
     const show = labelsOn && view.dist < 6000, taken = [];
     const cands = [];
     if (show) for (const L of labs) {
+      if (L.near && view.dist > L.near) continue;              // artworks and heritage places only name themselves up close
       lv.set(L.x, groundAt(L.x, L.z) + 14, L.z).project(camera);
       if (lv.z > 1 || Math.abs(lv.x) > 0.96 || Math.abs(lv.y) > 0.8) continue;
       L.sx = (lv.x + 1) / 2 * innerWidth; L.sy = (1 - lv.y) / 2 * innerHeight; L.rank = L.order * 10 + Math.hypot(lv.x, lv.y * 2);
@@ -2310,6 +2455,8 @@ function start(map, transit, flood) {
     if (FLOOD.step) FLOOD.step(t0);
     if (air) air.update(clock.t, night, LIVE.on);
     if (sights) sights.update(night, view, clock.t);
+    if (markers) markers.update(view);
+    if (riverfire) riverfire.update();
     view.pitch = Math.min(1.38, Math.max(0.42, view.pitch));
     view.dist = Math.min(FAR, Math.max(350, view.dist));
     view.tx = Math.min(W / 2, Math.max(-W / 2, view.tx)); view.tz = Math.min(H / 2, Math.max(-H / 2, view.tz));
@@ -2430,6 +2577,19 @@ function start(map, transit, flood) {
 
   try { air = makeAir(map, scene, B, worldOf, () => proxy); } catch (e) { console.warn("No planes or ships:", e); }
   if (DETAIL) { try { sights = makeSights(map, scene, B, worldOf); } catch (e) { console.warn("No sights:", e); } }
+  try { markers = makeMarkers(map, scene); } catch (e) { console.warn("No art markers:", e); }
+  try { riverfire = makeRiverfire(map, scene, B, worldOf, () => invalidate()); } catch (e) { console.warn("No Riverfire:", e); }
+  const setFire = on => {
+    if (!riverfire) return;
+    $("fireBtn").setAttribute("aria-pressed", on); $("fireCard").style.display = on ? "flex" : "none";
+    if (on) {
+      if (LIVE.on) setLive(false);
+      clock.t = 19.2 * 3600; clock.minute = -1; clock.speed = 1; $("speed").textContent = "1×"; showClock();   // just after dark
+      setFollow(null); Object.assign(view, { tx: riverfire.centre[0], tz: riverfire.centre[1], dist: 2900, yaw: 0.85, pitch: 0.42 });
+      riverfire.start();
+    } else riverfire.stop();
+  };
+  if (riverfire) { $("fireBtn").onclick = () => setFire(!riverfire.active); $("fireStop").onclick = () => setFire(false); } else $("fireBtn").style.display = "none";
 
   // ---------- live positions ----------
   // Translink's feeds cannot be read from a web page directly. Two ways in:
@@ -2595,7 +2755,7 @@ function start(map, transit, flood) {
   DARK.addEventListener("change", setTable);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
   setTable(); resize();
-  window.tinyBrisbane = { view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
+  window.tinyBrisbane = { riverfire, view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
