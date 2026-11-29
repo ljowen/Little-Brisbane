@@ -53,6 +53,7 @@ jobs:
 
       - name: Fetch from Overpass
         shell: bash
+        timeout-minutes: 18
         run: |
           set -o pipefail
           python3 -u fetch_osm.py ${{ inputs.refresh && '--force' || '' }} 2>&1 | tee fetch_log.txt

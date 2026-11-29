@@ -56,7 +56,7 @@ def fetch(name, body):
     query = f"[out:json][timeout:120];({body});out geom;"
     data = urllib.parse.urlencode({"data": query}).encode()
     last = None
-    for attempt in range(2 * len(config.OVERPASS_URLS)):
+    for attempt in range(len(config.OVERPASS_URLS)):
         url = config.OVERPASS_URLS[attempt % len(config.OVERPASS_URLS)]
         host = urllib.parse.urlparse(url).netloc
         started = time.time()
@@ -64,7 +64,7 @@ def fetch(name, body):
             req = urllib.request.Request(url, data=data, headers={
                 "User-Agent": "tiny-brisbane-bake/0.1 (hobby project; github.com/ljowen)",
                 "Accept": "application/json"})
-            with urllib.request.urlopen(req, timeout=150) as r:
+            with urllib.request.urlopen(req, timeout=140) as r:
                 raw = r.read()
             parsed = json.loads(raw)          # fails loudly on an HTML error page
             if "elements" not in parsed:
