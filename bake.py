@@ -29,6 +29,8 @@ of the box. Point lists are flat: [x0, y0, x1, y1, ...].
   trees      flat [x, y, type, ...]             individually mapped trees; type indexes tree_types
   signals    flat [x, y, ...]                   one point per signalled intersection
   paths      [[kind, points], ...]              off-road paths; kind 0 walking, 1 cycling
+  dogparks   [[x, y, radius_m], ...]            council dog off-leash areas
+  bins       grid of suburb indexes on 400 m squares, and per suburb [name, weekday (0 Monday), next recycling date, next garden date]
 
 Map data (c) OpenStreetMap contributors, ODbL.
 """
@@ -265,6 +267,47 @@ def path_layer(elements):
     for kind, lines in groups.items():
         out += [[kind, pts] for pts in merge_clip(lines, 2.5) if len(pts) >= 4]
     return out
+
+
+def dogpark_layer(elements):
+    out = []
+    for el in elements:
+        if el.get("type") != "node" or "lat" not in el:
+            continue
+        x, y = proj(el["lat"], el["lon"])
+        if 0 <= x <= WIDTH and 0 <= y <= HEIGHT:
+            out.append([q(x), q(y), int(el.get("tags", {}).get("radius", 30))])
+    return out
+
+
+def bin_layer():
+    """Which suburb each 400 m square is in, with each suburb's bin day."""
+    path = os.path.join(config.RAW_DIR, "bin_days.json")
+    if not os.path.exists(path):
+        return None
+    import numpy as np
+    import shapely
+    days = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]
+    cell = 400.0
+    cols, rows = int(math.ceil(WIDTH / cell)), int(math.ceil(HEIGHT / cell))
+    X, Y = np.meshgrid((np.arange(cols) + 0.5) * cell, (np.arange(rows) + 0.5) * cell)
+    grid = np.full((rows, cols), -1, dtype=np.int16)
+    suburbs = []
+    for sub in json.load(open(path, encoding="utf-8")).get("suburbs", []):
+        if str(sub.get("day", "")).upper() not in days:
+            continue
+        hit = np.zeros((rows, cols), dtype=bool)
+        for ring in sub["rings"]:
+            pts = [proj(lat, lon) for lon, lat in ring]
+            if len(pts) >= 3:
+                poly = Polygon(pts).buffer(0)
+                if not poly.is_empty and poly.intersects(BOX):
+                    hit |= shapely.contains_xy(poly, X, Y)
+        if hit.any():
+            grid[hit] = len(suburbs)
+            suburbs.append([sub["name"], days.index(sub["day"].upper()), sub.get("yellow", ""), sub.get("green", "")])
+    print(f"  bin days: {len(suburbs)} suburbs cover {100 * float((grid >= 0).mean()):.0f}% of the map")
+    return {"cell": cell, "cols": cols, "rows": rows, "grid": grid.ravel().tolist(), "suburbs": suburbs}
 
 
 def green_kind(tags):
@@ -542,6 +585,8 @@ def main():
     trees = tree_layer(load("trees"), load("council_trees"))
     signals = signal_layer(load("signals"))
     paths = path_layer(load("paths"))
+    dogparks = dogpark_layer(load("dog_parks"))
+    bins = bin_layer()
     roads = road_layer(load("roads"))
     raw_rail, raw_ferry = load("rail"), load("ferry")
     rail = rail_layer(raw_rail)
@@ -567,8 +612,10 @@ def main():
         },
         "water": water, "green": green, "roads": roads, "rail": rail,
         "ferry": ferry, "buildings": buildings, "labels": labels, "aero": aero, "river": river,
-        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals, "paths": paths,
+        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals, "paths": paths, "dogparks": dogparks,
     }
+    if bins:
+        doc["bins"] = bins
     text = json.dumps(doc, separators=(",", ":"), ensure_ascii=False)
     os.makedirs(os.path.dirname(config.OUT_FILE), exist_ok=True)
     with open(config.OUT_FILE, "w", encoding="utf-8") as f:

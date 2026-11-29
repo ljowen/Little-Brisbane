@@ -79,6 +79,43 @@ def dog_parks(slugs):
     return out
 
 
+def grouped(slug, field):
+    """suburb -> the most common value of field, from the portal's own counts."""
+    votes, offset = collections.defaultdict(collections.Counter), 0
+    while offset < 5000:
+        q = urllib.parse.urlencode({"select": f"suburb,{field},count(*) as n", "group_by": f"suburb,{field}", "limit": 100, "offset": offset})
+        rows = json.loads(get(f"{ODS}/{slug}/records?{q}", 90)).get("results", [])
+        for r in rows:
+            if r.get("suburb") and r.get(field):
+                votes[r["suburb"].strip().upper()][str(r[field])] += r.get("n") or 0
+        if len(rows) < 100:
+            break
+        offset += 100
+    return {k: v.most_common(1)[0][0] for k, v in votes.items()}
+
+
+def bin_days():
+    """Each suburb's outline, bin day, and the next recycling and garden-waste dates."""
+    days = grouped("bin-collection-calendar", "collection_day")
+    yellow = grouped("bin-collection-calendar", "next_yellow_bin")
+    green = grouped("bin-collection-calendar", "next_green_bin")
+    print(f"  bin days for {len(days)} suburbs, e.g. {list(days.items())[:4]}")
+    feats = json.loads(get(f"{ODS}/kerbside-large-item-collection-schedule/exports/geojson")).get("features", [])
+    out = []
+    for f in feats:
+        g, p = f.get("geometry") or {}, f.get("properties") or {}
+        name = (p.get("suburb") or "").strip().upper()
+        if name not in days or g.get("type") not in ("Polygon", "MultiPolygon"):
+            continue
+        polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+        rings = [[[round(c[0], 5), round(c[1], 5)] for c in poly[0][::3]] for poly in polys if len(poly[0]) >= 12]
+        if rings:
+            out.append({"name": name.title(), "day": days[name], "yellow": yellow.get(name, ""), "green": green.get(name, ""), "rings": rings})
+    with open(os.path.join(config.RAW_DIR, "bin_days.json"), "w", encoding="utf-8") as f:
+        json.dump({"suburbs": out}, f)
+    print(f"Wrote bin days for {len(out)} suburbs with outlines (of {len(feats)} outlines)")
+
+
 def main():
     os.makedirs(config.RAW_DIR, exist_ok=True)
     found = collections.OrderedDict()
@@ -95,6 +132,10 @@ def main():
     with open(os.path.join(config.RAW_DIR, "dog_parks.json"), "w", encoding="utf-8") as f:
         json.dump({"elements": parks}, f)
     print(f"Wrote {len(parks)} dog off-leash areas")
+    try:
+        bin_days()
+    except Exception as e:                                     # noqa: BLE001
+        print(f"  bin days failed: {e!r}")
     print("Waste and bins:")
     for slug in [i for i in found if any(w in i for w in ("waste", "bin", "rubbish", "recycl", "collection"))]:
         describe(slug)
