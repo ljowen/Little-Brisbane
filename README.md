@@ -44,6 +44,13 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - Storybook style (done): a soft pastel palette, rounder trees, windows on larger buildings,
   two-colour houses that become little Queenslanders up close, and modelled ferries, trains and Metro.
 
+- Sights and local life (done): the Wheel of Brisbane, swimmers at Streets Beach, the Milton
+  brewery, the Skyneedle, Kangaroo Point cliffs with climbers, cricket on the real cricket grounds,
+  anglers on the piers, dogs in the council's off-leash areas, wheelie bins out on the council's
+  collection days, bull sharks, bearded dragons, and a Riverfire button with fireworks and a low
+  C-17 pass. Public art (OpenStreetMap, council data and Wikipedia's list) and heritage places
+  (Wikipedia's Heritage of Brisbane category) are marked and labelled.
+
 ## Live positions
 
 Translink's live feeds send no cross-origin header, so a web page cannot read them directly.
@@ -94,6 +101,9 @@ GitHub's servers. It is set up for a public repository.
 | `config.py` | The box, tolerances, size budget. Change the area here. |
 | `fetch_pbf.py` | Reads one regional OpenStreetMap extract (BBBike) into cached layers. Used for the big map. |
 | `fetch_overture.py` | Fetches the buildings OpenStreetMap is missing from Overture Maps. |
+| `fetch_council_extras.py` | Council bin collection days and dog off-leash areas. |
+| `fetch_art.py` | Wikipedia's list of public art and the council's public art dataset. |
+| `fetch_heritage.py` | Heritage places with coordinates from Wikipedia's Heritage of Brisbane category. |
 | `fetch_council_trees.py` | Fetches the council's tree-by-tree botanic collection records. |
 | `fetch_osm.py` | The older Overpass download. Still works for a small box. |
 | `bake.py` | Clip, simplify, project to metres, pack as integers. Format is documented at the top. |
@@ -126,5 +136,6 @@ Timetable data (c) State of Queensland (Translink), licensed under CC BY 4.0.
 Weather data by Open-Meteo.com, licensed under CC BY 4.0.
 Flood outlines (c) Brisbane City Council, licensed under CC BY 4.0. Peak heights from the Bureau of Meteorology.
 Extra building outlines from Overture Maps Foundation (Microsoft, Esri Community Maps), ODbL.
+Public art and heritage details from Wikipedia, CC BY-SA 4.0.
 Terrain from Mapzen / AWS Terrain Tiles.
 Botanic collection trees (c) Brisbane City Council, licensed under CC BY 4.0.
