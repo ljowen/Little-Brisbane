@@ -1,0 +1,394 @@
+#!/usr/bin/env python3
+"""Bake raw OpenStreetMap layers into one compact file for the Tiny Brisbane app.
+
+Usage:  python3 bake.py
+Reads   data/raw/*.json   (from fetch_osm.py)
+Writes  data/tiny_brisbane.json
+
+Output format (schema 1). All coordinates are integers in units of
+meta.unit metres, measured east (x) and north (y) from the south-west corner
+of the box. Point lists are flat: [x0, y0, x1, y1, ...].
+
+  meta       box, unit, size, counts, attribution
+  water      [polygon, ...]   polygon = [outer_ring, hole, ...], rings not closed
+  green      same shape as water
+  roads      [[class, flags, points], ...]
+               class: 0 motorway/trunk, 1 primary, 2 secondary/tertiary,
+                      3 local street, 4 busway, 5 foot or cycle bridge
+               flags: 1 = bridge, 2 = tunnel
+  rail       [[flags, points], ...]
+  ferry      [points, ...]                      ferry route lines
+  buildings  rects: flat [cx, cy, width, depth, angle_deg, height_m] * n
+             polys: [[height_m, ring], ...]     larger or taller buildings
+  labels     [[x, y, kind, name], ...]          kind: station | ferry | bridge
+
+Map data (c) OpenStreetMap contributors, ODbL.
+"""
+import datetime, gzip, json, math, os, re, sys
+
+from shapely.geometry import LineString, MultiLineString, Polygon, box
+from shapely.geometry.polygon import orient
+from shapely.ops import linemerge, polygonize, unary_union
+from shapely.validation import make_valid
+
+import config
+
+S, W, N, E = config.BBOX
+R_EARTH = 6371008.8
+COS_MID = math.cos(math.radians((S + N) / 2))
+WIDTH = math.radians(E - W) * R_EARTH * COS_MID      # metres
+HEIGHT = math.radians(N - S) * R_EARTH
+BOX = box(0, 0, WIDTH, HEIGHT)
+U = config.UNIT
+warnings = []
+
+
+def warn(msg):
+    warnings.append(msg)
+    print("  WARNING:", msg)
+
+
+# ---------- reading and projecting ----------
+
+def load(name):
+    path = os.path.join(config.RAW_DIR, name + ".json")
+    if not os.path.exists(path):
+        warn(f"{path} is missing; layer '{name}' will be empty")
+        return []
+    with open(path, encoding="utf-8") as f:
+        return json.load(f).get("elements", [])
+
+
+def proj(lat, lon):
+    return (math.radians(lon - W) * R_EARTH * COS_MID,
+            math.radians(lat - S) * R_EARTH)
+
+
+def coords(geometry):
+    return [proj(p["lat"], p["lon"]) for p in geometry if p]
+
+
+def element_line(el):
+    pts = coords(el.get("geometry", []))
+    return LineString(pts) if len(pts) >= 2 else None
+
+
+def polys_of(geom):
+    """Every Polygon inside any geometry, after repairing it."""
+    if geom is None or geom.is_empty:
+        return []
+    if not geom.is_valid:
+        geom = make_valid(geom)
+    if geom.geom_type == "Polygon":
+        return [geom]
+    return [p for g in getattr(geom, "geoms", []) for p in polys_of(g)]
+
+
+def element_polygon(el):
+    """Area geometry of a closed way or a multipolygon relation, or None."""
+    if el["type"] == "way":
+        pts = coords(el.get("geometry", []))
+        if len(pts) < 4 or pts[0] != pts[-1]:
+            return None
+        return unary_union(polys_of(Polygon(pts)))
+    if el["type"] == "relation":
+        outer, inner = [], []
+        for m in el.get("members", []):
+            if m.get("type") != "way" or "geometry" not in m:
+                continue
+            pts = coords(m["geometry"])
+            if len(pts) >= 2:
+                (inner if m.get("role") == "inner" else outer).append(LineString(pts))
+        if not outer:
+            return None
+        area = unary_union(list(polygonize(unary_union(outer))))
+        if inner:
+            area = area.difference(unary_union(list(polygonize(unary_union(inner)))))
+        return area
+    return None
+
+
+def centre_of(el):
+    if el["type"] == "node":
+        return proj(el["lat"], el["lon"])
+    pts = coords(el.get("geometry", []))
+    if not pts and el["type"] == "relation":
+        pts = [p for m in el.get("members", []) for p in coords(m.get("geometry", []))]
+    if not pts:
+        return None
+    return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+
+
+# ---------- quantising ----------
+
+def q(v):
+    return int(round(v / U))
+
+
+def flat(points, closed=False):
+    """Quantise to the integer grid, drop repeats, return a flat list."""
+    out, last = [], None
+    for x, y in points:
+        p = (q(x), q(y))
+        if p != last:
+            out.append(p)
+            last = p
+    if closed and len(out) > 1 and out[0] == out[-1]:
+        out.pop()
+    return [c for p in out for c in p]
+
+
+# ---------- layers ----------
+
+def area_layer(elements, tol, min_area, skip=lambda tags: False):
+    geoms = []
+    for el in elements:
+        if skip(el.get("tags", {})):
+            continue
+        g = element_polygon(el)
+        if g is not None and not g.is_empty:
+            geoms.append(g)
+    if not geoms:
+        return []
+    merged = unary_union(geoms).intersection(BOX).simplify(tol)
+    out = []
+    for p in polys_of(merged):
+        if p.area < min_area:
+            continue
+        p = orient(p)
+        rings = [flat(p.exterior.coords, closed=True)]
+        rings += [flat(h.coords, closed=True) for h in p.interiors
+                  if Polygon(h).area >= min_area]
+        if len(rings[0]) >= 6:
+            out.append([r for r in rings if len(r) >= 6])
+    out.sort(key=lambda rings: -len(rings[0]))
+    return out
+
+
+def lines_of(geom):
+    if geom.is_empty:
+        return []
+    if geom.geom_type == "LineString":
+        return [geom]
+    return [l for g in getattr(geom, "geoms", []) for l in lines_of(g)]
+
+
+def merge_clip(lines, tol):
+    """Join end-to-end lines, clip to the box, simplify. Returns flat lists."""
+    if not lines:
+        return []
+    merged = linemerge(MultiLineString(lines)) if len(lines) > 1 else lines[0]
+    out = []
+    for l in lines_of(merged.intersection(BOX)):
+        pts = flat(l.simplify(tol).coords)
+        if len(pts) >= 4:
+            out.append(pts)
+    return out
+
+
+ROAD_CLASS = {
+    "motorway": 0, "trunk": 0, "motorway_link": 0, "trunk_link": 0,
+    "primary": 1, "primary_link": 1,
+    "secondary": 2, "tertiary": 2, "secondary_link": 2,
+    "residential": 3, "unclassified": 3, "pedestrian": 3,
+    "busway": 4, "bus_guideway": 4,
+    "footway": 5, "cycleway": 5, "path": 5,
+}
+
+
+def flags_of(tags):
+    f = 0
+    if tags.get("bridge") not in (None, "no"):
+        f |= 1
+    if tags.get("tunnel") not in (None, "no"):
+        f |= 2
+    return f
+
+
+def road_layer(elements):
+    groups = {}
+    for el in elements:
+        tags = el.get("tags", {})
+        cls = ROAD_CLASS.get(tags.get("highway"))
+        line = element_line(el) if el["type"] == "way" else None
+        if cls is None or line is None:
+            continue
+        groups.setdefault((cls, flags_of(tags)), []).append(line)
+    out = []
+    for (cls, fl), lines in sorted(groups.items()):
+        out += [[cls, fl, pts] for pts in merge_clip(lines, config.TOL_LINE)]
+    return out
+
+
+def rail_layer(elements):
+    groups = {}
+    for el in elements:
+        tags = el.get("tags", {})
+        if el["type"] != "way" or tags.get("railway") not in ("rail", "light_rail"):
+            continue
+        if tags.get("service") in ("yard", "siding", "spur"):
+            continue
+        line = element_line(el)
+        if line is not None:
+            groups.setdefault(flags_of(tags), []).append(line)
+    out = []
+    for fl, lines in sorted(groups.items()):
+        out += [[fl, pts] for pts in merge_clip(lines, config.TOL_LINE)]
+    return out
+
+
+def ferry_layer(elements):
+    lines = [element_line(el) for el in elements
+             if el["type"] == "way" and el.get("tags", {}).get("route") == "ferry"]
+    return merge_clip([l for l in lines if l is not None], config.TOL_LINE)
+
+
+NUM = re.compile(r"-?\d+(?:\.\d+)?")
+
+
+def number(text):
+    m = NUM.search(str(text or "").replace(",", "."))
+    return float(m.group()) if m else None
+
+
+def building_height(tags):
+    h = number(tags.get("height"))
+    if h and h > 0:
+        return h, "height"
+    lv = number(tags.get("building:levels"))
+    if lv and lv > 0:
+        return lv * config.LEVEL_HEIGHT, "levels"
+    return config.DEFAULT_HEIGHTS.get(tags.get("building"), config.FALLBACK_HEIGHT), "guess"
+
+
+def as_rect(poly):
+    """Oriented rectangle with the same area as the footprint."""
+    c = list(poly.minimum_rotated_rectangle.exterior.coords)
+    e1 = (c[1][0] - c[0][0], c[1][1] - c[0][1])
+    e2 = (c[2][0] - c[1][0], c[2][1] - c[1][1])
+    w, d = math.hypot(*e1), math.hypot(*e2)
+    if w < 0.5 or d < 0.5:
+        return None
+    k = math.sqrt(poly.area / (w * d))
+    cx, cy = (c[0][0] + c[2][0]) / 2, (c[0][1] + c[2][1]) / 2
+    angle = round(math.degrees(math.atan2(e1[1], e1[0]))) % 180
+    return [q(cx), q(cy), max(1, q(w * k)), max(1, q(d * k)), angle]
+
+
+def building_layer(elements):
+    items, how = [], {"height": 0, "levels": 0, "guess": 0}
+    for el in elements:
+        tags = el.get("tags", {})
+        if tags.get("location") == "underground" or (number(tags.get("layer")) or 0) < 0:
+            continue
+        g = element_polygon(el)
+        for p in polys_of(g):
+            if p.area < config.MIN_BUILDING_AREA or not BOX.contains(p.centroid):
+                continue
+            h, source = building_height(tags)
+            how[source] += 1
+            items.append((p, max(2, round(h))))
+    # Sort along a coarse grid so neighbours sit together (compresses better).
+    items.sort(key=lambda it: (int(it[0].centroid.y // 250), it[0].centroid.x))
+    rects, polys = [], []
+    for p, h in items:
+        if p.area < config.RECT_MAX_AREA and h < config.RECT_MAX_HEIGHT:
+            r = as_rect(p)
+            if r:
+                rects += r + [h]
+                continue
+        ring = flat(orient(Polygon(p.exterior)).simplify(config.TOL_BUILDING)
+                    .exterior.coords, closed=True)
+        if len(ring) >= 6:
+            polys.append([h, ring])
+    return {"rects": rects, "polys": polys}, how
+
+
+def label_layer(rail, ferry, bridges):
+    found = {}
+
+    def add(kind, el):
+        name = el.get("tags", {}).get("name")
+        c = centre_of(el)
+        if name and c and BOX.contains(LineString([c, c]).centroid):
+            found.setdefault((kind, name), []).append(c)
+
+    for el in rail:
+        if el.get("tags", {}).get("railway") == "station":
+            add("station", el)
+    for el in ferry:
+        if el.get("tags", {}).get("amenity") == "ferry_terminal":
+            add("ferry", el)
+    for el in bridges:
+        add("bridge", el)
+    out = []
+    for (kind, name), pts in sorted(found.items()):
+        out.append([q(sum(p[0] for p in pts) / len(pts)),
+                    q(sum(p[1] for p in pts) / len(pts)), kind, name])
+    return out
+
+
+# ---------- main ----------
+
+def main():
+    print(f"Box {config.BBOX}: {WIDTH:.0f} m x {HEIGHT:.0f} m, unit {U} m")
+    raw_water = load("water")
+    if any(el.get("tags", {}).get("natural") == "coastline" for el in raw_water):
+        warn("coastline ways found in the box. This bake only reads water "
+             "polygons, so check the preview for missing river or bay.")
+    water = area_layer(raw_water, config.TOL_WATER, config.MIN_WATER_AREA,
+                       skip=lambda t: t.get("natural") == "coastline"
+                       or t.get("water") in ("pool", "fountain")
+                       or t.get("tunnel") not in (None, "no"))
+    green = area_layer(load("green"), config.TOL_GREEN, config.MIN_GREEN_AREA)
+    roads = road_layer(load("roads"))
+    raw_rail, raw_ferry = load("rail"), load("ferry")
+    rail = rail_layer(raw_rail)
+    ferry = ferry_layer(raw_ferry)
+    buildings, how = building_layer(load("buildings"))
+    labels = label_layer(raw_rail, raw_ferry, load("bridges"))
+
+    n_rect, n_poly = len(buildings["rects"]) // 6, len(buildings["polys"])
+    counts = {"water": len(water), "green": len(green), "roads": len(roads),
+              "rail": len(rail), "ferry": len(ferry), "building_rects": n_rect,
+              "building_polys": n_poly, "labels": len(labels)}
+    doc = {
+        "meta": {
+            "schema": 1, "name": "Tiny Brisbane",
+            "bbox": list(config.BBOX), "unit": U,
+            "size": [q(WIDTH), q(HEIGHT)],
+            "generated": datetime.date.today().isoformat(),
+            "counts": counts,
+            "attribution": "Map data (c) OpenStreetMap contributors, ODbL",
+        },
+        "water": water, "green": green, "roads": roads, "rail": rail,
+        "ferry": ferry, "buildings": buildings, "labels": labels,
+    }
+    text = json.dumps(doc, separators=(",", ":"), ensure_ascii=False)
+    os.makedirs(os.path.dirname(config.OUT_FILE), exist_ok=True)
+    with open(config.OUT_FILE, "w", encoding="utf-8") as f:
+        f.write(text)
+
+    raw_bytes = len(text.encode("utf-8"))
+    gz = len(gzip.compress(text.encode("utf-8"), 9))
+    print("\nLayer counts")
+    for k, v in counts.items():
+        print(f"  {k:15} {v}")
+    total = sum(how.values())
+    if total:
+        print(f"  building heights: {how['height']} tagged, {how['levels']} from "
+              f"levels, {how['guess']} guessed ({100*how['guess']//total}% guessed)")
+    print(f"\nWrote {config.OUT_FILE}: {raw_bytes/1e6:.2f} MB, {gz/1e6:.2f} MB gzipped "
+          f"(budget {config.MAP_BUDGET_GZ/1e6:.2f} MB)")
+    if gz > config.MAP_BUDGET_GZ:
+        warn("over the size budget. Raise MIN_BUILDING_AREA or RECT_MAX_AREA, "
+             "or shrink BBOX, in config.py.")
+    if not water:
+        warn("no water polygons. The river is missing; check data/raw/water.json.")
+    if warnings:
+        print(f"\n{len(warnings)} warning(s) above.")
+    return 1 if (not water or gz > config.MAP_BUDGET_GZ) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

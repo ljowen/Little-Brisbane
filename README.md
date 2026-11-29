@@ -1,0 +1,65 @@
+# Tiny Brisbane - phase 1: bake the map
+
+Turns OpenStreetMap data for inner Brisbane into one small JSON file, and
+shows it in a phone-friendly 2D preview.
+
+## Run it
+
+Needs Python 3.9+ and one package.
+
+    pip install shapely
+    python3 fetch_osm.py      # downloads raw layers into data/raw/ (a few minutes)
+    python3 bake.py           # writes data/tiny_brisbane.json and prints sizes
+    python3 -m http.server    # then open http://localhost:8000/preview.html
+
+To see it on a phone, open `http://<your computer's address>:8000/preview.html`
+on the same Wi-Fi. Drag to pan, pinch to zoom, tap the chips to hide layers.
+
+Until you run the bake, the preview shows `data/test_map.json`, which is
+made-up test data (a straight river and random buildings), not Brisbane.
+
+## Run it on GitHub instead (no laptop needed)
+
+The workflow in `.github/workflows/bake.yml` does the fetch and bake on
+GitHub's servers. It is set up for a public repository.
+
+1. Create a repository under your personal account and add these files,
+   keeping the folder paths: `config.py`, `fetch_osm.py`, `bake.py`,
+   `build_preview.py`, `preview.html`, `.github/workflows/bake.yml`
+   (and optionally `tests/test_bake.py`).
+2. In Settings > Pages, set **Source** to **GitHub Actions**.
+3. Open the **Actions** tab. "Bake map" runs on each push, or start it with
+   **Run workflow**.
+4. Each run:
+   - shows the bake report on its summary page,
+   - pushes `tiny_brisbane.json`, `bake_log.txt` and the one-file preview
+     to a branch called `baked`,
+   - deploys the preview to `https://<your-username>.github.io/<repo>/`.
+
+## Files
+
+| File | Job |
+| --- | --- |
+| `config.py` | The box, tolerances, size budget. Change the area here. |
+| `fetch_osm.py` | Overpass download, one cached file per layer. `--force` to refresh. |
+| `bake.py` | Clip, simplify, project to metres, pack as integers. Format is documented at the top. |
+| `preview.html` | 2D canvas viewer for the baked file. |
+| `build_preview.py` | Packs the preview and the baked map into one HTML file in `dist/`. |
+| `.github/workflows/bake.yml` | Runs fetch, bake and pack on GitHub Actions. |
+| `tests/test_bake.py` | 22 checks on made-up data. Run after changing `bake.py`. |
+
+## Status
+
+- The bake passes its self-test on made-up data.
+- It has NOT yet been run on real Brisbane data: the environment it was
+  written in cannot reach the Overpass server. Expect to tune after the first
+  real run. Things to look at in the preview:
+  - Is the whole river there? If `bake.py` warns about coastline ways, part
+    of the river is mapped as coastline and needs extra handling.
+  - Do busways show (red)? Some may be tagged in ways this bake does not read yet.
+  - What share of building heights is guessed? The bake prints it.
+  - Is the gzipped size inside the 1.0 MB map budget?
+
+## Credit
+
+Map data (c) OpenStreetMap contributors, licensed under the ODbL.

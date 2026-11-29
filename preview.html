@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Tiny Brisbane · bake preview</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #efe7d6; --land: #e6dcc6; --ink: #2b2a26; --muted: #6d675a;
+    --river: #7fa39a; --green: #b7c79a; --road: #fffaf0;
+    --motorway: #e3a857; --busway: #c8553d; --rail: #4a4740; --ferry: #2f6f73;
+    --b0: #d9c9ac; --b1: #c9b594; --b2: #b59c7c; --b3: #9c8164; --b4: #7d6450;
+    --panel: rgba(250, 245, 233, .92); --line: rgba(43, 42, 38, .18);
+    --jacaranda: #7b5ea7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --paper: #16181a; --land: #202326; --ink: #ece6d8; --muted: #9a958a;
+      --river: #2c4d52; --green: #2f3d2c; --road: #3a3d40; --motorway: #a8742c;
+      --busway: #b5523e; --rail: #b9b3a6; --ferry: #6fc0c4;
+      --b0: #3a3c3e; --b1: #4a4b4c; --b2: #5d5b58; --b3: #746f68; --b4: #948c80;
+      --panel: rgba(26, 28, 30, .92); --line: rgba(236, 230, 216, .18);
+      --jacaranda: #b79be0;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--paper); color: var(--ink); overflow: hidden;
+    font: 14px/1.35 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  header {
+    position: fixed; left: 0; right: 0; top: 0;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 8px;
+    display: flex; align-items: baseline; gap: 10px; pointer-events: none;
+  }
+  h1 { margin: 0; font-size: 17px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; }
+  h1 span { color: var(--jacaranda); }
+  header small { color: var(--muted); }
+  #panel {
+    position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel);
+    border-top: 1px solid var(--line); backdrop-filter: blur(8px);
+    padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 8px);
+  }
+  #layers { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+  #layers button {
+    flex: none; font: inherit; color: var(--ink); background: transparent;
+    border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; min-height: 36px;
+  }
+  #layers button[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+  #layers button:focus-visible { outline: 2px solid var(--jacaranda); outline-offset: 1px; }
+  #stats { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  #stats b { color: var(--ink); font-weight: 600; }
+  #empty {
+    position: fixed; inset: 0; display: none; place-content: center; text-align: center;
+    padding: 24px; gap: 12px; background: var(--paper);
+  }
+  #empty p { margin: 0; max-width: 34ch; color: var(--muted); }
+  #empty label {
+    justify-self: center; border: 1px solid var(--ink); border-radius: 999px;
+    padding: 10px 18px; font-weight: 600; color: var(--ink);
+  }
+  #empty input { display: none; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Map preview. Drag to pan, pinch or scroll to zoom."></canvas>
+<header><h1>Tiny <span>Brisbane</span></h1><small id="sub">bake preview</small></header>
+<div id="panel">
+  <div id="layers" role="group" aria-label="Layers"></div>
+  <div id="stats">Loading…</div>
+</div>
+<div id="empty">
+  <p>No baked map found next to this page. Run <b>fetch_osm.py</b> then <b>bake.py</b>, or open a baked file.</p>
+  <label>Open a baked .json<input id="file" type="file" accept=".json,application/json"></label>
+</div>
+<script id="inline-data" type="application/json"></script>
+<script>
+"use strict";
+const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const LAYERS = ["water", "green", "roads", "rail", "ferry", "buildings", "labels"];
+const on = Object.fromEntries(LAYERS.map(l => [l, true]));
+let map = null, paths = null, view = { x: 0, y: 0, s: 1 }, queued = false;
+
+// ---------- loading ----------
+async function boot() {
+  const inline = document.getElementById("inline-data");       // set by build_preview.py
+  if (inline && inline.textContent.trim()) {
+    const text = inline.textContent;
+    return use(JSON.parse(text), "inline", text.length);
+  }
+  for (const url of ["data/tiny_brisbane.json", "data/test_map.json"]) {
+    try {
+      const r = await fetch(url, { cache: "no-store" });
+      if (!r.ok) continue;
+      const text = await r.text();
+      return use(JSON.parse(text), url, text.length);
+    } catch (e) { /* try the next one */ }
+  }
+  document.getElementById("empty").style.display = "grid";
+}
+document.getElementById("file").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const text = await f.text();
+    document.getElementById("empty").style.display = "none";
+    use(JSON.parse(text), f.name, text.length);
+  } catch (err) { alert("That file is not a baked Tiny Brisbane map: " + err.message); }
+});
+
+function use(data, source, bytes) {
+  if (!data.meta || !data.meta.size) throw new Error("missing meta.size");
+  map = data;
+  build();
+  fit();
+  const c = map.meta.counts || {};
+  const n = (c.building_rects || 0) + (c.building_polys || 0);
+  const test = source.includes("test_map");
+  document.getElementById("sub").textContent = test ? "made-up test data" : "bake preview";
+  document.getElementById("stats").innerHTML =
+    `<b>${n.toLocaleString()}</b> buildings · <b>${(c.roads || 0).toLocaleString()}</b> road lines · ` +
+    `<b>${(bytes / 1e6).toFixed(2)} MB</b> raw · baked ${map.meta.generated || "?"}<br>` +
+    (map.meta.attribution || "").replace("(c)", "©");
+  draw();
+}
+
+// ---------- geometry to Path2D (built once, in map units, y flipped) ----------
+function ring(p, pts, close) {
+  const H = map.meta.size[1];
+  p.moveTo(pts[0], H - pts[1]);
+  for (let i = 2; i < pts.length; i += 2) p.lineTo(pts[i], H - pts[i + 1]);
+  if (close) p.closePath();
+}
+function build() {
+  const H = map.meta.size[1];
+  paths = { water: new Path2D(), green: new Path2D(), ferry: new Path2D(),
+            roads: {}, rail: [new Path2D(), new Path2D(), new Path2D()],
+            buildings: [0, 1, 2, 3, 4].map(() => new Path2D()) };
+  for (const poly of map.water || []) for (const r of poly) ring(paths.water, r, true);
+  for (const poly of map.green || []) for (const r of poly) ring(paths.green, r, true);
+  for (const [cls, flags, pts] of map.roads || []) {
+    const key = cls + (flags & 1 ? "b" : flags & 2 ? "t" : "");
+    ring(paths.roads[key] || (paths.roads[key] = new Path2D()), pts, false);
+  }
+  for (const [flags, pts] of map.rail || []) ring(paths.rail[flags & 1 ? 1 : flags & 2 ? 2 : 0], pts, false);
+  for (const pts of map.ferry || []) ring(paths.ferry, pts, false);
+  const band = h => h < 8 ? 0 : h < 20 ? 1 : h < 45 ? 2 : h < 100 ? 3 : 4;
+  const b = map.buildings || {}, R = b.rects || [];
+  for (let i = 0; i < R.length; i += 6) {
+    const cx = R[i], cy = H - R[i + 1], w = R[i + 2] / 2, d = R[i + 3] / 2;
+    const a = -R[i + 4] * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    const p = paths.buildings[band(R[i + 5])];
+    p.moveTo(cx - w * ca + d * sa, cy - w * sa - d * ca);
+    p.lineTo(cx + w * ca + d * sa, cy + w * sa - d * ca);
+    p.lineTo(cx + w * ca - d * sa, cy + w * sa + d * ca);
+    p.lineTo(cx - w * ca - d * sa, cy - w * sa + d * ca);
+    p.closePath();
+  }
+  for (const [h, pts] of b.polys || []) ring(paths.buildings[band(h)], pts, true);
+}
+
+// ---------- drawing ----------
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(innerWidth * dpr);
+  canvas.height = Math.round(innerHeight * dpr);
+  canvas.dpr = dpr;
+}
+function fit() {
+  const [W, H] = map.meta.size, pad = 16, top = 48, bottom = 110;
+  view.s = Math.min((innerWidth - pad * 2) / W, (innerHeight - top - bottom) / H);
+  view.x = (innerWidth - W * view.s) / 2;
+  view.y = top + (innerHeight - top - bottom - H * view.s) / 2;
+}
+function draw() { if (!queued) { queued = true; requestAnimationFrame(render); } }
+function render() {
+  queued = false;
+  const dpr = canvas.dpr;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = css("--paper");
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (!map) return;
+  const [W, H] = map.meta.size, u = map.meta.unit, s = view.s;
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * view.x, dpr * view.y);
+  const px = n => n / s;                        // screen pixels -> map units
+  const metres = m => m / u;                    // metres -> map units
+  const stroke = (path, colour, width, dash) => {
+    ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.stroke(path);
+  };
+  ctx.lineJoin = ctx.lineCap = "round";
+  ctx.fillStyle = css("--land"); ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  if (on.green) { ctx.fillStyle = css("--green"); ctx.fill(paths.green, "evenodd"); }
+  if (on.water) { ctx.fillStyle = css("--river"); ctx.fill(paths.water, "evenodd"); }
+  if (on.ferry) stroke(paths.ferry, css("--ferry"), px(1.5), [px(2), px(5)]);
+  if (on.roads) {
+    const widths = [14, 10, 8, 5, 8, 4], colours = ["--motorway", "--road", "--road", "--road", "--busway", "--jacaranda"];
+    for (const suffix of ["t", "", "b"]) for (let cls = 5; cls >= 0; cls--) {
+      const p = paths.roads[cls + suffix];
+      if (!p) continue;
+      const w = Math.max(metres(widths[cls]), px(cls === 3 ? 0.6 : 1.2));
+      ctx.globalAlpha = suffix === "t" ? 0.35 : 1;
+      if (suffix === "b") stroke(p, css("--ink"), w + px(2));      // bridge casing
+      stroke(p, css(colours[cls]), w);
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (on.rail) {
+    const w = Math.max(metres(3), px(1.2));
+    ctx.globalAlpha = 0.35; stroke(paths.rail[2], css("--rail"), w, [px(4), px(4)]);
+    ctx.globalAlpha = 1; stroke(paths.rail[0], css("--rail"), w);
+    stroke(paths.rail[1], css("--ink"), w + px(2)); stroke(paths.rail[1], css("--rail"), w);
+  }
+  if (on.buildings) for (let i = 0; i < 5; i++) { ctx.fillStyle = css("--b" + i); ctx.fill(paths.buildings[i]); }
+  ctx.restore();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = css("--ink"); ctx.lineWidth = px(1); ctx.strokeRect(0, 0, W, H);
+  if (on.labels) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = '600 11px "Avenir Next", "Segoe UI", system-ui, sans-serif';
+    ctx.textBaseline = "middle";
+    const dot = { station: "--rail", ferry: "--ferry", bridge: "--jacaranda" };
+    for (const [x, y, kind, name] of map.labels || []) {
+      const sx = view.x + x * s, sy = view.y + (H - y) * s;
+      ctx.fillStyle = css(dot[kind] || "--ink");
+      ctx.beginPath(); ctx.arc(sx, sy, 3.5, 0, 7); ctx.fill();
+      if (s * W > innerWidth * 1.6 || kind === "bridge") {     // names once zoomed in
+        ctx.lineWidth = 3; ctx.strokeStyle = css("--land"); ctx.strokeText(name, sx + 7, sy);
+        ctx.fillStyle = css("--ink"); ctx.fillText(name, sx + 7, sy);
+      }
+    }
+  }
+}
+
+// ---------- pan and pinch ----------
+const touches = new Map();
+function zoomAt(cx, cy, factor) {
+  const W = map.meta.size[0], min = 0.5 * innerWidth / W, max = 60 * innerWidth / W;
+  const ns = Math.min(max, Math.max(min, view.s * factor)), k = ns / view.s;
+  view.x = cx - (cx - view.x) * k; view.y = cy - (cy - view.y) * k; view.s = ns;
+}
+canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); touches.set(e.pointerId, [e.clientX, e.clientY]); });
+canvas.addEventListener("pointermove", e => {
+  if (!map || !touches.has(e.pointerId)) return;
+  const prev = touches.get(e.pointerId), now = [e.clientX, e.clientY];
+  if (touches.size === 1) { view.x += now[0] - prev[0]; view.y += now[1] - prev[1]; }
+  else if (touches.size === 2) {
+    const other = [...touches.entries()].find(([id]) => id !== e.pointerId)[1];
+    const before = Math.hypot(prev[0] - other[0], prev[1] - other[1]);
+    const after = Math.hypot(now[0] - other[0], now[1] - other[1]);
+    const mx = (now[0] + other[0]) / 2, my = (now[1] + other[1]) / 2;
+    view.x += (now[0] - prev[0]) / 2; view.y += (now[1] - prev[1]) / 2;
+    if (before > 0) zoomAt(mx, my, after / before);
+  }
+  touches.set(e.pointerId, now);
+  draw();
+});
+for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, e => touches.delete(e.pointerId));
+canvas.addEventListener("wheel", e => { if (!map) return; e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015)); draw(); }, { passive: false });
+canvas.addEventListener("dblclick", e => { if (map) { zoomAt(e.clientX, e.clientY, 2); draw(); } });
+
+// ---------- layer buttons ----------
+const bar = document.getElementById("layers");
+for (const l of LAYERS) {
+  const b = document.createElement("button");
+  b.textContent = l; b.setAttribute("aria-pressed", "true");
+  b.onclick = () => { on[l] = !on[l]; b.setAttribute("aria-pressed", on[l]); draw(); };
+  bar.appendChild(b);
+}
+addEventListener("resize", () => { resize(); if (map) fit(); draw(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+resize();
+boot();
+</script>
+</body>
+</html>

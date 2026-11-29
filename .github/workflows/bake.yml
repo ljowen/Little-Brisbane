@@ -1,0 +1,120 @@
+# Fetches OpenStreetMap data, bakes the Tiny Brisbane map and packs a preview.
+# For a PUBLIC repository: results go to the 'baked' branch and to GitHub Pages.
+name: Bake map
+
+on:
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: Re-download OpenStreetMap data instead of using the cache
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: [config.py, fetch_osm.py, bake.py, preview.html, build_preview.py, .github/workflows/bake.yml]
+
+permissions:
+  contents: write      # push results to the 'baked' branch
+  pages: write         # deploy the preview
+  id-token: write
+
+concurrency:
+  group: bake
+  cancel-in-progress: true
+
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install shapely
+        run: pip install shapely
+
+      - name: Self-test
+        if: hashFiles('tests/test_bake.py') != ''
+        run: python3 tests/test_bake.py
+
+      - name: Restore raw OpenStreetMap data
+        if: ${{ !inputs.refresh }}
+        uses: actions/cache/restore@v4
+        with:
+          path: data/raw
+          key: osm-raw-${{ hashFiles('config.py', 'fetch_osm.py') }}-
+          restore-keys: osm-raw-${{ hashFiles('config.py', 'fetch_osm.py') }}-
+
+      - name: Fetch from Overpass
+        run: python3 fetch_osm.py ${{ inputs.refresh && '--force' || '' }}
+
+      - name: Save raw OpenStreetMap data
+        if: always() && hashFiles('data/raw/*.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/raw
+          key: osm-raw-${{ hashFiles('config.py', 'fetch_osm.py') }}-${{ github.run_id }}
+
+      - name: Bake
+        id: bake
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 bake.py | tee bake_log.txt
+
+      - name: Pack the preview
+        if: always() && hashFiles('data/tiny_brisbane.json') != ''
+        run: |
+          python3 build_preview.py
+          cp data/tiny_brisbane.json bake_log.txt dist/
+          cp dist/tiny-brisbane-preview.html dist/index.html
+
+      - name: Report
+        if: always() && hashFiles('bake_log.txt') != ''
+        run: |
+          {
+            echo '### Bake report'
+            echo '```'
+            cat bake_log.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results
+        if: always() && hashFiles('dist/*') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiny-brisbane-bake
+          path: dist/
+          retention-days: 30
+
+      - name: Publish results to the 'baked' branch
+        if: always() && hashFiles('dist/*') != ''
+        working-directory: dist
+        run: |
+          git init -q -b baked
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -qm "Bake from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" baked
+          rm -rf .git
+
+      # Needs Settings > Pages > Source set to "GitHub Actions". Skipped quietly if not.
+      - name: Upload the preview for Pages
+        if: always() && hashFiles('dist/index.html') != ''
+        continue-on-error: true
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/
+
+      - name: Deploy the preview to Pages
+        id: pages
+        if: always() && hashFiles('dist/index.html') != ''
+        continue-on-error: true
+        uses: actions/deploy-pages@v4

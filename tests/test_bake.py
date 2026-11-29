@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Self-test for bake.py using made-up data in Overpass 'out geom' format.
+
+Run from the project folder:  python3 tests/test_bake.py
+It never touches data/raw or data/tiny_brisbane.json.
+Add --keep <folder> to also save the baked test map there (for preview.html).
+"""
+import json, math, os, random, shutil, sys, tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import config
+
+S, W, N, E = config.BBOX
+MX = math.degrees(1 / (6371008.8 * math.cos(math.radians((S + N) / 2))))  # deg lon per m
+MY = math.degrees(1 / 6371008.8)                                          # deg lat per m
+
+
+def ll(x, y):
+    """Metres from the south-west corner -> {lat, lon}."""
+    return {"lat": S + y * MY, "lon": W + x * MX}
+
+
+def way(i, pts, tags):
+    return {"type": "way", "id": i, "tags": tags, "geometry": [ll(*p) for p in pts]}
+
+
+def write(folder, name, elements):
+    with open(os.path.join(folder, name + ".json"), "w") as f:
+        json.dump({"elements": elements}, f)
+
+
+def fixture(folder):
+    rnd = random.Random(7)
+    # River: one relation whose outer ring is split across two ways and runs
+    # well outside the box on both sides, with an island as an inner ring.
+    north = [(-800, 2600), (1500, 2900), (3000, 2500), (6500, 2800)]
+    south = [(6500, 2800), (6500, 2500), (3000, 2200), (1500, 2600), (-800, 2300), (-800, 2600)]
+    island = [(2900, 2300), (3100, 2300), (3100, 2400), (2900, 2400), (2900, 2300)]
+    river = {"type": "relation", "id": 1, "tags": {"natural": "water", "water": "river"},
+             "members": [
+                 {"type": "way", "role": "outer", "geometry": [ll(*p) for p in north]},
+                 {"type": "way", "role": "outer", "geometry": [ll(*p) for p in south]},
+                 {"type": "way", "role": "inner", "geometry": [ll(*p) for p in island]}]}
+    pool = way(2, [(100, 100), (110, 100), (110, 125), (100, 125), (100, 100)],
+               {"natural": "water", "water": "pool"})
+    write(folder, "water", [river, pool])
+    write(folder, "green", [
+        way(10, [(500, 500), (900, 500), (900, 900), (500, 900), (500, 500)], {"leisure": "park"}),
+        way(11, [(800, 800), (1200, 800), (1200, 1200), (800, 1200), (800, 800)], {"landuse": "grass"}),
+        way(12, [(0, 0), (5, 0), (5, 5), (0, 5), (0, 0)], {"leisure": "garden"})])   # too small
+    write(folder, "roads", [
+        way(20, [(-200, 1000), (1000, 1000)], {"highway": "primary"}),
+        way(21, [(1000, 1000), (2000, 1010)], {"highway": "primary"}),          # joins way 20
+        way(22, [(2000, 2000), (2000, 3200)], {"highway": "motorway", "bridge": "yes"}),
+        way(23, [(2500, 2100), (2500, 3000)], {"highway": "footway", "bridge": "yes"}),
+        way(24, [(100, 100), (300, 100)], {"highway": "service"})])             # not wanted
+    write(folder, "rail", [
+        way(30, [(0, 4000), (5000, 4000)], {"railway": "rail"}),
+        way(31, [(0, 4100), (500, 4100)], {"railway": "rail", "service": "yard"}),
+        {"type": "node", "id": 32, **ll(2500, 4000), "tags": {"railway": "station", "name": "Central"}},
+        {"type": "node", "id": 33, **ll(9000, 4000), "tags": {"railway": "station", "name": "Faraway"}}])
+    write(folder, "ferry", [
+        way(40, [(500, 2500), (4500, 2600)], {"route": "ferry"}),
+        {"type": "node", "id": 41, **ll(1500, 2650), "tags": {"amenity": "ferry_terminal", "name": "South Bank"}}])
+    write(folder, "bridges", [
+        way(50, [(1990, 2300), (2010, 2300), (2010, 2900), (1990, 2900), (1990, 2300)],
+            {"man_made": "bridge", "name": "Story Bridge"})])
+    buildings = []
+    for i in range(3000):
+        x, y = rnd.uniform(-100, 5500), rnd.uniform(-100, 5600)
+        w, d, a = rnd.uniform(6, 30), rnd.uniform(6, 30), rnd.uniform(0, math.pi)
+        ca, sa = math.cos(a), math.sin(a)
+        ring = [(x + dx * ca - dy * sa, y + dx * sa + dy * ca)
+                for dx, dy in ((0, 0), (w, 0), (w, d), (0, d), (0, 0))]
+        tags = {"building": rnd.choice(["yes", "house", "apartments", "office"])}
+        r = rnd.random()
+        if r < 0.2:
+            tags["height"] = f"{rnd.uniform(5, 120):.1f} m"
+        elif r < 0.5:
+            tags["building:levels"] = str(rnd.randint(1, 30))
+        buildings.append(way(1000 + i, ring, tags))
+    buildings.append(way(9000, [(4000, 1000), (4060, 1000), (4060, 1030), (4030, 1030),
+                                (4030, 1060), (4000, 1060), (4000, 1000)],
+                         {"building": "office", "height": "150"}))             # L-shaped tower
+    buildings.append(way(9001, [(4200, 1000), (4220, 1000), (4220, 1020), (4200, 1020),
+                                (4200, 1000)], {"building": "yes", "layer": "-1"}))
+    write(folder, "buildings", buildings)
+
+
+def main():
+    tmp = tempfile.mkdtemp(prefix="tinybris_")
+    config.RAW_DIR = tmp
+    config.OUT_FILE = os.path.join(tmp, "out.json")
+    fixture(tmp)
+    import bake
+    code = bake.main()
+    d = json.load(open(config.OUT_FILE))
+    sx, sy = d["meta"]["size"]
+    u = d["meta"]["unit"]
+    checks = []
+
+    def check(name, ok):
+        checks.append(bool(ok))
+        print(("PASS " if ok else "FAIL ") + name)
+
+    def in_box(pts, slack=2):
+        return all(-slack <= pts[i] <= sx + slack and -slack <= pts[i + 1] <= sy + slack
+                   for i in range(0, len(pts), 2))
+
+    def ring_area(r):
+        n = len(r) // 2
+        return abs(sum(r[2*i] * r[2*((i+1) % n)+1] - r[2*((i+1) % n)] * r[2*i+1]
+                       for i in range(n))) / 2 * u * u
+
+    print()
+    check("bake exit code is 0", code == 0)
+    check("river is one polygon with one island hole",
+          len(d["water"]) == 1 and len(d["water"][0]) == 2)
+    check("river clipped to the box", all(in_box(r) for p in d["water"] for r in p))
+    river = ring_area(d["water"][0][0]) if d["water"] else 0
+    check(f"river area plausible ({river/1e6:.2f} km2)", 1.2e6 < river < 2.2e6)
+    check("pool skipped", all(ring_area(p[0]) > 1000 for p in d["water"]))
+    check("two overlapping parks merged, tiny garden dropped", len(d["green"]) == 1)
+    green = ring_area(d["green"][0][0]) if d["green"] else 0
+    check(f"merged park area is 310,000 m2 ({green:.0f})", abs(green - 310000) < 3000)
+    prim = [r for r in d["roads"] if r[0] == 1]
+    check("two primary ways joined into one line", len(prim) == 1)
+    check("primary road clipped at the west edge", prim and min(prim[0][2][0::2]) == 0)
+    check("motorway bridge flagged", any(r[0] == 0 and r[1] & 1 for r in d["roads"]))
+    check("foot bridge kept as class 5", any(r[0] == 5 and r[1] & 1 for r in d["roads"]))
+    check("service road excluded (3 roads total)", len(d["roads"]) == 3)
+    check("rail yard track dropped", len(d["rail"]) == 1)
+    check("ferry route present", len(d["ferry"]) == 1)
+    names = {(l[2], l[3]) for l in d["labels"]}
+    check("labels: station, ferry terminal, bridge; outside station dropped",
+          names == {("station", "Central"), ("ferry", "South Bank"), ("bridge", "Story Bridge")})
+    rects, polys = d["buildings"]["rects"], d["buildings"]["polys"]
+    check("rect list is a multiple of 6", len(rects) % 6 == 0)
+    n = len(rects) // 6 + len(polys)
+    check(f"most of 3000 buildings kept, none outside the box ({n})", 2500 < n <= 3001)
+    check("rect centres inside the box",
+          in_box([c for i in range(0, len(rects), 6) for c in rects[i:i+2]], 0))
+    check("rects are low", all(rects[i+5] < config.RECT_MAX_HEIGHT for i in range(0, len(rects), 6)))
+    tower = [p for p in polys if p[0] == 150]
+    check("L-shaped tower kept as a 6-corner outline at 150 m",
+          len(tower) == 1 and len(tower[0][1]) == 12 and abs(ring_area(tower[0][1]) - 2700) < 30)
+    check("underground building skipped",
+          not any(abs(rects[i] * u - 4210) < 2 and abs(rects[i+1] * u - 1010) < 2
+                  for i in range(0, len(rects), 6)))
+    check("all numbers are integers", all(isinstance(v, int) for v in rects)
+          and all(isinstance(v, int) for p in d["water"] for r in p for v in r))
+    print(f"\n{sum(checks)}/{len(checks)} checks passed")
+    if "--keep" in sys.argv:
+        dest = sys.argv[sys.argv.index("--keep") + 1]
+        os.makedirs(dest, exist_ok=True)
+        shutil.copy(config.OUT_FILE, os.path.join(dest, "test_map.json"))
+        print("Saved", os.path.join(dest, "test_map.json"))
+    shutil.rmtree(tmp, ignore_errors=True)
+    return 0 if all(checks) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
