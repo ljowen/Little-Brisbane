@@ -1880,7 +1880,24 @@ function makeEggs(map, scene, B, worldOf, story) {
     hatch = put(h.done(), court, 1.4);
   }
   // A succulent Chinese meal, on Duncan Street in the Valley, where the 1991 arrest that launched the phrase took place.
-  const meal = worldOf(-27.4571, 153.0336);
+  // The nearest point on a street to a spot, and which way the street runs there, so props stand in the open.
+  const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
+  const onStreet = at => {
+    let best = 90 * 90, hit = null;
+    for (const [cls, flags, pts] of map.roads || []) {
+      if (cls > 3 || (flags & 3)) continue;
+      for (let i = 0; i + 3 < pts.length; i += 2) {
+        const ax = pts[i] * U - W / 2, az = H / 2 - pts[i + 1] * U, bx = pts[i + 2] * U - W / 2, bz = H / 2 - pts[i + 3] * U;
+        if (Math.abs(ax - at[0]) > 400 || Math.abs(az - at[1]) > 400) continue;
+        const dx = bx - ax, dz = bz - az, seg = dx * dx + dz * dz, t = seg ? Math.min(1, Math.max(0, ((at[0] - ax) * dx + (at[1] - az) * dz) / seg)) : 0;
+        const x = ax + dx * t, z = az + dz * t, d2 = (x - at[0]) ** 2 + (z - at[1]) ** 2;
+        if (d2 < best) { best = d2; const len = Math.sqrt(seg) || 1; hit = { x, z, tx: dx / len, tz: dz / len }; }
+      }
+    }
+    return hit;
+  };
+  const street = onStreet(worldOf(-27.4571, 153.0336));
+  const meal = street ? [street.x + street.tz * 2.2, street.z - street.tx * 2.2] : worldOf(-27.4571, 153.0336), beacons = [];
   if (inMap(meal)) {
     const k = Kit().add(new THREE.CylinderGeometry(1.5, 1.5, 0.12, 14).translate(0, 1.5, 0), "#f7f4ee").limb(V(0, 0, 0), V(0, 1.45, 0), 0.25, 0.12, "#8a8f96", 5);
     k.add(new THREE.CylinderGeometry(0.75, 0.75, 0.05, 12).translate(0, 1.6, 0), "#c9483a");                         // lazy Susan
@@ -1888,6 +1905,19 @@ function makeEggs(map, scene, B, worldOf, story) {
       k.add(new THREE.CylinderGeometry(0.3, 0.22, 0.14, 10).translate(x, 1.7, z), "#fbfbf9"); k.blob(x, 1.8, z, 0.2, 0.6, c, 0); });
     for (const a of [0.6, 3.7]) { const x = Math.cos(a) * 2.2, z = Math.sin(a) * 2.2; k.box(x, 0.9, z, 0.9, 0.1, 0.9, "#b0412f").box(x * 1.18, 1.5, z * 1.18, 0.9, 1.2, 0.12, "#b0412f"); }
     put(k.done(), meal, 1.8);
+    // And a police car pulled up beside it, lights going. Plain white with a blue stripe: no badge or lettering.
+    const car = street ? [street.x + street.tx * 11 - street.tz * 1.2, street.z + street.tz * 11 + street.tx * 1.2] : [meal[0] + 9.5, meal[1] + 4.5];
+    const turn = street ? Math.atan2(-street.tz, street.tx) : 0.5;
+    put(carModels()[0], car, 1, turn);
+    const stripe = Kit().box(0, 1.5, 0, 9.6, 0.42, 4.36, "#2f6fd0").box(0, 3.62, 0, 1.2, 0.2, 2.6, "#3a3d42").done();
+    put(stripe, car, 1, turn);
+    for (const [z, colour] of [[-0.75, "#ff2d2d"], [0.75, "#2d6bff"]]) {
+      const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.42, 1.1), new THREE.MeshBasicMaterial({ color: colour }));
+      bulb.position.set(car[0] + Math.sin(turn) * z - Math.cos(turn) * 0.88, groundAt(car[0], car[1]) + 3.95, car[1] + Math.cos(turn) * z + Math.sin(turn) * 0.88);
+      bulb.rotation.y = turn; scene.add(bulb); beacons.push(bulb);
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(9, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }));
+      pool.position.set(bulb.position.x, groundAt(car[0], car[1]) + 2.3, bulb.position.z); scene.add(pool); beacons.push(pool);
+    }
   }
   // A strawberry sundae at the showgrounds, for the Ekka.
   const ekka = worldOf(-27.4500, 153.0335);
@@ -1923,6 +1953,7 @@ function makeEggs(map, scene, B, worldOf, story) {
   const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   let near = 0, nearKey = "";
   return {
+    meal,
     labels: [[court, "The Nephilim's tunnels · campus legend"], [meal, "A succulent Chinese meal · 1991"], [ekka, "The Ekka · strawberry sundaes every August"],
              [worldOf(-27.4838, 152.9966), "Regatta Hotel · two women chained themselves to the bar, 1965"], [worldOf(-27.4760, 153.0205), "World Expo 88 was held here"]].filter(l => inMap(l[0])),
     update(view, night, t) {
@@ -1931,6 +1962,8 @@ function makeEggs(map, scene, B, worldOf, story) {
         giant.visible = deep; hatch.visible = !deep;
         if (deep) { const a = wall * 0.05; giant.position.set(court[0] + Math.cos(a) * 34, groundAt(court[0], court[1]), court[1] + Math.sin(a) * 34); giant.rotation.y = -a - Math.PI / 2; }
       }
+      const flash = Math.floor(wall * 5) % 2;                     // red, then blue, five times a second
+      beacons.forEach((b, i) => { b.visible = (i < 2 ? 0 : 1) === flash; });
       const blink = night > 0.3 && Math.floor(wall * 0.8) % 2 === 0;
       for (const l of lamps) l.visible = blink;
       const hour = t / 3600, dusk = line && hour > 17.6 && hour < 19.6 ? Math.sin((hour - 17.6) / 2 * Math.PI) : 0;
@@ -3270,7 +3303,7 @@ function start(map, transit, flood) {
   DARK.addEventListener("change", setTable);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
   setTable(); resize();
-  window.tinyBrisbane = { koalas, riverfire, view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
+  window.tinyBrisbane = { eggSpot: eggs ? eggs.meal : null, koalas, riverfire, view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
