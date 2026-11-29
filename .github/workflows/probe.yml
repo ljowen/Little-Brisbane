@@ -15,17 +15,17 @@ jobs:
       - name: Ask the feeds
         run: |
           mkdir out && cd out
-          base=https://gtfsrt.api.translink.com.au/api/realtime/SEQ
-          for f in VehiclePositions/Ferry VehiclePositions/Rail VehiclePositions/Bus VehiclePositions; do
-            name=$(echo $f | tr / _)
-            echo "=== GET $f" >> report.txt
-            curl -s -m 40 -H "Origin: https://ljowen.github.io" -D "$name.headers" -o "$name.pb" -w "status %{http_code} bytes %{size_download} type %{content_type}\n" "$base/$f" >> report.txt 2>&1 || echo "curl failed" >> report.txt
-            grep -i "access-control\|cache-control\|content-type\|content-encoding" "$name.headers" >> report.txt || echo "(no CORS or cache headers)" >> report.txt
-            echo "=== OPTIONS $f" >> report.txt
-            curl -s -m 20 -X OPTIONS -H "Origin: https://ljowen.github.io" -H "Access-Control-Request-Method: GET" -D - -o /dev/null "$base/$f" | grep -i "^HTTP\|access-control" >> report.txt || true
+          feed=https://gtfsrt.api.translink.com.au/api/realtime/SEQ/VehiclePositions/Ferry
+          enc=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$feed")
+          i=0
+          for u in "https://corsproxy.io/?url=$enc" "https://api.allorigins.win/raw?url=$enc" "https://api.codetabs.com/v1/proxy/?quest=$feed" "https://cors.eu.org/$feed" "https://thingproxy.freeboard.io/fetch/$feed"; do
+            i=$((i+1))
+            echo "=== $u" >> report.txt
+            curl -s -L -m 40 -H "Origin: https://ljowen.github.io" -D "h$i.txt" -o "p$i.bin" -w "status %{http_code} bytes %{size_download} type %{content_type}\n" "$u" >> report.txt 2>&1 || echo "curl failed" >> report.txt
+            grep -i "access-control-allow-origin" "h$i.txt" >> report.txt || echo "(no allow-origin header)" >> report.txt
+            head -c 12 "p$i.bin" | xxd -p >> report.txt || true
           done
-          rm -f VehiclePositions.pb VehiclePositions_Bus.pb *.headers
-          ls -la >> report.txt; cat report.txt
+          rm -f h*.txt p*.bin; cat report.txt
       - name: Publish to the 'probe' branch
         working-directory: out
         run: |
