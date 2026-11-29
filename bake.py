@@ -31,6 +31,7 @@ of the box. Point lists are flat: [x0, y0, x1, y1, ...].
   paths      [[kind, points], ...]              off-road paths; kind 0 walking, 1 cycling
   dogparks   [[x, y, radius_m], ...]            council dog off-leash areas
   art        [[x, y, kind, name, artist, year], ...]   public artworks
+  heritage   [[x, y, name], ...]                heritage places from Wikipedia's category
   bins       grid of suburb indexes on 400 m squares, and per suburb [name, weekday (0 Monday), next recycling date, next garden date]
 
 Map data (c) OpenStreetMap contributors, ODbL.
@@ -630,6 +631,13 @@ def main():
     wiki_path = os.path.join(config.RAW_DIR, "wiki_art.json")
     wiki_rows = json.load(open(wiki_path, encoding="utf-8")).get("rows", []) if os.path.exists(wiki_path) else []
     art = art_layer(load("art"), load("council_art"), wiki_rows)
+    her_path = os.path.join(config.RAW_DIR, "heritage.json")
+    heritage = []
+    for r in (json.load(open(her_path, encoding="utf-8")).get("rows", []) if os.path.exists(her_path) else []):
+        x, y = proj(r["lat"], r["lon"])
+        if 0 <= x <= WIDTH and 0 <= y <= HEIGHT:
+            heritage.append([q(x), q(y), re.sub(r"\s*\(.*?\)\s*$", "", r["title"])[:70]])
+    print(f"  heritage places: {len(heritage)}")
     bins = bin_layer()
     roads = road_layer(load("roads"))
     raw_rail, raw_ferry = load("rail"), load("ferry")
@@ -656,7 +664,7 @@ def main():
         },
         "water": water, "green": green, "roads": roads, "rail": rail,
         "ferry": ferry, "buildings": buildings, "labels": labels, "aero": aero, "river": river,
-        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals, "paths": paths, "dogparks": dogparks, "art": art,
+        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals, "paths": paths, "dogparks": dogparks, "art": art, "heritage": heritage,
     }
     if bins:
         doc["bins"] = bins
