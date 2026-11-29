@@ -230,7 +230,7 @@ function render() {
       const sx = view.x + x * s, sy = view.y + (H - y) * s;
       ctx.fillStyle = css(dot[kind] || "--ink");
       ctx.beginPath(); ctx.arc(sx, sy, 3.5, 0, 7); ctx.fill();
-      if (s * W > innerWidth * 1.6 || kind === "bridge") {     // names once zoomed in
+      if (s * W > innerWidth * (kind === "bridge" ? 2.2 : 3.5)) {   // names once zoomed in
         ctx.lineWidth = 3; ctx.strokeStyle = css("--land"); ctx.strokeText(name, sx + 7, sy);
         ctx.fillStyle = css("--ink"); ctx.fillText(name, sx + 7, sy);
       }
