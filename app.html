@@ -147,7 +147,7 @@
     <li>Live swaps the timetable for where ferries, trains, Metro and buses really are. Without a relay of your own it is a snapshot a few minutes old.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. Public artworks are named by a label where OpenStreetMap or the council places them, with artists and years from Wikipedia's list where the names match; the works themselves are not modelled. Backyard trees, clotheslines and pools are placed by rule behind real houses. A handful of local legends are tucked around the map for you to find. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
+  <p>The map, the timetable and the sun's path are real. People, animals and vehicles are their real size when you zoom in close, and grow as you pull back so you can still see them. Most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. Public artworks are named by a label where OpenStreetMap or the council places them, with artists and years from Wikipedia's list where the names match; the works themselves are not modelled. Backyard trees, clotheslines and pools are placed by rule behind real houses. A handful of local legends are tucked around the map for you to find. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>Riverfire is a re-creation of the fireworks night, with a C-17 Globemaster flying low along the river as the Air Force has done at the real event. It is not live and not a schedule.</p>
   <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
@@ -218,6 +218,10 @@ let groundAt = () => 0, TERRAIN = null;
 // Three quick questions about a spot, filled in once the map is loaded: is it water, is it inside a
 // building, and is there a road here (and how wide, how high, and which way is off it)?
 let isWater = () => false, isBuilt = () => false, roadAt = () => null;
+// People, animals and vehicles are modelled at their real size. TOY enlarges them as the camera pulls
+// back (1 within about 400 m, up to 2.6 from 3 km), because a real-size person seen from 3 km is a speck.
+let TOY = 1;
+const PERSON = 0.37, CAR = 0.46, BIRD = 0.27;                  // what turns each hand-built model into its real size
 function useGrids(map) {
   const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
   const wm = map.watermask;
@@ -988,11 +992,11 @@ function readFeed(buf) {
 
 // ---------- vehicles that follow the timetable ----------
 // Sizes are about twice real life so they read at model scale.
-const KIND = {
-  ferry: { cars: 1, len: 46, wide: 15, high: 5, y: 0.9, gap: 0, colour: "#1f74c4", body: "#ffffff", max: 96 },
-  rail:  { cars: 6, len: 30, wide: 9, high: 9, y: 3.1, gap: 3, colour: "#f2c230", body: "#dfe3e6", max: 600 },
-  metro: { cars: 3, len: 15, wide: 7, high: 7, y: 2.5, gap: 1.5, colour: "#19a7b8", body: "#19a7b8", max: 240 },
-  bus:   { cars: 1, len: 19, wide: 6, high: 6.4, y: 1.9, gap: 0, colour: "#3d7fc4", body: "#3d7fc4", max: 1500 },
+const KIND = {                                                 // real sizes in metres
+  ferry: { cars: 1, len: 33, wide: 10, high: 3.2, y: 0.9, gap: 0, colour: "#1f74c4", body: "#ffffff", max: 96 },
+  rail:  { cars: 6, len: 24, wide: 3.1, high: 4.0, y: 3.1, gap: 0.8, colour: "#f2c230", body: "#dfe3e6", max: 600 },
+  metro: { cars: 3, len: 8, wide: 2.6, high: 3.4, y: 2.5, gap: 0.4, colour: "#19a7b8", body: "#19a7b8", max: 240 },
+  bus:   { cars: 1, len: 12.5, wide: 2.6, high: 3.2, y: 1.9, gap: 0, colour: "#3d7fc4", body: "#3d7fc4", max: 1500 },
 };
 // Each fits a 1 x 1 x 1 box and is stretched to size, like the plain boxes they replace.
 function fleetModels() {
@@ -1058,6 +1062,7 @@ function makeFleet(transit, map, scene, heights) {
   for (const mode in KIND) body[mode] = new THREE.Color(KIND[mode].body);
 
   function place(mode, path, d, len, high, wide, y, colour, side) {   // side: metres to the left of the path's direction
+    len *= TOY; high *= TOY; wide *= TOY;                      // enlarged with distance, like everything that moves
     if (d < 0 || d > path.length) return false;
     let lo = 0, hi = path.n - 1;
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (path.cum[mid] <= d) lo = mid; else hi = mid; }
@@ -1075,6 +1080,7 @@ function makeFleet(transit, map, scene, heights) {
     return true;
   }
   function placeFree(mode, px, pz, dx, dz, len, high, wide, y, colour) {
+    len *= TOY; high *= TOY; wide *= TOY;
     const m = meshes[mode], i = used[mode];
     if (i >= m.instanceMatrix.count) return false;
     const lift = heights && heights[mode] ? heights[mode](px, pz) : 0;
@@ -1133,7 +1139,7 @@ function makeFleet(transit, map, scene, heights) {
         if (lead) { v.x = pos.x; v.z = pos.z; }
         place("ferry", v.path, v.d, kind.len * 0.55, kind.high * 1.9, kind.wide * 0.7, kind.y + kind.high * 0.6, v.colour, v.side);
       } else for (let c = 0; c < kind.cars; c++) {
-        const shown = place(v.mode, v.path, v.d - v.dir * c * (kind.len + kind.gap), kind.len, kind.high, kind.wide, kind.y,
+        const shown = place(v.mode, v.path, v.d - v.dir * c * (kind.len + kind.gap) * TOY, kind.len, kind.high, kind.wide, kind.y,
                             c === 0 || v.mode === "metro" ? v.colour : body[v.mode], v.side);
         if (c === 0 && shown) { lead = true; v.x = pos.x; v.z = pos.z; }
       }
@@ -1200,7 +1206,7 @@ function makeFleet(transit, map, scene, heights) {
         placeFree("ferry", x, z, dx, dz, kind.len, kind.high, kind.wide, kind.y, body.ferry);
         placeFree("ferry", x, z, dx, dz, kind.len * 0.55, kind.high * 1.9, kind.wide * 0.7, kind.y + kind.high * 0.6, v.colour);
       } else for (let c = 0; c < kind.cars; c++)
-        placeFree(v.mode, x - dx * c * (kind.len + kind.gap), z - dz * c * (kind.len + kind.gap), dx, dz, kind.len, kind.high, kind.wide, kind.y,
+        placeFree(v.mode, x - dx * c * (kind.len + kind.gap) * TOY, z - dz * c * (kind.len + kind.gap) * TOY, dx, dz, kind.len, kind.high, kind.wide, kind.y,
                   c === 0 || v.mode === "metro" ? v.colour : body[v.mode]);
       live[nLive++] = v;
     }
@@ -1479,7 +1485,7 @@ function makeSights(map, scene, B, worldOf) {
       m.scale.set(rx, 1, rz); m.position.set(beachAt[0], gy + lift, beachAt[1]); m.rotation.y = 1.05; m.receiveShadow = true; scene.add(m);
     };
     flat(62, 34, "#f6e6b8", 0); flat(46, 22, "#63d3d6", 0.25);
-    const swimmer = Kit().blob(0, 0.5, 0, 0.55, 1, "#dcae86", 1).blob(-0.05, 0.78, 0, 0.56, 0.55, "#ffffff", 0).box(0, -0.15, 0, 1.3, 0.5, 0.9, "#dcae86").done();
+    const swimmer = Kit().blob(0, 0.5, 0, 0.55, 1, "#dcae86", 1).blob(-0.05, 0.78, 0, 0.56, 0.55, "#ffffff", 0).box(0, -0.15, 0, 1.3, 0.5, 0.9, "#dcae86").done().scale(0.42, 0.42, 0.42);
     const t = swimmer.attributes.tint.array; for (let i = 80 * 3; i < 100 * 3; i++) t[i] = 1;          // the cap takes each swimmer's colour
     heads = new THREE.InstancedMesh(swimmer, tinted, 18); heads.frustumCulled = false; scene.add(heads);
     const CAPS = ["#e8574a", "#f2c230", "#3d7fc4", "#ffffff", "#f08a3c", "#e0409a"];
@@ -1519,10 +1525,10 @@ function makeSights(map, scene, B, worldOf) {
   let nDogs = 0;
   const putDog = (x, y, z, heading, seed, size) => {
     if (nDogs >= 260) return;
-    quat.setFromAxisAngle(UP, heading); scl.setScalar(size || 1);
+    quat.setFromAxisAngle(UP, heading); scl.setScalar((size || 1) * PERSON * TOY);
     dogMesh.setMatrixAt(nDogs, m4.compose(pos.set(x, y, z), quat, scl)); dogMesh.setColorAt(nDogs++, COATS[Math.floor(seed * 7.99) % COATS.length]);
   };
-  HOOKS.dog = (x, y, z, heading, seed) => putDog(x, y, z, heading, (seed % 1 + 1) % 1, 0.95);
+  HOOKS.dog = (x, y, z, heading, seed) => putDog(x, y, z, heading, (seed % 1 + 1) % 1, 0.95);   // putDog applies the real-size factor
   const parks = [];
   for (const [x, y, r] of map.dogparks || []) {
     const px = x * U - W / 2, pz = H / 2 - y * U, n = Math.max(2, Math.min(6, Math.round(r / 12)));
@@ -1804,7 +1810,7 @@ function makeMarkers(map, scene) {
   // Artworks are named by a label only. A generic stand-in on a plinth said nothing true about the piece.
   (map.heritage || []).forEach(([x, y], i) => add(x + 14, y - 14, "heritage", i + 9999));   // beside the door, not in it
   for (const kind in shapes) { const m = new THREE.InstancedMesh(shapes[kind], mat, 220); m.setColorAt(0, BRIGHT[0]); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m); meshes[kind] = m; }
-  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(1.5, 1.5, 1.5), UP = new THREE.Vector3(0, 1, 0);
+  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(0.45, 0.45, 0.45), UP = new THREE.Vector3(0, 1, 0);
   let key = "";
   return {
     count: items.length,
@@ -1856,7 +1862,8 @@ function makeLeisure(map, scene, B, worldOf) {
   const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3();
   const put = (name, x, y, z, heading, colour, sx, sy, sz) => {
     const m = meshes[name], n = used[name]; if (n >= CAP[name]) return;
-    quat.setFromAxisAngle(UP, heading); scl.set(sx || 1, sy || sx || 1, sz || sx || 1);
+    const folk = sx === undefined ? PERSON * TOY : 0;           // figures are real-size people; props give their own sizes
+    quat.setFromAxisAngle(UP, heading); if (folk) scl.setScalar(folk); else scl.set(sx || 1, sy || sx || 1, sz || sx || 1);
     m.setMatrixAt(n, m4.compose(pos.set(x, y, z), quat, scl)); m.setColorAt(n, colour || white); used[name] = n + 1;
   };
   const world = flat => { const out = []; for (let i = 0; i < (flat || []).length; i += 2) out.push([flat[i] * U - W / 2, H / 2 - flat[i + 1] * U]); return out; };
@@ -1904,7 +1911,7 @@ function makeLeisure(map, scene, B, worldOf) {
           games++;
           const a = rnd(gi + 3) * 3.1416, ax = Math.cos(a), az = -Math.sin(a), gy = groundAt(c[0], c[1]) + 0.5;
           put("strip", c[0], gy, c[1], a, null, 22, 1, 3.2);
-          for (const e of [-10, 10]) put("stumps", c[0] + ax * e, gy, c[1] + az * e, a);
+          for (const e of [-10, 10]) put("stumps", c[0] + ax * e, gy, c[1] + az * e, a, null, 0.33);
           put("batter", c[0] + ax * 8.6, gy, c[1] + az * 8.6 + 1.2, a + Math.PI); put("batter", c[0] - ax * 8.6, gy, c[1] - az * 8.6 - 1.2, a);
           const run = ((wall + gi * 1.7) % 6) / 6, far = -34 + Math.min(1, run * 1.6) * 23;      // the bowler runs in, then walks back
           put("fielder", c[0] + ax * far, gy, c[1] + az * far, a);
@@ -1922,7 +1929,7 @@ function makeLeisure(map, scene, B, worldOf) {
         if ((h.fx - view.tx) ** 2 + (h.fz - view.tz) ** 2 > R2) return;
         const height = Math.max(2, h.top - h.foot - 5), y = h.foot + 1 + ((wall * 0.35 + rnd(ci + 60) * height) % height);
         put("climber", h.fx + h.rx * 0.9, y, h.fz + h.rz * 0.9, Math.atan2(h.rz, -h.rx), SHIRTS[ci % SHIRTS.length]);
-        put("rope", h.fx + h.rx * 0.5, y + 4.6, h.fz + h.rz * 0.5, 0, null, 0.14, Math.max(0.5, h.top - y - 4.6), 0.14);
+        put("rope", h.fx + h.rx * 0.5, y + 1.8, h.fz + h.rz * 0.5, 0, null, 0.06, Math.max(0.5, h.top - y - 1.8), 0.06);
       });
       for (const name in meshes) { const m = meshes[name]; m.count = used[name]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
     },
@@ -2042,10 +2049,10 @@ function makeEggs(map, scene, B, worldOf, story) {
     k.limb(V(0, 2.0, 0), V(0.1, 3.9, 0), 0.62, 0.85, stone, 6).limb(V(0.1, 3.7, 0.95), V(0.5, 1.6, 1.15), 0.26, 0.2, stone, 4).limb(V(0.1, 3.7, -0.95), V(0.4, 1.7, -1.15), 0.26, 0.2, stone, 4);
     k.blob(0.2, 4.4, 0, 0.55, 1, stone, 1);
     for (const z of [-0.2, 0.2]) k.blob(0.68, 4.48, z, 0.09, 1, "#fff2a8", 0);
-    giant = put(k.done(), court, 3.4);
+    giant = put(k.done(), court, 1.5);                         // about seven metres: four times a person
     const h = Kit().add(new THREE.CylinderGeometry(2.2, 2.2, 0.25, 12).translate(0, 0.3, 0), "#2b2d33");
     for (const z of [-0.5, 0.5]) h.blob(0.3, 0.55, z, 0.22, 1, "#fff2a8", 0);
-    hatch = put(h.done(), court, 1.4);
+    hatch = put(h.done(), court, 0.6);
   }
   // A succulent Chinese meal, on Duncan Street in the Valley, where the 1991 arrest that launched the phrase took place.
   // The nearest point on a street to a spot, and which way the street runs there, so props stand in the open.
@@ -2072,19 +2079,19 @@ function makeEggs(map, scene, B, worldOf, story) {
     [[0.45, 0, "#e9b44c"], [-0.3, 0.4, "#c2552d"], [-0.25, -0.45, "#7fae5a"], [0.95, 0.75, "#f4efe6"], [-1.0, 0.3, "#f4efe6"]].forEach(([x, z, c]) => {
       k.add(new THREE.CylinderGeometry(0.3, 0.22, 0.14, 10).translate(x, 1.7, z), "#fbfbf9"); k.blob(x, 1.8, z, 0.2, 0.6, c, 0); });
     for (const a of [0.6, 3.7]) { const x = Math.cos(a) * 2.2, z = Math.sin(a) * 2.2; k.box(x, 0.9, z, 0.9, 0.1, 0.9, "#b0412f").box(x * 1.18, 1.5, z * 1.18, 0.9, 1.2, 0.12, "#b0412f"); }
-    put(k.done(), meal, 1.8);
+    put(k.done(), meal, 0.5);
     // And a police car pulled up beside it, lights going. Plain white with a blue stripe: no badge or lettering.
-    const car = street ? [street.x + street.tx * 11 - street.tz * 1.2, street.z + street.tz * 11 + street.tx * 1.2] : [meal[0] + 9.5, meal[1] + 4.5];
+    const car = street ? [street.x + street.tx * 4.5 - street.tz * 0.8, street.z + street.tz * 4.5 + street.tx * 0.8] : [meal[0] + 9.5, meal[1] + 4.5];
     const turn = street ? Math.atan2(-street.tz, street.tx) : 0.5;
-    put(carModels()[0], car, 1, turn);
+    put(carModels()[0], car, CAR, turn);
     const stripe = Kit().box(0, 1.5, 0, 9.6, 0.42, 4.36, "#2f6fd0").box(0, 3.62, 0, 1.2, 0.2, 2.6, "#3a3d42").done();
-    put(stripe, car, 1, turn);
+    put(stripe, car, CAR, turn);
     for (const [z, colour] of [[-0.75, "#ff2d2d"], [0.75, "#2d6bff"]]) {
-      const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.42, 1.1), new THREE.MeshBasicMaterial({ color: colour }));
-      bulb.position.set(car[0] + Math.sin(turn) * z - Math.cos(turn) * 0.88, groundAt(car[0], car[1]) + 3.95, car[1] + Math.cos(turn) * z + Math.sin(turn) * 0.88);
+      const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.9 * CAR, 0.42 * CAR, 1.1 * CAR), new THREE.MeshBasicMaterial({ color: colour }));
+      bulb.position.set(car[0] + (Math.sin(turn) * z - Math.cos(turn) * 0.88) * CAR, groundAt(car[0], car[1]) + 3.95 * CAR, car[1] + (Math.cos(turn) * z + Math.sin(turn) * 0.88) * CAR);
       bulb.rotation.y = turn; scene.add(bulb); beacons.push(bulb);
-      const pool = new THREE.Mesh(new THREE.CircleGeometry(9, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }));
-      pool.position.set(bulb.position.x, groundAt(car[0], car[1]) + 2.3, bulb.position.z); scene.add(pool); beacons.push(pool);
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(5, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }));
+      pool.position.set(bulb.position.x, groundAt(car[0], car[1]) + 1.9, bulb.position.z); scene.add(pool); beacons.push(pool);
     }
   }
   // A strawberry sundae at the showgrounds, for the Ekka.
@@ -2108,7 +2115,7 @@ function makeEggs(map, scene, B, worldOf, story) {
     const k = Kit().limb(V(0, 2.1, 0.3), V(0, 0, 0.32), 0.3, 0.24, "#8d949c", 5).limb(V(0, 2.1, -0.3), V(0, 0, -0.32), 0.3, 0.24, "#8d949c", 5)
       .limb(V(0, 2.0, 0), V(0, 3.7, 0), 0.5, 0.6, "#8d949c", 6).blob(0, 4.2, 0, 0.45, 1, "#dcae86", 1);
     const g = k.done(), mesh = new THREE.InstancedMesh(g, mat, story.userData.climb.length), m4 = new THREE.Matrix4();
-    story.userData.climb.forEach((v, i) => mesh.setMatrixAt(i, m4.makeScale(1.3, 1.3, 1.3).setPosition(v.x, v.y + 1.2, v.z)));
+    story.userData.climb.forEach((v, i) => mesh.setMatrixAt(i, m4.makeScale(PERSON, PERSON, PERSON).setPosition(v.x, v.y + 0.6, v.z)));
     mesh.frustumCulled = false; scene.add(mesh);
   }
   // Flying foxes leaving their camps at dusk, streaming down the river.
@@ -2145,7 +2152,7 @@ function makeEggs(map, scene, B, worldOf, story) {
           if (d < 20 || d > line.length - 20) continue;
           const a = line.at(d - 15), b = line.at(d + 15), c = line.at(d); let tx = b[0] - a[0], tz = b[1] - a[1]; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
           const off = (rnd(i + 950) - 0.5) * 260 + Math.sin(wall * 0.3 + i) * 20;
-          quat.setFromAxisAngle(UP, Math.atan2(-tz, tx)); scl.set(1.6, 1 + 2.5 * Math.sin(wall * 9 + i * 1.7), 1.6);
+          quat.setFromAxisAngle(UP, Math.atan2(-tz, tx)); scl.set(0.45 * TOY, (1 + 2.5 * Math.sin(wall * 9 + i * 1.7)) * 0.45 * TOY, 0.45 * TOY);
           bats.setMatrixAt(n++, m4.compose(pos.set(c[0] + tz * off, 95 + rnd(i + 970) * 70 + Math.sin(wall * 0.7 + i) * 6, c[1] - tx * off), quat, scl));
         }
       }
@@ -2176,7 +2183,7 @@ function makeRiverfire(map, scene, B, worldOf, wake) {
     k.add(new THREE.BoxGeometry(7.5, 9.5, 0.9).translate(-23.5, 7.2, 0), grey).add(new THREE.BoxGeometry(5, 0.7, 19).translate(-25, 12, 0), grey);
     k.box(22.5, 0.9, 0, 2.2, 1.0, 3.2, "#2b3440");
     const mesh = new THREE.Mesh(k.done(), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x30343a }));
-    mesh.scale.setScalar(1.5); mesh.visible = false; mesh.castShadow = true; scene.add(mesh); return mesh;
+    mesh.scale.setScalar(1); mesh.visible = false; mesh.castShadow = true; scene.add(mesh); return mesh;   // real size: 53 m long
   })();
   // Sparks: one cloud of points, each with a position, a velocity and a fading colour.
   const MAX = 4200, pos = new Float32Array(MAX * 3), col = new Float32Array(MAX * 3), vel = new Float32Array(MAX * 3), life = new Float32Array(MAX), span = new Float32Array(MAX), base = new Float32Array(MAX * 3);
@@ -2318,7 +2325,7 @@ function makeBirds(spots, scene) {
             else { b.x += dx / d * b.v * dt; b.z += dz / d * b.v * dt; b.head = Math.atan2(-dz, dx); }
           }
           quat.setFromAxisAngle(UP, b.head);
-          f.meshes[pose].setMatrixAt(used[pose]++, m4.compose(pos.set(b.x, groundAt(b.x, b.z) + 0.45, b.z), quat, scl.setScalar(b.size)));
+          f.meshes[pose].setMatrixAt(used[pose]++, m4.compose(pos.set(b.x, groundAt(b.x, b.z) + 0.12, b.z), quat, scl.setScalar(b.size * BIRD * TOY)));
         }
         f.meshes.forEach((m, i) => { m.count = used[i]; m.instanceMatrix.needsUpdate = true; });
       }
@@ -2358,9 +2365,9 @@ function makeKoalas(spots, scene) {
         for (const h of grid.get(a + "," + b) || []) {
           const i = homes[h], x = spots[i], z = spots[i + 1], size = spots[i + 3];
           if (n >= 160 || (x - view.tx) ** 2 + (z - view.tz) ** 2 > R * R) continue;
-          const turn = rnd(i + 77) * 6.283, up = (6.5 + rnd(i + 3) * 3.5) * size * (0.9 + rnd(i + 5) * 0.3), out = 1.55 * size;   // partway up the trunk
+          const turn = rnd(i + 77) * 6.283, up = (6.5 + rnd(i + 3) * 3.5) * size * (0.9 + rnd(i + 5) * 0.3), out = 0.75 * size;   // partway up the trunk
           quat.setFromAxisAngle(UP, turn);
-          mesh.setMatrixAt(n++, m4.compose(pos.set(x + Math.cos(turn) * out, groundAt(x, z) + up, z - Math.sin(turn) * out), quat, scl.setScalar(1.15)));
+          mesh.setMatrixAt(n++, m4.compose(pos.set(x + Math.cos(turn) * out, groundAt(x, z) + up, z - Math.sin(turn) * out), quat, scl.setScalar(0.3 * Math.min(TOY, 1.8))));
         }
       mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
     },
@@ -2508,8 +2515,9 @@ function makeTraffic(map, scene, B, heights) {
     return { meshes, items, size, height, lines, grid: index(lines), model: !!shapes, poses: !!poses, used: meshes.map(() => 0) };
   }
   const cars = group(roads, 520, [10, 3.6, 4.4], [16, 30], ["#f4f1ea", "#d9dcdf", "#c9483a", "#2f6fb5", "#3b3f45", "#f2c230", "#f4f1ea", "#9aa3ab"], heights.metro, DETAIL && carModels());
-  const people = group(walks, 380, [2.2, 4.6, 2.2], [2.4, 4.6], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#8a5fd0", "#f08a3c", "#2b2a26"], heights.foot, DETAIL && personModels().concat(pigModels()), true);
-  const riders = group(rides, 110, [3.4, 4.4, 1.2], [9, 15], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#f08a3c", "#e0409a"], heights.foot, DETAIL && bikeModel());
+  const people = group(walks, 380, [2.2, 4.6, 2.2], [1.2, 1.8], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#8a5fd0", "#f08a3c", "#2b2a26"], heights.foot, DETAIL && personModels().concat(pigModels()), true);
+  const riders = group(rides, 110, [3.4, 4.4, 1.2], [5, 8], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#f08a3c", "#e0409a"], heights.foot, DETAIL && bikeModel());
+  cars.real = CAR; people.real = PERSON; riders.real = 0.4;    // model units to metres
 
   // --- traffic lights: real locations, invented timing ---
   // Each signalled intersection runs a 60 second cycle: north-south traffic goes, then east-west.
@@ -2545,9 +2553,9 @@ function makeTraffic(map, scene, B, heights) {
       if (n > 416 || (sg.x - cx) ** 2 + (sg.z - cz) ** 2 > r2) continue;
       const px = sg.x + 9, pz = sg.z + 9, gy = groundAt(px, pz);   // a pole on the corner, with a lamp for each street
       quat.identity();
-      lamps.setMatrixAt(n, m4.compose(pos.set(px, gy + 6, pz), quat, scl.set(1, 12, 1))); lamps.setColorAt(n++, col.set("#3a3d42"));
-      lamps.setMatrixAt(n, m4.compose(pos.set(px, gy + 12.5, pz), quat, scl.set(2, 2, 6))); lamps.setColorAt(n++, col.set(LAMP[sigState(sg, true, clock)]));
-      lamps.setMatrixAt(n, m4.compose(pos.set(px, gy + 15.2, pz), quat, scl.set(6, 2, 2))); lamps.setColorAt(n++, col.set(LAMP[sigState(sg, false, clock)]));
+      lamps.setMatrixAt(n, m4.compose(pos.set(px, gy + 2.9, pz), quat, scl.set(0.35, 5.8, 0.35))); lamps.setColorAt(n++, col.set("#3a3d42"));
+      lamps.setMatrixAt(n, m4.compose(pos.set(px, gy + 5.6, pz), quat, scl.set(0.8, 0.9, 2.4))); lamps.setColorAt(n++, col.set(LAMP[sigState(sg, true, clock)]));
+      lamps.setMatrixAt(n, m4.compose(pos.set(px, gy + 6.6, pz), quat, scl.set(2.4, 0.9, 0.8))); lamps.setColorAt(n++, col.set(LAMP[sigState(sg, false, clock)]));
     }
     lamps.count = n; lamps.instanceMatrix.needsUpdate = true; lamps.instanceColor.needsUpdate = true;
   }
@@ -2623,10 +2631,11 @@ function makeTraffic(map, scene, B, heights) {
       }
       pos.set(x, L.base + lift + (turnAtEnds && !L.deck ? groundAt(x, z) : g.height(x, z)) + (g.model ? 0 : g.size[1] / 2), z);
       quat.setFromAxisAngle(UP, Math.atan2(-tz, tx));
-      if (g.model) scl.setScalar(it.grow); else scl.set(g.size[0], g.size[1], g.size[2]);
+      if (g.model) scl.setScalar(it.grow * g.real * TOY); else scl.set(g.size[0] * 0.5 * TOY, g.size[1] * 0.5 * TOY, g.size[2] * 0.5 * TOY);
       if (g.poses && HOOKS.dog) {                              // about one walker in six has a dog trotting ahead
         if (it.dog === undefined) it.dog = Math.random() < 0.17;
-        if (it.dog) HOOKS.dog(x + tx * 2.6 + tz * 0.9, pos.y + 0.1, z + tz * 2.6 - tx * 0.9, Math.atan2(-tz, tx), it.seed / 10);
+        const lead = 2.6 * PERSON * TOY;                       // the length of the lead
+        if (it.dog) HOOKS.dog(x + tx * lead + tz * lead * 0.35, pos.y + 0.03, z + tz * lead - tx * lead * 0.35, Math.atan2(-tz, tx), it.seed / 10);
       }
       // Walkers alternate two steps, and stop for a sip about a fifth of the time. One walker in eighteen is a pig in blue.
       const step2 = Math.floor(wall * 2.8 + it.seed) % 2;
@@ -2669,7 +2678,7 @@ function makeAir(map, scene, B, worldOf, getProxy) {
     quat.setFromAxisAngle(UP, Math.atan2(-hz, hx)); scl.set(len, high, wide);
     mesh.setMatrixAt(n, m4.compose(pos, quat, scl)); mesh.setColorAt(n, col.set(colour)); n++;
   }
-  const S = 2.4;                                               // toy scale, like the other vehicles
+  const S = 1.15;                                              // close to real size
   function plane(x, y, z, hx, hz, tail) {
     part(x, y, z, hx, hz, 0, 0, 0, 38 * S, 4.2 * S, 4.2 * S, "#f6f6f4");
     part(x, y, z, hx, hz, -1 * S, -0.6 * S, 0, 6 * S, 0.7 * S, 35 * S, "#e3e5e7");
@@ -3188,6 +3197,7 @@ function start(map, transit, flood) {
     if (sights) sights.update(night, view, clock.t);
     if (markers) markers.update(view);
     if (riverfire) riverfire.update();
+    TOY = 1 + 1.6 * Math.min(1, Math.max(0, (view.dist - 400) / 2600));
     if (leisure) leisure.update(view, night);
     if (eggs) eggs.update(view, night, clock.t);
     if (streets) streets.update(view, night);
