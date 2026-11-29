@@ -147,7 +147,7 @@
     <li>Live swaps the timetable for where ferries, trains, Metro and buses really are. Without a relay of your own it is a snapshot a few minutes old.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census. The cars, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. Public artworks stand where OpenStreetMap places them, with artists and years from Wikipedia's list where the names match; each is shown as a simple stand-in on a plinth, not a copy of the real piece. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
+  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. Public artworks stand where OpenStreetMap places them, with artists and years from Wikipedia's list where the names match; each is shown as a simple stand-in on a plinth, not a copy of the real piece. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>Riverfire is a re-creation of the fireworks night, with a C-17 Globemaster flying low along the river as the Air Force has done at the real event. It is not live and not a schedule.</p>
   <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
@@ -1155,6 +1155,34 @@ function personModels() {
   };
   return [one(0.5, false), one(-0.5, false), one(0.5, true), one(-0.5, true)];
 }
+// A few walkers are pigs in plain blue uniforms: a nod to "Pig City", the Brisbane protest song.
+// The uniform is generic, with no badge or markings. Two walking poses.
+function pigModels() {
+  const pink = "#f2a9b8", shirt = "#9cc4ea", navy = "#243a5e";
+  return [0.5, -0.5].map(swing => {
+    const k = Kit();
+    for (const [z, sgn] of [[0.36, 1], [-0.36, -1]]) {
+      const fx = sgn * Math.sin(swing) * 2.0, fy = 2.1 - Math.cos(swing) * 2.0;
+      k.limb(V(0, 2.1, z), V(fx, fy, z), 0.34, 0.27, navy, 5);
+      k.add(new THREE.BoxGeometry(0.85, 0.3, 0.44).translate(fx + 0.16, fy + 0.15, z), "#1d1d1f");      // boots
+    }
+    k.limb(V(0, 2.0, 0), V(0, 3.75, 0), 0.6, 0.7, shirt, 6);
+    k.add(new THREE.BoxGeometry(1.3, 0.2, 1.42).translate(0, 2.15, 0), "#1d1d1f");                       // belt
+    for (const [z, sgn] of [[0.84, -1], [-0.84, 1]]) {
+      const hx = sgn * Math.sin(swing) * 1.3, hy = 3.6 - Math.cos(swing) * 1.45;
+      k.limb(V(0, 3.6, z), V(hx * 0.5, 3.6 - (3.6 - hy) * 0.5, z * 1.05), 0.22, 0.2, shirt, 4);           // short sleeve
+      k.limb(V(hx * 0.5, 3.6 - (3.6 - hy) * 0.5, z * 1.05), V(hx, hy, z * 1.08), 0.18, 0.16, pink, 4);
+    }
+    k.blob(0, 4.3, 0, 0.58, 0.95, pink, 1);                                                               // head
+    k.add(new THREE.CylinderGeometry(0.24, 0.27, 0.3, 8).rotateZ(Math.PI / 2).translate(0.62, 4.22, 0), "#e88fa3");   // snout
+    for (const z of [-0.09, 0.09]) k.blob(0.78, 4.22, z, 0.045, 1, "#8a4a5a", 0);
+    for (const z of [-0.2, 0.2]) k.blob(0.46, 4.45, z, 0.055, 1, "#1b1b1b", 0);
+    for (const z of [-0.42, 0.42]) k.add(new THREE.ConeGeometry(0.2, 0.36, 4).rotateZ(-0.5).translate(0.05, 4.86, z), "#e88fa3");   // ears
+    k.add(new THREE.CylinderGeometry(0.5, 0.56, 0.26, 10).translate(-0.02, 4.86, 0), navy);               // cap
+    k.add(new THREE.BoxGeometry(0.5, 0.06, 0.8).translate(0.55, 4.76, 0), "#1d1d1f");                     // and its peak
+    return k.done();
+  });
+}
 function bikeModel() {
   const k = Kit();
   for (const x of [-1.7, 1.7]) k.add(new THREE.CylinderGeometry(1.0, 1.0, 0.14, 10).rotateX(Math.PI / 2).translate(x, 1.0, 0), "#1b1c1f");
@@ -2127,7 +2155,7 @@ function makeTraffic(map, scene, B, heights) {
     return { meshes, items, size, height, lines, grid: index(lines), model: !!shapes, poses: !!poses, used: meshes.map(() => 0) };
   }
   const cars = group(roads, 520, [10, 3.6, 4.4], [16, 30], ["#f4f1ea", "#d9dcdf", "#c9483a", "#2f6fb5", "#3b3f45", "#f2c230", "#f4f1ea", "#9aa3ab"], heights.metro, DETAIL && carModels());
-  const people = group(walks, 380, [2.2, 4.6, 2.2], [2.4, 4.6], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#8a5fd0", "#f08a3c", "#2b2a26"], heights.foot, DETAIL && personModels(), true);
+  const people = group(walks, 380, [2.2, 4.6, 2.2], [2.4, 4.6], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#8a5fd0", "#f08a3c", "#2b2a26"], heights.foot, DETAIL && personModels().concat(pigModels()), true);
   const riders = group(rides, 110, [3.4, 4.4, 1.2], [9, 15], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#f08a3c", "#e0409a"], heights.foot, DETAIL && bikeModel());
 
   // --- traffic lights: real locations, invented timing ---
@@ -2238,8 +2266,10 @@ function makeTraffic(map, scene, B, heights) {
         if (it.dog === undefined) it.dog = Math.random() < 0.17;
         if (it.dog) HOOKS.dog(x + tx * 2.6 + tz * 0.9, pos.y + 0.1, z + tz * 2.6 - tx * 0.9, Math.atan2(-tz, tx), it.seed / 10);
       }
-      // Walkers alternate two steps, and stop for a sip about a fifth of the time.
-      const which = g.poses ? Math.floor(wall * 2.8 + it.seed) % 2 + (g.meshes.length > 2 && (wall * 0.13 + it.seed * 0.37) % 1 < 0.22 ? 2 : 0) : it.kind % g.meshes.length, mesh = g.meshes[which], k = g.used[which]++;
+      // Walkers alternate two steps, and stop for a sip about a fifth of the time. One walker in eighteen is a pig in blue.
+      const step2 = Math.floor(wall * 2.8 + it.seed) % 2;
+      const which = !g.poses ? it.kind % g.meshes.length : g.meshes.length > 4 && it.seed < 0.55 ? 4 + step2
+        : step2 + (g.meshes.length > 2 && (wall * 0.13 + it.seed * 0.37) % 1 < 0.22 ? 2 : 0), mesh = g.meshes[which], k = g.used[which]++;
       mesh.setMatrixAt(k, m4.compose(pos, quat, scl)); mesh.setColorAt(k, it.colour);
     }
     g.meshes.forEach((mesh, i) => { mesh.count = g.used[i]; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; });
