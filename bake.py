@@ -606,6 +606,42 @@ def short_side(poly):
     return min(math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]), math.hypot(c[2][0] - c[1][0], c[2][1] - c[1][1]))
 
 
+def along(poly, frac):
+    """The part of a footprint within the first `frac` of its length, measured along its longer side."""
+    c = list(poly.minimum_rotated_rectangle.exterior.coords)
+    e1, e2 = (c[1][0] - c[0][0], c[1][1] - c[0][1]), (c[2][0] - c[1][0], c[2][1] - c[1][1])
+    if math.hypot(*e1) < math.hypot(*e2):
+        c = c[1:] + c[1:2]
+        e1, e2 = e2, (c[2][0] - c[1][0], c[2][1] - c[1][1])
+    a, bb = c[0], (c[0][0] + e1[0] * frac, c[0][1] + e1[1] * frac)
+    strip = Polygon([a, bb, (bb[0] + e2[0], bb[1] + e2[1]), (a[0] + e2[0], a[1] + e2[1])]).buffer(0.5)
+    pieces = polys_of(poly.intersection(strip))
+    return max(pieces, key=lambda g: g.area) if pieces else None
+
+
+def bowl(p, add, seats="#cfd6dc"):
+    """A stadium: rings of seating rising toward the outside, a canopy over the top tiers and a green field."""
+    w, c = short_side(p) * 0.085, p.centroid
+    rings = [inset(p, w * i) for i in range(4)]
+    if any(r is None for r in rings):
+        return False
+    wedges = []
+    for i in range(28):
+        a0, a1 = 2 * math.pi * i / 28, 2 * math.pi * (i + 1) / 28
+        wedges.append(Polygon([(c.x, c.y), (c.x + 900 * math.cos(a0), c.y + 900 * math.sin(a0)), (c.x + 900 * math.cos(a1), c.y + 900 * math.sin(a1))]))
+    for i, top in enumerate((34, 23, 12)):                     # a ring has a hole, so it is built as wedges
+        ring = rings[i].difference(rings[i + 1])
+        for wdg in wedges:
+            for piece in polys_of(ring.intersection(wdg)):
+                add(piece, 0, top, "#e9e6df" if i == 0 else seats, seats, 1 if i == 0 else 0)
+    roof = rings[0].buffer(4).difference(rings[2])
+    for wdg in wedges:
+        for piece in polys_of(roof.intersection(wdg)):
+            add(piece, 39, 40.6, "#f4f6f7", "#fbfbf9", 0)
+    add(rings[3], 0, 1.2, "#86c66f", "#86c66f", 0)
+    return True
+
+
 # Landmark buildings get a hand-written recipe: a few stacked or overhanging pieces that give the
 # real building's character from its mapped footprint. Stylised, not surveyed.
 def hero_parts(name, p, h, tagged):
@@ -635,6 +671,52 @@ def hero_parts(name, p, h, tagged):
         add(p, 0, 14, "#f4f2ed", "#e9e6df", 1)
         add(inset(p, -5), 13, 23, "#ebe7df", "#e0dcd3", 1)
         add(inset(p, -8), 23, 24.4, "#5a5d63", "#eeeae2", 0)
+    elif re.search(r"suncorp stadium|lang park", n) and p.area > 8000:
+        bowl(p, add, "#e7b04a")                                # gold seats
+    elif re.search(r"gabba|brisbane cricket ground", n) and p.area > 8000:
+        bowl(p, add, "#d6dbe0")
+    elif re.search(r"treasury", n) and "hotel" not in n and p.area > 1500:   # sandstone, with string courses and corner pavilions
+        add(p, 0, 22, "#ead3a4", "#9aa3ad", 1)
+        add(inset(p, -0.9), 7, 8, "#f1e3c2", "#f1e3c2", 0)
+        add(inset(p, -1.1), 21, 22.6, "#f1e3c2", "#9aa3ad", 0)
+        for x, y in list(p.minimum_rotated_rectangle.exterior.coords)[:4]:
+            add(box(x - 7, y - 7, x + 7, y + 7).intersection(p.buffer(1)), 0, 27, "#efdcb4", "#8f9aa3", 1)
+    elif re.search(r"customs house", n) and p.area > 500:      # sandstone, with a copper dome
+        add(p, 0, 16, "#ead3a4", "#9aa3ad", 1)
+        c, r = p.centroid, short_side(p) * 0.3
+        drum = Point(c.x, c.y).buffer(r, 8)
+        add(drum, 15, 22, "#efdcb4", "#9fc9b8", 1)
+        for d, lo, hi in ((r * 0.2, 22, 25), (r * 0.45, 25, 27.5), (r * 0.7, 27.5, 29.5)):
+            add(inset(drum, d), lo, hi, "#9fc9b8", "#8fbcaa", 0)
+    elif re.search(r"powerhouse", n) and p.area > 1200:        # a brick power station: tall walls, a long roof lantern, two stacks
+        top = h if tagged else 26
+        add(p, 0, top, "#d39a7c", "#b9bdc3", 1)
+        add(inset(p, short_side(p) * 0.3), top - 0.5, top + 4.5, "#c98f73", "#aeb3b9", 1)
+        c = p.centroid
+        for dx in (-9, 9):
+            add(Point(c.x + dx, c.y).buffer(2.2, 6), top, top + 22, "#c58a6e", "#8f8a86", 0)
+    elif re.search(r"skytower", n):                            # the tallest: a slender shaft with a stepped crown
+        top = h if tagged else 270
+        add(p, 0, 20, "", "", 1); add(inset(p, 2), 18.5, top - 20, "#bcd7ee", "#eaf0f3", 1)
+        add(inset(p, 5), top - 21.5, top - 8, "#cfe2f2", "#eaf0f3", 1); add(inset(p, 9), top - 9.5, top, "#dcebf6", "#f4f6f7", 0)
+    elif re.search(r"^(1|one) william st", n):                 # a curved glass slab with a long sloping top
+        top = h if tagged else 260
+        add(p, 0, top - 45, "#a9c8dd", "#e4ecf0", 1)
+        for i, frac in enumerate((0.8, 0.6, 0.4, 0.2)):
+            add(along(p, frac), top - 46.5 + i * 11.5, top - 45 + (i + 1) * 11.25, "#b7d2e4", "#eef3f5", 1)
+    elif re.search(r"riparian plaza", n):                      # a tower with a tall communications spire
+        top = h if tagged else 200
+        add(p, 0, 16, "", "", 1); add(inset(p, 2.5), 14.5, top, "#c2d9cf", "#eef2ee", 1)
+        c = p.centroid
+        add(box(c.x - 1.6, c.y - 1.6, c.x + 1.6, c.y + 1.6), top - 1, top + 50, "#dfe3e6", "#dfe3e6", 0)
+    elif re.search(r"infinity", n) and h >= 60:
+        top = h if tagged else 249
+        add(p, 0, top - 24, "#c9d8e6", "#eef2f5", 1)
+        add(along(p, 0.66), top - 25.5, top - 12, "#d4e1ec", "#eef2f5", 1); add(along(p, 0.33), top - 13.5, top, "#dee8f0", "#f4f6f7", 1)
+    elif re.search(r"aurora|soleil|central plaza|meriton|riverside centre|waterfront place|santos place|180 brisbane|480 queen", n) and h >= 60:
+        top = h                                                # other well-known towers: a podium and a three-step crown
+        add(p, 0, 15, "", "", 1); add(inset(p, 2.5), 13.5, top - 18, "", "", 1)
+        add(inset(p, 5), top - 19.5, top - 9, "", "", 1); add(inset(p, 8), top - 10.5, top, "", "", 0)
     elif re.search(r"^(brisbane )?city hall$", n):             # sandstone block and the clock tower with its copper dome
         add(p, 0, 26, "#ead3a4", "#b9c2c9", 1)
         c = p.centroid
@@ -698,6 +780,16 @@ def building_layer(elements, extra=()):
                     pieces.append((inset(p, half * (i + 0.6) / 3.6), body + rise * i / 3, body + rise * (i + 1) / 3, roof or wall, roof, 0))
             else:
                 pieces.append((p, low, top, wall, roof, 1))
+    arena = re.compile(r"suncorp stadium|lang park|gabba|brisbane cricket ground")
+    zones = []
+    for el in elements:
+        t = el.get("tags", {})
+        if t.get("name") and arena.search(t["name"].lower()):
+            zones += [z for z in polys_of(element_polygon(el)) if z.area > 8000]
+    if zones:                                                  # keep only the outermost outline of each ground
+        zones = [z for z in zones if not any(o is not z and o.area > z.area and z.centroid.within(o) for o in zones)]
+        pieces = [pc for pc in pieces if pc[0] is None or not any(pc[0].centroid.within(z) for z in zones)]
+    matched = []
     mapped_shapes = [g for g, lo, *_ in pieces if g is not None]
     part_tree = STRtree(mapped_shapes) if mapped_shapes else None
     covered = heroes = stepped = 0
@@ -712,10 +804,13 @@ def building_layer(elements, extra=()):
             h, source = building_height(tags)
             how[source] += 1
             h = max(2, round(h))
-            special = hero_parts(str(tags.get("name") or ""), p, h, source != "guess") if tags.get("name") and p.area > 800 else []
+            if zones and any(p.centroid.within(z) and p.area < z.area * 0.98 for z in zones):
+                continue                                       # a stand or kiosk inside a stadium that has its own recipe
+            special = hero_parts(str(tags.get("name") or ""), p, h, source != "guess") if tags.get("name") and p.area > 500 else []
             if special:
                 pieces += special
                 heroes += 1
+                matched.append(f"{tags['name']} ({h} m{'' if source != 'guess' else ', height guessed'})")
                 continue
             if part_tree is not None and p.area > 60:          # its mapped pieces replace the plain outline
                 inside = sum(mapped_shapes[i].intersection(p).area for i in part_tree.query(p))
@@ -735,6 +830,11 @@ def building_layer(elements, extra=()):
                 pieces.append((inset(p, narrow * 0.34), h - 0.5, h + 3.2, "#cdd0d4", "#c1c5ca", 0))
             items.append((p, h))
     print(f"  building pieces: {len(mapped)} mapped in OpenStreetMap, replacing {covered} outlines; {heroes} landmark recipes; {stepped} towers given setbacks")
+    print("  landmark recipes used for: " + "; ".join(matched))
+    tall = sorted(((building_height(el.get("tags", {}))[0], el["tags"]["name"]) for el in elements if el.get("tags", {}).get("name")), reverse=True)[:45]
+    print("  tallest named buildings: " + "; ".join(f"{n} {round(hh)}" for hh, n in tall))
+    wanted = re.compile(r"stadium|gabba|cricket ground|treasury|powerhouse|customs|william st|skytower|riparian|star brisbane|queen.s wharf")
+    print("  names worth knowing: " + "; ".join(sorted({el["tags"]["name"] for el in elements if el.get("tags", {}).get("name") and wanted.search(el["tags"]["name"].lower())})[:40]))
     # Sort along a coarse grid so neighbours sit together (compresses better).
     items.sort(key=lambda it: (int(it[0].centroid.y // 250), it[0].centroid.x))
     rects, polys = [], []

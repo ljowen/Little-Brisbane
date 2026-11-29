@@ -175,6 +175,14 @@ class Handler(osmium.SimpleHandler):
             except Exception:                                  # noqa: BLE001
                 pass
             return
+        if t.get("leisure") == "stadium" and t.get("name") and "building" not in t:
+            try:                                               # a stadium mapped as a ground, not a building: keep its outline too
+                for outer in a.outer_rings():
+                    pts = ring_points(outer)
+                    if len(pts) >= 4 and inside(pts[0]["lat"], pts[0]["lon"], 0):
+                        self.out["buildings"].add({"type": "way", "id": a.orig_id(), "tags": dict(tags_of(a), building="stadium"), "geometry": pts})
+            except Exception:                                  # noqa: BLE001
+                pass
         if "building" in t:
             layer = "buildings"
         elif t.get("natural") == "water" or t.get("waterway") == "riverbank":
