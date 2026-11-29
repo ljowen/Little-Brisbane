@@ -33,6 +33,11 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   with walkers and cyclists on them. Cars, people and cyclists are proper little models, and trees
   grow trunks, limbs and clumps of leaves when you zoom in. `?detail=low` goes back to plain shapes.
 
+- Every house (done): buildings OpenStreetMap lacks are added from Overture Maps (Microsoft and
+  Esri Community Maps footprints), about 343,000 buildings in all. Small ones are drawn as copies
+  of one pitched-roof house, built a square kilometre at a time as they come into view.
+  Kerbside footpaths are included too.
+
 ## Live positions
 
 Translink's live feeds send no cross-origin header, so a web page cannot read them directly.
@@ -82,6 +87,7 @@ GitHub's servers. It is set up for a public repository.
 | --- | --- |
 | `config.py` | The box, tolerances, size budget. Change the area here. |
 | `fetch_pbf.py` | Reads one regional OpenStreetMap extract (BBBike) into cached layers. Used for the big map. |
+| `fetch_overture.py` | Fetches the buildings OpenStreetMap is missing from Overture Maps. |
 | `fetch_council_trees.py` | Fetches the council's tree-by-tree botanic collection records. |
 | `fetch_osm.py` | The older Overpass download. Still works for a small box. |
 | `bake.py` | Clip, simplify, project to metres, pack as integers. Format is documented at the top. |
@@ -113,5 +119,6 @@ Map data (c) OpenStreetMap contributors, licensed under the ODbL. Regional extra
 Timetable data (c) State of Queensland (Translink), licensed under CC BY 4.0.
 Weather data by Open-Meteo.com, licensed under CC BY 4.0.
 Flood outlines (c) Brisbane City Council, licensed under CC BY 4.0. Peak heights from the Bureau of Meteorology.
+Extra building outlines from Overture Maps Foundation (Microsoft, Esri Community Maps), ODbL.
 Terrain from Mapzen / AWS Terrain Tiles.
 Botanic collection trees (c) Brisbane City Council, licensed under CC BY 4.0.

@@ -151,7 +151,15 @@ function build() {
   for (const [flags, pts] of map.rail || []) ring(paths.rail[flags & 1 ? 1 : flags & 2 ? 2 : 0], pts, false);
   for (const pts of map.ferry || []) ring(paths.ferry, pts, false);
   const band = h => h < 8 ? 0 : h < 20 ? 1 : h < 45 ? 2 : h < 100 ? 3 : 4;
-  const b = map.buildings || {}, R = b.rects || [];
+  const b = map.buildings || {};
+  let R = b.rects || [];
+  if (b.packed) {                                              // eight bytes per small building
+    const bin = atob(b.packed), n = bin.length >> 3; R = new Int32Array(n * 6);
+    for (let i = 0, o = 0; i < n; i++, o += 8) {
+      R[i * 6] = bin.charCodeAt(o) | bin.charCodeAt(o + 1) << 8; R[i * 6 + 1] = bin.charCodeAt(o + 2) | bin.charCodeAt(o + 3) << 8;
+      for (let k = 2; k < 6; k++) R[i * 6 + k] = bin.charCodeAt(o + 2 + k);
+    }
+  }
   for (let i = 0; i < R.length; i += 6) {
     const cx = R[i], cy = H - R[i + 1], w = R[i + 2] / 2, d = R[i + 3] / 2;
     const a = -R[i + 4] * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
