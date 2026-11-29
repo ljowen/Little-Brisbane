@@ -62,6 +62,17 @@ jobs:
           python3 -u fetch_pbf.py ${{ inputs.refresh && '--force' || '' }} 2>&1 | tee fetch_log.txt
 
       # Buildings OpenStreetMap is missing. Optional: without them the map just has fewer houses.
+      # Kept in its own cache, so a change to another script does not force a fresh download.
+      - name: Restore extra buildings
+        if: ${{ !inputs.refresh }}
+        uses: actions/cache/restore@v4
+        with:
+          path: data/raw/buildings_extra.json
+          key: overture-${{ hashFiles('config.py', 'fetch_overture.py') }}-
+          restore-keys: |
+            overture-${{ hashFiles('config.py', 'fetch_overture.py') }}-
+            overture-
+
       - name: Fetch extra buildings from Overture
         continue-on-error: true
         timeout-minutes: 20
@@ -70,6 +81,13 @@ jobs:
           set -o pipefail
           pip install -q overturemaps
           python3 -u fetch_overture.py ${{ inputs.refresh && '--force' || '' }} 2>&1 | tee overture_log.txt
+
+      - name: Save extra buildings
+        if: always() && hashFiles('data/raw/buildings_extra.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/raw/buildings_extra.json
+          key: overture-${{ hashFiles('config.py', 'fetch_overture.py') }}-${{ github.run_id }}
 
       # The council's tree-by-tree records. Optional: the bake carries on without them.
       - name: Fetch council trees

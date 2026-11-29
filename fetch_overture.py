@@ -30,7 +30,14 @@ def main():
     cmd = ["overturemaps", "download", f"--bbox={W},{S},{E},{N}", "-f", "geojsonseq", "--type=building", "-o", TMP]
     print(" ".join(cmd), flush=True)
     started = time.time()
-    subprocess.run(cmd, check=True)
+    for attempt, wait in enumerate((0, 45, 120, 240)):         # the catalogue rate-limits; wait and try again
+        if wait:
+            print(f"  failed; trying again in {wait} s", flush=True)
+            time.sleep(wait)
+        if subprocess.run(cmd).returncode == 0:
+            break
+    else:
+        raise SystemExit("Overture download failed four times; the map will be built without the extra buildings.")
     print(f"  downloaded {os.path.getsize(TMP)/1e6:.0f} MB in {time.time()-started:.0f} s", flush=True)
 
     sources, kept, total, first = collections.Counter(), 0, 0, None
