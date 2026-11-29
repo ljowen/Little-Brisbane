@@ -21,7 +21,8 @@ of the box. Point lists are flat: [x0, y0, x1, y1, ...].
   buildings  packed: base64 of 8 bytes per small building when there are many (see building_layer),
              otherwise
              rects: flat [cx, cy, width, depth, angle_deg, height_m] * n
-             polys: [[height_m, ring], ...]     larger or taller buildings
+             polys: [[height_m, ring], ...]     larger or taller buildings; pieces of a building add
+                    bottom_m, wall colour, roof colour and windows (1 or 0) after the ring
   labels     [[x, y, kind, name], ...]          kind: station | ferry | bridge | airport
   aero       runways and taxiways as point lists, aprons as polygons
   river      [points, ...]                      centre line of the Brisbane River
@@ -574,12 +575,86 @@ def as_rect(poly):
     return [q(cx), q(cy), max(1, q(w * k)), max(1, q(d * k)), angle]
 
 
+CSS_COLOURS = {"white": "#ffffff", "grey": "#9a9a9a", "gray": "#9a9a9a", "lightgrey": "#d0d0d0", "lightgray": "#d0d0d0",
+               "darkgrey": "#606060", "darkgray": "#606060", "black": "#333333", "brown": "#8b5a3c", "red": "#c0392b",
+               "beige": "#e8dcc0", "cream": "#f3ead3", "yellow": "#e9c84a", "orange": "#e08a3c", "blue": "#4a7fc0",
+               "green": "#5a9a62", "silver": "#c4c9cf", "tan": "#d2b48c", "maroon": "#7a2e2e", "pink": "#e6a5b5"}
+
+
+def soft(text):
+    """A tagged colour, washed toward cream so it sits with the pastel palette. '' when unreadable."""
+    t = str(text or "").strip().lower()
+    t = CSS_COLOURS.get(t, t)
+    m = re.fullmatch(r"#([0-9a-f]{3}|[0-9a-f]{6})", t)
+    if not m:
+        return ""
+    h = m.group(1)
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    rgb = [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+    return "#" + "".join(f"{round(c * 0.62 + w * 0.38):02x}" for c, w in zip(rgb, (246, 240, 228)))
+
+
+def inset(poly, d):
+    """The footprint shrunk by d metres (or grown, for negative d): its largest piece, or None."""
+    pieces = polys_of(poly.buffer(-d, join_style=2))
+    return max(pieces, key=lambda g: g.area) if pieces else None
+
+
+def short_side(poly):
+    c = list(poly.minimum_rotated_rectangle.exterior.coords)
+    return min(math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]), math.hypot(c[2][0] - c[1][0], c[2][1] - c[1][1]))
+
+
+# Landmark buildings get a hand-written recipe: a few stacked or overhanging pieces that give the
+# real building's character from its mapped footprint. Stylised, not surveyed.
+def hero_parts(name, p, h, tagged):
+    P = []
+    add = lambda geom, lo, hi, wall="", roof="", win=1: P.append((geom, lo, hi, wall, roof, win)) if geom is not None and not geom.is_empty else None
+    n = name.lower()
+    if re.search(r"gallery of modern art|\bgoma\b", n):        # a white pavilion under one vast, thin, overhanging roof
+        top = h if tagged else 24
+        add(p, 0, top, "#f6f4ef", "#eeeae2", 1)
+        add(inset(p, -1.2), 6, top - 5, "#dcc09a", "", 0)                                         # timber-battened screens
+        add(inset(p, -13), top, top + 1.8, "#55585e", "#f3f1ea", 0)
+    elif re.search(r"queensland performing arts|\bqpac\b", n):  # tiers of sandy concrete stepping up to the fly towers
+        add(p, 0, 9, "#e2d6c0", "#d6cab4", 1)
+        add(inset(p, 7), 9, 17, "#dccfb9", "#d0c4ae", 0)
+        add(inset(p, 15), 17, 25, "#d6c9b3", "#cabea8", 0)
+        add(inset(p, 27), 25, 37, "#cfc2ac", "#c4b8a2", 0)
+        add(inset(p, -3), 8.2, 9.4, "#cdbfa8", "#d6cab4", 0)                                      # the long horizontal eaves
+    elif re.search(r"queensland art gallery", n):
+        add(p, 0, 8, "#e6ddcd", "#dad1c1", 0)
+        add(inset(p, 6), 8, 14, "#e0d7c7", "#d4cbbb", 1)
+        add(inset(p, -4), 13.4, 14.6, "#cfc6b6", "#dad1c1", 0)
+    elif re.search(r"queensland museum", n):
+        add(p, 0, 12, "#e0d6c4", "#d4cab8", 1)
+        add(inset(p, 8), 12, 20, "#dacfbd", "#cec3b1", 0)
+        add(inset(p, 16), 20, 27, "#d4c9b7", "#c8bdab", 0)
+    elif re.search(r"state library of queensland", n):         # a white box with a larger box floating over it
+        add(p, 0, 14, "#f4f2ed", "#e9e6df", 1)
+        add(inset(p, -5), 13, 23, "#ebe7df", "#e0dcd3", 1)
+        add(inset(p, -8), 23, 24.4, "#5a5d63", "#eeeae2", 0)
+    elif re.search(r"^(brisbane )?city hall$", n):             # sandstone block and the clock tower with its copper dome
+        add(p, 0, 26, "#ead3a4", "#b9c2c9", 1)
+        c = p.centroid
+        tower = box(c.x - 7, c.y - 7, c.x + 7, c.y + 7)
+        add(tower, 25, 64, "#ead3a4", "#e2c793", 1)
+        add(inset(tower, 1.5), 64, 76, "#efdcb4", "#e2c793", 0)
+        for i, (d, lo, hi) in enumerate(((2.5, 76, 81), (4, 81, 85), (5.5, 85, 88), (6.6, 88, 92))):
+            add(inset(tower, d), lo, hi, "#9fc9b8", "#8fbcaa", 0)
+    return P
+
+
 def building_layer(elements, extra=()):
     """extra: footprints from a second source. Any that sit on a building already here are dropped."""
+    from shapely import STRtree, points as make_points
     items, how = [], {"height": 0, "levels": 0, "guess": 0}
     added = 0
+    is_part = lambda el: "building:part" in el.get("tags", {}) and "building" not in el.get("tags", {})
+    mapped = [el for el in elements if is_part(el)]
+    elements = [el for el in elements if not is_part(el)]
     if extra:
-        from shapely import STRtree, points as make_points
         known = []
         for el in elements:
             g = element_polygon(el)
@@ -600,6 +675,32 @@ def building_layer(elements, extra=()):
         extra = [el for i, el in enumerate(fresh) if i not in taken]
         added = len(extra)
         print(f"  extra buildings: {len(fresh)} in the box, {len(taken)} already mapped, {added} added")
+
+    # Pieces: (shape, bottom, top, wall colour, roof colour, windows). Bottoms above 0 float, for overhangs.
+    pieces = []
+    for el in mapped:                                          # pieces mapped in OpenStreetMap ("simple 3D buildings")
+        tags = el.get("tags", {})
+        top = number(tags.get("height")) or (number(tags.get("building:levels")) or 0) * config.LEVEL_HEIGHT
+        low = number(tags.get("min_height")) or (number(tags.get("building:min_level")) or 0) * config.LEVEL_HEIGHT
+        if not top or top <= low:
+            continue
+        wall, roof = soft(tags.get("building:colour")), soft(tags.get("roof:colour"))
+        for p in polys_of(element_polygon(el)):
+            if p.area < 8 or not BOX.contains(p.centroid):
+                continue
+            rise = number(tags.get("roof:height")) or 0
+            shape = tags.get("roof:shape", "flat")
+            if shape in ("pyramidal", "dome", "onion", "cone", "hipped", "round", "gabled") and (rise or shape != "flat"):
+                rise = min(rise or min(8.0, short_side(p) * 0.3), max(1.0, top - low - 1))
+                body, half = top - rise, short_side(p) / 2
+                pieces.append((p, low, body, wall, roof, 1))
+                for i in range(3):                             # the roof, as three shrinking steps
+                    pieces.append((inset(p, half * (i + 0.6) / 3.6), body + rise * i / 3, body + rise * (i + 1) / 3, roof or wall, roof, 0))
+            else:
+                pieces.append((p, low, top, wall, roof, 1))
+    mapped_shapes = [g for g, lo, *_ in pieces if g is not None]
+    part_tree = STRtree(mapped_shapes) if mapped_shapes else None
+    covered = heroes = stepped = 0
     for el in list(elements) + list(extra):
         tags = el.get("tags", {})
         if tags.get("location") == "underground" or (number(tags.get("layer")) or 0) < 0:
@@ -610,7 +711,30 @@ def building_layer(elements, extra=()):
                 continue
             h, source = building_height(tags)
             how[source] += 1
-            items.append((p, max(2, round(h))))
+            h = max(2, round(h))
+            special = hero_parts(str(tags.get("name") or ""), p, h, source != "guess") if tags.get("name") and p.area > 800 else []
+            if special:
+                pieces += special
+                heroes += 1
+                continue
+            if part_tree is not None and p.area > 60:          # its mapped pieces replace the plain outline
+                inside = sum(mapped_shapes[i].intersection(p).area for i in part_tree.query(p))
+                if inside > 0.5 * p.area:
+                    covered += 1
+                    continue
+            narrow = short_side(p) if (h >= 20 and p.area >= 350) else 0
+            if h >= 45 and p.area >= 500 and narrow > 18:      # a tower: podium, shaft, crown and a plant room
+                pod = min(16, round(h * 0.18))
+                shaft, crown = inset(p, max(2.5, narrow * 0.07)), inset(p, max(4.5, narrow * 0.14))
+                if shaft is not None and crown is not None and shaft.area > 0.45 * p.area:
+                    pieces += [(p, 0, pod, "", "", 1), (shaft, pod - 1.5, h - 6, "", "", 1), (crown, h - 7.5, h, "", "", 1),
+                               (inset(p, narrow * 0.3), h - 0.5, h + 4, "#c5c9ce", "#b9bdc3", 0)]
+                    stepped += 1
+                    continue
+            if narrow > 14:                                    # a mid-rise: a lift overrun or plant room on the roof
+                pieces.append((inset(p, narrow * 0.34), h - 0.5, h + 3.2, "#cdd0d4", "#c1c5ca", 0))
+            items.append((p, h))
+    print(f"  building pieces: {len(mapped)} mapped in OpenStreetMap, replacing {covered} outlines; {heroes} landmark recipes; {stepped} towers given setbacks")
     # Sort along a coarse grid so neighbours sit together (compresses better).
     items.sort(key=lambda it: (int(it[0].centroid.y // 250), it[0].centroid.x))
     rects, polys = [], []
@@ -624,6 +748,15 @@ def building_layer(elements, extra=()):
                     .exterior.coords, closed=True)
         if len(ring) >= 6:
             polys.append([h, ring])
+    for geom, low, top, wall, roof, win in pieces:             # [top, outline, bottom, wall colour, roof colour, windows]
+        if geom is None or geom.is_empty or top - low < 0.5:
+            continue
+        for p in polys_of(geom):
+            if p.area < 8:
+                continue
+            ring = flat(orient(Polygon(p.exterior)).simplify(config.TOL_BUILDING).exterior.coords, closed=True)
+            if len(ring) >= 6:
+                polys.append([round(top, 1), ring, round(max(0, low), 1), wall, roof, win])
     out = {"rects": rects, "polys": polys, "extra": added}
     if len(rects) // 6 > getattr(config, "PACK_RECTS_OVER", 30000):
         # Too many to list as text: eight bytes each (x, y as 16-bit; width, depth, angle, height as 8-bit).

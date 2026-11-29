@@ -142,13 +142,15 @@ def main():
     rects, polys = d["buildings"]["rects"], d["buildings"]["polys"]
     check("rect list is a multiple of 6", len(rects) % 6 == 0)
     n = len(rects) // 6 + len(polys)
-    check(f"most of 3000 buildings kept, none outside the box ({n})", 2500 < n <= 3001)
+    plain = len(rects) // 6 + sum(1 for p in polys if len(p) == 2)
+    check(f"most of 3000 buildings kept, counting towers once ({plain} plain, {n - plain} pieces)", 2300 < plain <= 3001 and n > plain)
     check("rect centres inside the box",
           in_box([c for i in range(0, len(rects), 6) for c in rects[i:i+2]], 0))
     check("rects are low", all(rects[i+5] < config.RECT_MAX_HEIGHT for i in range(0, len(rects), 6)))
-    tower = [p for p in polys if p[0] == 150]
-    check("L-shaped tower kept as a 6-corner outline at 150 m",
-          len(tower) == 1 and len(tower[0][1]) == 12 and abs(ring_area(tower[0][1]) - 2700) < 30)
+    podium = [p for p in polys if len(p) == 6 and p[2] == 0 and len(p[1]) == 12 and abs(ring_area(p[1]) - 2700) < 30]
+    crown = [p for p in polys if len(p) == 6 and p[0] == 150]
+    check("L-shaped 150 m tower becomes a podium on its full outline, a shaft and a crown",
+          len(podium) == 1 and podium[0][0] == 16 and len(crown) == 1 and crown[0][2] == 142.5 and any(p[0] == 144 for p in polys))
     check("underground building skipped",
           not any(abs(rects[i] * u - 4210) < 2 and abs(rects[i+1] * u - 1010) < 2
                   for i in range(0, len(rects), 6)))

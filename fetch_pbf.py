@@ -29,7 +29,7 @@ M_LON = 111195.0 * math.cos(math.radians((S + N) / 2))
 
 KEEP = ("name", "building", "building:levels", "height", "layer", "location", "bridge", "tunnel", "covered",
         "highway", "railway", "service", "route", "amenity", "natural", "water", "waterway", "leisure",
-        "landuse", "man_made", "aeroway", "wetland", "species", "genus", "taxon", "species:en", "leaf_type", "bicycle", "footway", "segregated", "tourism", "artist_name", "artwork_type", "start_date", "material", "historic", "sport", "power", "voltage")
+        "landuse", "man_made", "aeroway", "wetland", "species", "genus", "taxon", "species:en", "leaf_type", "bicycle", "footway", "segregated", "tourism", "artist_name", "artwork_type", "start_date", "material", "historic", "sport", "power", "voltage", "building:part", "min_height", "building:min_level", "roof:shape", "roof:height", "roof:levels", "building:colour", "roof:colour", "building:material")
 ROADS = {"motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "motorway_link",
          "trunk_link", "primary_link", "secondary_link", "busway", "bus_guideway", "pedestrian"}
 FOOT = {"footway", "cycleway", "path"}
@@ -166,6 +166,15 @@ class Handler(osmium.SimpleHandler):
                 pass
             if "building" not in t:
                 return
+        if "building:part" in t and t.get("building:part") != "no" and "building" not in t:
+            try:                                               # a mapped piece of a building: podium, tower, roof and so on
+                for outer in a.outer_rings():
+                    pts = ring_points(outer)
+                    if len(pts) >= 4 and inside(pts[0]["lat"], pts[0]["lon"], 0):
+                        self.out["buildings"].add({"type": "way", "id": a.orig_id(), "tags": tags_of(a), "geometry": pts})
+            except Exception:                                  # noqa: BLE001
+                pass
+            return
         if "building" in t:
             layer = "buildings"
         elif t.get("natural") == "water" or t.get("waterway") == "riverbank":
