@@ -29,14 +29,14 @@ M_LON = 111195.0 * math.cos(math.radians((S + N) / 2))
 
 KEEP = ("name", "building", "building:levels", "height", "layer", "location", "bridge", "tunnel", "covered",
         "highway", "railway", "service", "route", "amenity", "natural", "water", "waterway", "leisure",
-        "landuse", "man_made", "aeroway", "wetland", "species", "genus", "taxon", "species:en", "leaf_type")
+        "landuse", "man_made", "aeroway", "wetland", "species", "genus", "taxon", "species:en", "leaf_type", "bicycle", "footway", "segregated")
 ROADS = {"motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "motorway_link",
          "trunk_link", "primary_link", "secondary_link", "busway", "bus_guideway", "pedestrian"}
 FOOT = {"footway", "cycleway", "path"}
 GREEN_LEISURE = {"park", "garden", "pitch", "golf_course", "nature_reserve"}
 GREEN_LANDUSE = {"grass", "forest", "recreation_ground", "village_green", "cemetery"}
 GREEN_NATURAL = {"wood", "scrub", "wetland"}
-LAYERS = ("water", "green", "roads", "rail", "ferry", "bridges", "buildings", "aero", "trees", "signals")
+LAYERS = ("water", "green", "roads", "rail", "ferry", "bridges", "buildings", "aero", "trees", "signals", "paths")
 
 
 class Out:
@@ -117,6 +117,11 @@ class Handler(osmium.SimpleHandler):
         hw, rw = t.get("highway"), t.get("railway")
         if hw in ROADS or (hw in FOOT and t.get("bridge") not in (None, "no")):
             layer = "roads"
+        elif hw in FOOT or hw == "steps":
+            # Footpaths and cycleways off the road. Kerbside footpaths and crossings are left out: there are too many.
+            if t.get("footway") in ("sidewalk", "crossing") or t.get("tunnel") not in (None, "no") or t.get("indoor") == "yes":
+                return
+            layer = "paths"
         elif rw in ("rail", "light_rail"):
             layer = "rail"
         elif t.get("route") == "ferry":

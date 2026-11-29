@@ -26,6 +26,7 @@ of the box. Point lists are flat: [x0, y0, x1, y1, ...].
   green      parks and lawns; bush: woodland and reserves; wetland: mangroves and marsh
   trees      flat [x, y, type, ...]             individually mapped trees; type indexes tree_types
   signals    flat [x, y, ...]                   one point per signalled intersection
+  paths      [[kind, points], ...]              off-road paths; kind 0 walking, 1 cycling
 
 Map data (c) OpenStreetMap contributors, ODbL.
 """
@@ -245,6 +246,22 @@ def signal_layer(elements):
                     pts += near
         if pts:
             out += [q(sum(p[0] for p in pts) / len(pts)), q(sum(p[1] for p in pts) / len(pts))]
+    return out
+
+
+def path_layer(elements):
+    """Off-road paths: [[kind, points], ...] with kind 0 for walking and 1 for cycling."""
+    groups = {0: [], 1: []}
+    for el in elements:
+        tags = el.get("tags", {})
+        line = element_line(el) if el["type"] == "way" else None
+        if line is None:
+            continue
+        cycle = tags.get("highway") == "cycleway" or tags.get("bicycle") == "designated"
+        groups[1 if cycle else 0].append(line)
+    out = []
+    for kind, lines in groups.items():
+        out += [[kind, pts] for pts in merge_clip(lines, 2.5) if len(pts) >= 4]
     return out
 
 
@@ -489,6 +506,7 @@ def main():
     wetland = area_layer(raw_green, config.TOL_GREEN, config.MIN_GREEN_AREA, skip=lambda t: green_kind(t) != "wetland")
     trees = tree_layer(load("trees"), load("council_trees"))
     signals = signal_layer(load("signals"))
+    paths = path_layer(load("paths"))
     roads = road_layer(load("roads"))
     raw_rail, raw_ferry = load("rail"), load("ferry")
     rail = rail_layer(raw_rail)
@@ -501,7 +519,8 @@ def main():
               "rail": len(rail), "ferry": len(ferry), "building_rects": n_rect,
               "building_polys": n_poly, "labels": len(labels), "runways": len(aero["runways"]),
               "river_lines": len(river), "bush": len(bush), "wetland": len(wetland), "mapped_trees": len(trees) // 3,
-              "signals": len(signals) // 2}
+              "signals": len(signals) // 2, "foot_paths": sum(1 for p in paths if p[0] == 0),
+              "cycle_paths": sum(1 for p in paths if p[0] == 1)}
     doc = {
         "meta": {
             "schema": 1, "name": "Tiny Brisbane",
@@ -513,7 +532,7 @@ def main():
         },
         "water": water, "green": green, "roads": roads, "rail": rail,
         "ferry": ferry, "buildings": buildings, "labels": labels, "aero": aero, "river": river,
-        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals,
+        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals, "paths": paths,
     }
     text = json.dumps(doc, separators=(",", ":"), ensure_ascii=False)
     os.makedirs(os.path.dirname(config.OUT_FILE), exist_ok=True)
@@ -529,6 +548,8 @@ def main():
     if total:
         print(f"  building heights: {how['height']} tagged, {how['levels']} from "
               f"levels, {how['guess']} guessed ({100*how['guess']//total}% guessed)")
+    for name in ("roads", "paths", "buildings", "green", "bush", "trees"):
+        print(f"  size of {name}: {len(json.dumps(doc[name], separators=(',', ':')))/1e6:.2f} MB")
     print(f"\nWrote {config.OUT_FILE}: {raw_bytes/1e6:.2f} MB, {gz/1e6:.2f} MB gzipped "
           f"(budget {config.MAP_BUDGET_GZ/1e6:.2f} MB)")
     if gz > config.MAP_BUDGET_GZ:

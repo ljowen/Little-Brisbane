@@ -10,7 +10,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main, greater, houses, trees]
+    branches: [main, greater, houses, trees, paths]
     paths: [config.py, fetch_osm.py, fetch_pbf.py, fetch_council_trees.py, bake.py, bake_gtfs.py, bake_flood.py, preview.html, app.html, build_preview.py, .github/workflows/bake.yml]
   schedule:
     - cron: "0 18 * * 0"     # early Monday in Brisbane: pick up timetable changes
