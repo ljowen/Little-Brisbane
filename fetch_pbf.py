@@ -118,8 +118,8 @@ class Handler(osmium.SimpleHandler):
         if hw in ROADS or (hw in FOOT and t.get("bridge") not in (None, "no")):
             layer = "roads"
         elif hw in FOOT or hw == "steps":
-            # Footpaths and cycleways off the road. Kerbside footpaths and crossings are left out: there are too many.
-            if t.get("footway") in ("sidewalk", "crossing") or t.get("tunnel") not in (None, "no") or t.get("indoor") == "yes":
+            # Footpaths and cycleways, kerbside footpaths included. Crossings are left out.
+            if t.get("footway") == "crossing" or t.get("tunnel") not in (None, "no") or t.get("indoor") == "yes":
                 return
             layer = "paths"
         elif rw in ("rail", "light_rail"):

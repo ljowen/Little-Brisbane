@@ -18,7 +18,9 @@ of the box. Point lists are flat: [x0, y0, x1, y1, ...].
                flags: 1 = bridge, 2 = tunnel, 4 = covered (under a roof)
   rail       [[flags, points], ...]
   ferry      [points, ...]                      ferry route lines
-  buildings  rects: flat [cx, cy, width, depth, angle_deg, height_m] * n
+  buildings  packed: base64 of 8 bytes per small building when there are many (see building_layer),
+             otherwise
+             rects: flat [cx, cy, width, depth, angle_deg, height_m] * n
              polys: [[height_m, ring], ...]     larger or taller buildings
   labels     [[x, y, kind, name], ...]          kind: station | ferry | bridge | airport
   aero       runways and taxiways as point lists, aprons as polygons
@@ -30,7 +32,7 @@ of the box. Point lists are flat: [x0, y0, x1, y1, ...].
 
 Map data (c) OpenStreetMap contributors, ODbL.
 """
-import datetime, gzip, json, math, os, re, sys
+import base64, datetime, gzip, json, math, os, re, struct, sys
 
 from shapely.geometry import LineString, MultiLineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
@@ -435,9 +437,33 @@ def as_rect(poly):
     return [q(cx), q(cy), max(1, q(w * k)), max(1, q(d * k)), angle]
 
 
-def building_layer(elements):
+def building_layer(elements, extra=()):
+    """extra: footprints from a second source. Any that sit on a building already here are dropped."""
     items, how = [], {"height": 0, "levels": 0, "guess": 0}
-    for el in elements:
+    added = 0
+    if extra:
+        from shapely import STRtree, points as make_points
+        known = []
+        for el in elements:
+            g = element_polygon(el)
+            known += [p for p in polys_of(g) if p.area >= config.MIN_BUILDING_AREA]
+        tree = STRtree(known) if known else None
+        fresh, centres = [], []
+        for el in extra:
+            pts = coords(el.get("geometry", []))
+            if len(pts) < 4:
+                continue
+            cx, cy = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+            if 0 <= cx <= WIDTH and 0 <= cy <= HEIGHT:
+                fresh.append(el)
+                centres.append((cx, cy))
+        taken = set()
+        if tree is not None and centres:
+            taken = set(tree.query(make_points(centres), predicate="within")[0].tolist())
+        extra = [el for i, el in enumerate(fresh) if i not in taken]
+        added = len(extra)
+        print(f"  extra buildings: {len(fresh)} in the box, {len(taken)} already mapped, {added} added")
+    for el in list(elements) + list(extra):
         tags = el.get("tags", {})
         if tags.get("location") == "underground" or (number(tags.get("layer")) or 0) < 0:
             continue
@@ -461,7 +487,16 @@ def building_layer(elements):
                     .exterior.coords, closed=True)
         if len(ring) >= 6:
             polys.append([h, ring])
-    return {"rects": rects, "polys": polys}, how
+    out = {"rects": rects, "polys": polys, "extra": added}
+    if len(rects) // 6 > getattr(config, "PACK_RECTS_OVER", 30000):
+        # Too many to list as text: eight bytes each (x, y as 16-bit; width, depth, angle, height as 8-bit).
+        buf = bytearray(len(rects) // 6 * 8)
+        for i in range(0, len(rects), 6):
+            x, y, w, d, a, h = rects[i:i + 6]
+            struct.pack_into("<HHBBBB", buf, i // 6 * 8, min(65535, max(0, x)), min(65535, max(0, y)),
+                             min(255, w), min(255, d), min(255, a), min(255, h))
+        out = {"rects": [], "packed": base64.b64encode(bytes(buf)).decode(), "count": len(rects) // 6, "polys": polys, "extra": added}
+    return out, how
 
 
 def label_layer(rail, ferry, bridges):
@@ -511,10 +546,10 @@ def main():
     raw_rail, raw_ferry = load("rail"), load("ferry")
     rail = rail_layer(raw_rail)
     ferry = ferry_layer(raw_ferry)
-    buildings, how = building_layer(load("buildings"))
+    buildings, how = building_layer(load("buildings"), load("buildings_extra"))
     labels = label_layer(raw_rail, raw_ferry, load("bridges")) + aero_names
 
-    n_rect, n_poly = len(buildings["rects"]) // 6, len(buildings["polys"])
+    n_rect, n_poly = buildings.get("count", len(buildings["rects"]) // 6), len(buildings["polys"])
     counts = {"water": len(water), "green": len(green), "roads": len(roads),
               "rail": len(rail), "ferry": len(ferry), "building_rects": n_rect,
               "building_polys": n_poly, "labels": len(labels), "runways": len(aero["runways"]),

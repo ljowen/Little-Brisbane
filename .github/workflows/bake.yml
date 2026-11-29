@@ -10,8 +10,8 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main, greater, houses, trees, paths]
-    paths: [config.py, fetch_osm.py, fetch_pbf.py, fetch_council_trees.py, bake.py, bake_gtfs.py, bake_flood.py, preview.html, app.html, build_preview.py, .github/workflows/bake.yml]
+    branches: [main, greater, houses, trees, paths, houses2]
+    paths: [config.py, fetch_osm.py, fetch_pbf.py, fetch_council_trees.py, fetch_overture.py, bake.py, bake_gtfs.py, bake_flood.py, preview.html, app.html, build_preview.py, .github/workflows/bake.yml]
   schedule:
     - cron: "0 18 * * 0"     # early Monday in Brisbane: pick up timetable changes
 
@@ -49,9 +49,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: data/raw
-          key: osm-pbf-${{ hashFiles('config.py', 'fetch_pbf.py') }}-
+          key: osm-pbf-${{ hashFiles('config.py', 'fetch_pbf.py', 'fetch_overture.py') }}-
           restore-keys: |
-            osm-pbf-${{ hashFiles('config.py', 'fetch_pbf.py') }}-
+            osm-pbf-${{ hashFiles('config.py', 'fetch_pbf.py', 'fetch_overture.py') }}-
 
       # One regional extract, read locally. (fetch_osm.py, which asks Overpass, still works for a small box.)
       - name: Fetch OpenStreetMap data
@@ -60,6 +60,16 @@ jobs:
         run: |
           set -o pipefail
           python3 -u fetch_pbf.py ${{ inputs.refresh && '--force' || '' }} 2>&1 | tee fetch_log.txt
+
+      # Buildings OpenStreetMap is missing. Optional: without them the map just has fewer houses.
+      - name: Fetch extra buildings from Overture
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -o pipefail
+          pip install -q overturemaps
+          python3 -u fetch_overture.py ${{ inputs.refresh && '--force' || '' }} 2>&1 | tee overture_log.txt
 
       # The council's tree-by-tree records. Optional: the bake carries on without them.
       - name: Fetch council trees
@@ -75,7 +85,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: data/raw
-          key: osm-pbf-${{ hashFiles('config.py', 'fetch_pbf.py') }}-${{ github.run_id }}
+          key: osm-pbf-${{ hashFiles('config.py', 'fetch_pbf.py', 'fetch_overture.py') }}-${{ github.run_id }}
 
       - name: Bake
         id: bake
@@ -116,7 +126,7 @@ jobs:
         if: always()
         run: |
           mkdir -p dist
-          cp fetch_log.txt bake_log.txt gtfs_log.txt flood_log.txt trees_log.txt dist/ 2>/dev/null || true
+          cp fetch_log.txt bake_log.txt gtfs_log.txt flood_log.txt trees_log.txt overture_log.txt dist/ 2>/dev/null || true
           ls -la dist data/raw 2>/dev/null > dist/files.txt || true
 
       - name: Report
