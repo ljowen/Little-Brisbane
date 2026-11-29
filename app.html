@@ -410,7 +410,7 @@ function builders(map) {
   }
   function buildingsOf(R, P, idBase) {
     let nv = (R.length / 6) * 20, ni = (R.length / 6) * 30;
-    for (const [, ring] of P) { const n = ring.length / 2; nv += 5 * n; ni += 6 * n + 3 * (n - 2); }
+    for (const [, ring, low] of P) { const n = ring.length / 2, under = low > 0 ? 1 : 0; nv += (5 + under) * n; ni += 6 * n + 3 * (n - 2) * (1 + under); }
     const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), col = new Uint8Array(nv * 3), glow = new Uint8Array(nv);
     const idx = new Uint32Array(ni);
     let v = 0, k = 0, count = idBase;
@@ -423,16 +423,18 @@ function builders(map) {
       return v++;
     };
     // pts: flat [x, y, ...] in map units, counter-clockwise seen from above.
-    function prism(pts, h, roofTris) {
+    // piece: for a part of a building, [top, outline, bottom, wall colour, roof colour, windows]
+    function prism(pts, h, roofTris, piece) {
       const id = count++, n = pts.length / 2, r1 = rnd(id), r2 = rnd(id + 99991);
       let lowG = 1e9, highG = -1e9;
       for (let i = 0; i < n; i++) { const g = groundAt(X(pts[2 * i]), Z(pts[2 * i + 1])); if (g < lowG) lowG = g; if (g > highG) highG = g; }
-      const foot = lowG - 0.6, top = (lowG + highG) / 2 + h;     // walls run from below the lowest corner to a level roof
-      lit = rnd(id + 5557) < 0.12 ? 0 : 110 + Math.floor(rnd(id + 777) * 145);
+      const floating = piece && piece[2] > 0, mid = (lowG + highG) / 2;
+      const foot = floating ? mid + piece[2] : lowG - 0.6, top = mid + h;   // walls run from below the lowest corner to a level roof
+      lit = (piece && piece[5] === 0) || rnd(id + 5557) < 0.12 ? 0 : 110 + Math.floor(rnd(id + 777) * 145);
       const old = n > 4 && h < 60 && isOld(pts);
       const walls = old ? SAND : h < 9 ? PAL.lowWall : h < 32 ? PAL.midWall : PAL.highWall;
       const roofs = old ? SLATE : h < 9 ? PAL.lowRoof : h < 32 ? PAL.midRoof : PAL.highRoof;
-      const wc = walls[Math.floor(r1 * walls.length)], rc = roofs[Math.floor(r2 * roofs.length)];
+      const wc = piece && piece[3] ? rgb(piece[3]) : walls[Math.floor(r1 * walls.length)], rc = piece && piece[4] ? rgb(piece[4]) : roofs[Math.floor(r2 * roofs.length)];
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n, px = pts[2 * i], py = pts[2 * i + 1], qx = pts[2 * j], qy = pts[2 * j + 1];
         let nx = qy - py, nz = qx - px; const len = Math.hypot(nx, nz) || 1; nx /= len; nz /= len;
@@ -448,6 +450,16 @@ function builders(map) {
         const ccw = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay) > 0;
         idx[k++] = base + t[0]; idx[k++] = base + (ccw ? t[1] : t[2]); idx[k++] = base + (ccw ? t[2] : t[1]);
       }
+      if (floating) {                                          // an overhang needs an underside
+        const under = v;
+        for (let i = 0; i < n; i++) put(X(pts[2 * i]), foot, Z(pts[2 * i + 1]), 0, -1, 0, wc, 0.7);
+        for (const t of roofTris) {
+          const ax = pts[2 * t[0]], ay = pts[2 * t[0] + 1], bx = pts[2 * t[1]], by = pts[2 * t[1] + 1];
+          const cx = pts[2 * t[2]], cy = pts[2 * t[2] + 1];
+          const ccw = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay) > 0;
+          idx[k++] = under + t[0]; idx[k++] = under + (ccw ? t[2] : t[1]); idx[k++] = under + (ccw ? t[1] : t[2]);
+        }
+      }
     }
     const QUAD = [[0, 1, 2], [0, 2, 3]], q = new Array(8);
     for (let i = 0; i < R.length; i += 6) {
@@ -459,9 +471,10 @@ function builders(map) {
       q[6] = cx - w * ca - d * sa; q[7] = cy - w * sa + d * ca;
       prism(q, R[i + 5], QUAD);
     }
-    for (const [h, ring] of P) {
+    for (const piece of P) {
+      const h = piece[0], ring = piece[1];
       const contour = []; for (let i = 0; i < ring.length; i += 2) contour.push(new THREE.Vector2(ring[i], ring[i + 1]));
-      prism(ring, h, THREE.ShapeUtils.triangulateShape(contour, []));
+      prism(ring, h, THREE.ShapeUtils.triangulateShape(contour, []), piece.length > 2 ? piece : null);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
