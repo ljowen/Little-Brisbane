@@ -1,21 +1,28 @@
 """Tiny Brisbane - shared settings for the fetch and bake scripts."""
 
 # Bounding box of the diorama (south, west, north, east), WGS84 degrees.
-# About 5.5 km square: West End to New Farm, Woolloongabba to Fortitude Valley.
-BBOX = (-27.495, 153.000, -27.445, 153.055)
+# Greater Brisbane, about 29 km by 27 km: Mt Coot-tha in the west, the Port of Brisbane
+# in the east, the airport in the north and Toohey Forest in the south.
+BBOX = (-27.575, 152.910, -27.330, 153.205)
+
+# The centre, where every building is kept. Outside it only large or tall buildings
+# survive, so the model stays light enough for a phone.
+INNER_BBOX = (-27.495, 153.000, -27.445, 153.055)
+OUTER_MIN_BUILDING_AREA = 450      # square metres
+OUTER_TALL = 12                    # metres
 
 # Stored coordinates are integers in this many metres (0.5 = half-metre grid).
 UNIT = 0.5
 
 # Simplification tolerances, metres.
-TOL_WATER = 2.0
-TOL_GREEN = 3.0
+TOL_WATER = 3.0
+TOL_GREEN = 5.0
 TOL_LINE = 1.5
 TOL_BUILDING = 1.0
 
 # Minimum areas, square metres. Raise these to shrink the output.
-MIN_WATER_AREA = 400
-MIN_GREEN_AREA = 400
+MIN_WATER_AREA = 600
+MIN_GREEN_AREA = 900
 MIN_BUILDING_AREA = 25
 
 # Buildings smaller than this footprint AND lower than this height are stored
@@ -35,8 +42,8 @@ DEFAULT_HEIGHTS = {
 }
 FALLBACK_HEIGHT = 6
 
-# Size budget for the baked map, gzipped bytes (the whole app aims for 1.5 MB).
-MAP_BUDGET_GZ = 1_000_000
+# Size budget for the baked map, gzipped bytes.
+MAP_BUDGET_GZ = 3_500_000
 
 OVERPASS_URLS = [
     "https://overpass-api.de/api/interpreter",

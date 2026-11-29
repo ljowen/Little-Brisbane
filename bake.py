@@ -20,13 +20,15 @@ of the box. Point lists are flat: [x0, y0, x1, y1, ...].
   ferry      [points, ...]                      ferry route lines
   buildings  rects: flat [cx, cy, width, depth, angle_deg, height_m] * n
              polys: [[height_m, ring], ...]     larger or taller buildings
-  labels     [[x, y, kind, name], ...]          kind: station | ferry | bridge
+  labels     [[x, y, kind, name], ...]          kind: station | ferry | bridge | airport
+  aero       runways and taxiways as point lists, aprons as polygons
+  river      [points, ...]                      centre line of the Brisbane River
 
 Map data (c) OpenStreetMap contributors, ODbL.
 """
 import datetime, gzip, json, math, os, re, sys
 
-from shapely.geometry import LineString, MultiLineString, Polygon, box
+from shapely.geometry import LineString, MultiLineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
 from shapely.ops import linemerge, polygonize, unary_union
 from shapely.validation import make_valid
@@ -140,8 +142,66 @@ def flat(points, closed=False):
 
 # ---------- layers ----------
 
-def area_layer(elements, tol, min_area, skip=lambda tags: False):
-    geoms = []
+def sea_polygons(elements):
+    """Open sea inside the box, built from coastline ways (OpenStreetMap keeps water on their right)."""
+    lines = [l for l in (element_line(el) for el in elements
+                         if el["type"] == "way" and el.get("tags", {}).get("natural") == "coastline") if l is not None]
+    if not lines:
+        return []
+    merged = linemerge(MultiLineString(lines)) if len(lines) > 1 else lines[0]
+    parts = [l for l in lines_of(merged.intersection(BOX)) if l.length > 1]
+    if not parts:
+        return []
+    faces = list(polygonize(unary_union([BOX.boundary] + parts)))
+    sea = []
+    for f in faces:
+        votes = 0
+        for l in parts:
+            if l.length < 30 or not f.intersects(l):
+                continue
+            for frac in (0.25, 0.5, 0.75):
+                d = l.length * frac
+                a, p, b2 = l.interpolate(max(0, d - 3)), l.interpolate(d), l.interpolate(min(l.length, d + 3))
+                dx, dy = b2.x - a.x, b2.y - a.y
+                n = math.hypot(dx, dy) or 1
+                if f.contains(Point(p.x + dy / n * 6, p.y - dx / n * 6)):
+                    votes += 1
+                if f.contains(Point(p.x - dy / n * 6, p.y + dx / n * 6)):
+                    votes -= 1
+        if votes > 0:
+            sea.append(f)
+    print(f"  coastline: {len(parts)} stretches, {len(faces)} pieces, {len(sea)} are sea "
+          f"({sum(f.area for f in sea)/1e6:.1f} km2)")
+    return sea
+
+
+def aero_layer(elements):
+    runways, taxi, aprons, names = [], [], [], []
+    for el in elements:
+        tags = el.get("tags", {})
+        kind = tags.get("aeroway")
+        if kind in ("runway", "taxiway") and el["type"] == "way":
+            line = element_line(el)
+            if line is not None:
+                (runways if kind == "runway" else taxi).append(line)
+        elif kind == "apron":
+            aprons.append(el)
+        elif kind == "aerodrome" and tags.get("name"):
+            c = centre_of(el)
+            if c and BOX.contains(Point(c)):
+                names.append([q(c[0]), q(c[1]), "airport", tags["name"]])
+    return {"runways": merge_clip(runways, config.TOL_LINE), "taxiways": merge_clip(taxi, 3.0),
+            "aprons": area_layer(aprons, 3.0, 400)}, names
+
+
+def river_line(elements):
+    lines = [l for l in (element_line(el) for el in elements
+                         if el["type"] == "way" and el.get("tags", {}).get("waterway") == "river") if l is not None]
+    return merge_clip(lines, 6.0)
+
+
+def area_layer(elements, tol, min_area, skip=lambda tags: False, extra=()):
+    geoms = list(extra)
     for el in elements:
         if skip(el.get("tags", {})):
             continue
@@ -335,36 +395,37 @@ def label_layer(rail, ferry, bridges):
 def main():
     print(f"Box {config.BBOX}: {WIDTH:.0f} m x {HEIGHT:.0f} m, unit {U} m")
     raw_water = load("water")
-    if any(el.get("tags", {}).get("natural") == "coastline" for el in raw_water):
-        warn("coastline ways found in the box. This bake only reads water "
-             "polygons, so check the preview for missing river or bay.")
     water = area_layer(raw_water, config.TOL_WATER, config.MIN_WATER_AREA,
-                       skip=lambda t: t.get("natural") == "coastline"
+                       skip=lambda t: t.get("natural") == "coastline" or t.get("waterway") == "river"
                        or t.get("water") in ("pool", "fountain")
-                       or t.get("tunnel") not in (None, "no"))
+                       or t.get("tunnel") not in (None, "no"),
+                       extra=sea_polygons(raw_water))
+    river = river_line(raw_water)
+    aero, aero_names = aero_layer(load("aero"))
     green = area_layer(load("green"), config.TOL_GREEN, config.MIN_GREEN_AREA)
     roads = road_layer(load("roads"))
     raw_rail, raw_ferry = load("rail"), load("ferry")
     rail = rail_layer(raw_rail)
     ferry = ferry_layer(raw_ferry)
     buildings, how = building_layer(load("buildings"))
-    labels = label_layer(raw_rail, raw_ferry, load("bridges"))
+    labels = label_layer(raw_rail, raw_ferry, load("bridges")) + aero_names
 
     n_rect, n_poly = len(buildings["rects"]) // 6, len(buildings["polys"])
     counts = {"water": len(water), "green": len(green), "roads": len(roads),
               "rail": len(rail), "ferry": len(ferry), "building_rects": n_rect,
-              "building_polys": n_poly, "labels": len(labels)}
+              "building_polys": n_poly, "labels": len(labels), "runways": len(aero["runways"]),
+              "river_lines": len(river)}
     doc = {
         "meta": {
             "schema": 1, "name": "Tiny Brisbane",
-            "bbox": list(config.BBOX), "unit": U,
+            "bbox": list(config.BBOX), "inner": list(getattr(config, "INNER_BBOX", config.BBOX)), "unit": U,
             "size": [q(WIDTH), q(HEIGHT)],
             "generated": datetime.date.today().isoformat(),
             "counts": counts,
             "attribution": "Map data (c) OpenStreetMap contributors, ODbL",
         },
         "water": water, "green": green, "roads": roads, "rail": rail,
-        "ferry": ferry, "buildings": buildings, "labels": labels,
+        "ferry": ferry, "buildings": buildings, "labels": labels, "aero": aero, "river": river,
     }
     text = json.dumps(doc, separators=(",", ":"), ensure_ascii=False)
     os.makedirs(os.path.dirname(config.OUT_FILE), exist_ok=True)

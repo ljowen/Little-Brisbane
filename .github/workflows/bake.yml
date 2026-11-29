@@ -10,8 +10,8 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main]
-    paths: [config.py, fetch_osm.py, bake.py, bake_gtfs.py, bake_flood.py, preview.html, app.html, build_preview.py, .github/workflows/bake.yml]
+    branches: [main, greater]
+    paths: [config.py, fetch_osm.py, fetch_pbf.py, bake.py, bake_gtfs.py, bake_flood.py, preview.html, app.html, build_preview.py, .github/workflows/bake.yml]
   schedule:
     - cron: "0 18 * * 0"     # early Monday in Brisbane: pick up timetable changes
 
@@ -21,16 +21,13 @@ permissions:
   id-token: write
 
 concurrency:
-  group: bake
+  group: bake-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   bake:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
 
@@ -39,7 +36,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install shapely
-        run: pip install shapely
+        run: pip install shapely osmium
 
       - name: Self-test
         if: hashFiles('tests/test_bake.py') != ''
@@ -52,24 +49,24 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: data/raw
-          key: osm-raw-${{ hashFiles('config.py') }}-
+          key: osm-pbf-${{ hashFiles('config.py', 'fetch_pbf.py') }}-
           restore-keys: |
-            osm-raw-${{ hashFiles('config.py') }}-
-            osm-raw-
+            osm-pbf-${{ hashFiles('config.py', 'fetch_pbf.py') }}-
 
-      - name: Fetch from Overpass
+      # One regional extract, read locally. (fetch_osm.py, which asks Overpass, still works for a small box.)
+      - name: Fetch OpenStreetMap data
         shell: bash
-        timeout-minutes: 22
+        timeout-minutes: 30
         run: |
           set -o pipefail
-          python3 -u fetch_osm.py ${{ inputs.refresh && '--force' || '' }} 2>&1 | tee fetch_log.txt
+          python3 -u fetch_pbf.py ${{ inputs.refresh && '--force' || '' }} 2>&1 | tee fetch_log.txt
 
       - name: Save raw OpenStreetMap data
         if: always() && hashFiles('data/raw/*.json') != ''
         uses: actions/cache/save@v4
         with:
           path: data/raw
-          key: osm-raw-${{ hashFiles('config.py') }}-${{ github.run_id }}
+          key: osm-pbf-${{ hashFiles('config.py', 'fetch_pbf.py') }}-${{ github.run_id }}
 
       - name: Bake
         id: bake
@@ -135,24 +132,34 @@ jobs:
         if: always()
         working-directory: dist
         run: |
-          git init -q -b baked
+          BRANCH=${{ github.ref == 'refs/heads/main' && 'baked' || 'baked-greater' }}
+          git init -q -b $BRANCH
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
           git commit -qm "Bake from ${GITHUB_SHA::7}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" baked
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" $BRANCH
           rm -rf .git
 
-      # Needs Settings > Pages > Source set to "GitHub Actions". Skipped quietly if not.
+      # Needs Settings > Pages > Source set to "GitHub Actions". Only the main branch goes live.
       - name: Upload the preview for Pages
-        if: always() && hashFiles('dist/index.html') != ''
-        continue-on-error: true
+        if: github.ref == 'refs/heads/main' && hashFiles('dist/index.html') != ''
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist/
 
+  deploy:
+    needs: bake
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
       - name: Deploy the preview to Pages
         id: pages
-        if: always() && hashFiles('dist/index.html') != ''
-        continue-on-error: true
         uses: actions/deploy-pages@v4

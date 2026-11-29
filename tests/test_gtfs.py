@@ -8,6 +8,11 @@ import io, json, math, os, shutil, sys, tempfile, zipfile, datetime
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
+# The tests use the small original box, whatever the real map covers.
+config.BBOX = (-27.495, 153.000, -27.445, 153.055)
+config.INNER_BBOX = config.BBOX
+config.TOL_WATER, config.TOL_GREEN, config.MIN_WATER_AREA, config.MIN_GREEN_AREA = 2.0, 3.0, 400, 400
+
 S, W, N, E = config.BBOX
 MX = math.degrees(1 / (6371008.8 * math.cos(math.radians((S + N) / 2))))
 MY = math.degrees(1 / 6371008.8)

@@ -10,3 +10,4 @@ gtfs_log.txt
 dist-live/
 data/tiny_flood.json
 flood_log.txt
+data/extract/

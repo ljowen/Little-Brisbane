@@ -32,7 +32,7 @@ R_EARTH = 6371008.8
 COS_MID = math.cos(math.radians((S + N) / 2))
 WIDTH = math.radians(E - W) * R_EARTH * COS_MID
 HEIGHT = math.radians(N - S) * R_EARTH
-CELL = 20.0
+CELL = 20.0 if max(WIDTH, HEIGHT) < 9000 else 40.0          # a wider map gets a coarser grid
 COLS, ROWS = int(math.ceil(WIDTH / CELL)), int(math.ceil(HEIGHT / CELL))
 OUT_FILE = "data/tiny_flood.json"
 ODS = "https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets"
@@ -97,7 +97,7 @@ def outline(event):
 
 def terrain():
     """Ground height in metres at every cell centre, from Terrarium tiles."""
-    z = 13
+    z = 13 if CELL <= 20 else 12
     n = 2 ** z
     tx = lambda lon: (lon + 180) / 360 * n
     ty = lambda lat: (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n
