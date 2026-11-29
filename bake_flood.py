@@ -95,8 +95,8 @@ def outline(event):
     return None, None
 
 
-def terrain():
-    """Ground height in metres at every cell centre, from Terrarium tiles."""
+def terrain(lons=None, lats=None):
+    """Ground height in metres at every cell centre (or at the given lon/lat axes), from Terrarium tiles."""
     z = 13 if CELL <= 20 else 12
     n = 2 ** z
     tx = lambda lon: (lon + 180) / 360 * n
@@ -110,8 +110,9 @@ def terrain():
             mosaic[(y - y0) * 256:(y - y0 + 1) * 256, (x - x0) * 256:(x - x0 + 1) * 256] = \
                 a[:, :, 0] * 256 + a[:, :, 1] + a[:, :, 2] / 256 - 32768
     print(f"  terrain tiles: {(x1-x0+1)*(y1-y0+1)} at zoom {z}")
-    lons = W + (np.arange(COLS) + 0.5) * CELL / WIDTH * (E - W)
-    lats = S + (np.arange(ROWS) + 0.5) * CELL / HEIGHT * (N - S)
+    if lons is None:
+        lons = W + (np.arange(COLS) + 0.5) * CELL / WIDTH * (E - W)
+        lats = S + (np.arange(ROWS) + 0.5) * CELL / HEIGHT * (N - S)
     px = (lons + 180) / 360 * n * 256 - x0 * 256 - 0.5
     py = (1 - np.arcsinh(np.tan(np.radians(lats))) / math.pi) / 2 * n * 256 - y0 * 256 - 0.5
     PX, PY = np.meshgrid(px, py)
@@ -119,6 +120,59 @@ def terrain():
     fx, fy = np.clip(PX - ix, 0, 1), np.clip(PY - iy, 0, 1)
     return (mosaic[iy, ix] * (1 - fx) * (1 - fy) + mosaic[iy, ix + 1] * fx * (1 - fy) +
             mosaic[iy + 1, ix] * (1 - fx) * fy + mosaic[iy + 1, ix + 1] * fx * fy)
+
+
+TERRAIN_CELL = 80.0     # metres between the points of the terrain surface the model is built on
+
+
+def shifted(a, dy, dx):
+    """a moved by (dy, dx) cells, edges repeated."""
+    p = np.pad(a, 3, mode="edge")
+    return p[3 + dy:3 + dy + a.shape[0], 3 + dx:3 + dx + a.shape[1]]
+
+
+def terrain_surface():
+    """A smoothed ground surface for the 3D model: heights at grid points, row 0 on the southern edge.
+
+    The source is a surface model, so city blocks and forest canopy stand proud of the real ground.
+    A 'grey opening' (lowest nearby, then highest nearby of that) knocks narrow bumps off, and a
+    light blur rounds what is left. Low-lying water is set to sea level so the river lies flat.
+    """
+    nx, ny = int(math.ceil(WIDTH / TERRAIN_CELL)) + 1, int(math.ceil(HEIGHT / TERRAIN_CELL)) + 1
+    xs, ys = np.arange(nx) * TERRAIN_CELL, np.arange(ny) * TERRAIN_CELL
+    h = terrain(W + xs / WIDTH * (E - W), S + ys / HEIGHT * (N - S)).astype(np.float32)
+    h = np.maximum(h, 0)
+    span = [(dy, dx) for dy in (-2, -1, 0, 1, 2) for dx in (-2, -1, 0, 1, 2) if dy * dy + dx * dx <= 5]
+    low = np.min([shifted(h, dy, dx) for dy, dx in span], axis=0)
+    opened = np.max([shifted(low, dy, dx) for dy, dx in span], axis=0)
+    h = np.minimum(h, opened + 1.5)
+    kernel = [(0, 0, 4), (0, 1, 2), (0, -1, 2), (1, 0, 2), (-1, 0, 2), (1, 1, 1), (1, -1, 1), (-1, 1, 1), (-1, -1, 1)]
+    for _ in range(2):
+        h = sum(shifted(h, dy, dx) * w for dy, dx, w in kernel) / 16.0
+    wet = 0
+    try:
+        doc = json.load(open(config.OUT_FILE, encoding="utf-8"))
+        u = doc["meta"]["unit"]
+        polys = []
+        for rings in doc.get("water", []):
+            ring = [(rings[0][i] * u, rings[0][i + 1] * u) for i in range(0, len(rings[0]), 2)]
+            holes = [[(r[i] * u, r[i + 1] * u) for i in range(0, len(r), 2)] for r in rings[1:]]
+            if len(ring) >= 3:
+                polys.append(shapely.Polygon(ring, holes).buffer(0))
+        if polys:
+            water = unary_union(polys)
+            shapely.prepare(water)
+            X, Y = np.meshgrid(xs, ys)
+            inside = shapely.contains_xy(water, X, Y)
+            near = np.max([shifted(inside.astype(np.uint8), dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1)], axis=0) > 0
+            flat = near & (h < 4.0)                            # tidal water and its banks; lakes up in the hills keep their height
+            h[flat] = 0
+            wet = int(flat.sum())
+    except Exception as e:                                     # noqa: BLE001
+        print(f"  (water not flattened: {e!r})")
+    print(f"  terrain surface: {nx} x {ny} points every {TERRAIN_CELL:.0f} m, {h.min():.0f} to {h.max():.0f} m, {wet} points set to sea level")
+    data = np.clip(np.round(h * 10), 0, 65535).astype("<u2")
+    return {"cell": TERRAIN_CELL, "cols": nx, "rows": ny, "data": base64.b64encode(data.tobytes()).decode()}
 
 
 def main():
@@ -161,6 +215,7 @@ def main():
                  "attribution": "Flood outlines (c) Brisbane City Council, CC BY 4.0. Terrain: Mapzen / AWS Terrain Tiles. "
                                 "Peak heights: Bureau of Meteorology."},
         "mask": base64.b64encode(mask.tobytes()).decode(), "elev": base64.b64encode(elev.tobytes()).decode(),
+        "terrain": terrain_surface(),
     }
     text = json.dumps(doc, separators=(",", ":"))
     os.makedirs(os.path.dirname(OUT_FILE), exist_ok=True)
