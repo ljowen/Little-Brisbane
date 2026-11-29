@@ -71,7 +71,7 @@
   .lab { position: absolute; left: 0; top: 0; display: none; white-space: nowrap; font-size: 11px; font-weight: 600;
          background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px 2px 6px; will-change: transform; }
   .lab::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: var(--muted); }
-  .lab.art::before { background: #e0409a; } .lab.heritage::before { background: #b08a3c; }
+  .lab.egg::before { background: #f2c230; } .lab.art::before { background: #e0409a; } .lab.heritage::before { background: #b08a3c; }
   #fireCard { display: none; align-items: center; gap: 10px; pointer-events: auto; background: var(--chip);
               border: 1px solid #e0409a; border-radius: 22px; padding: 6px 6px 6px 14px; font-size: 12.5px;
               backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
@@ -143,11 +143,11 @@
     <li>Twist two fingers to turn. Slide two fingers up or down to tilt.</li>
     <li>Tap a ferry, train or Metro to follow it.</li>
     <li>Drag the clock to see another time of day.</li>
-    <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b>, <b>?trees=off</b>, <b>?terrain=off</b> or <b>?detail=low</b> if it runs slowly.</li>
+    <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b>, <b>?trees=off</b>, <b>?yards=off</b>, <b>?terrain=off</b> or <b>?detail=low</b> if it runs slowly.</li>
     <li>Live swaps the timetable for where ferries, trains, Metro and buses really are. Without a relay of your own it is a snapshot a few minutes old.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. Public artworks stand where OpenStreetMap places them, with artists and years from Wikipedia's list where the names match; each is shown as a simple stand-in on a plinth, not a copy of the real piece. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
+  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. Public artworks are named by a label where OpenStreetMap or the council places them, with artists and years from Wikipedia's list where the names match; the works themselves are not modelled. Backyard trees, clotheslines and pools are placed by rule behind real houses. A handful of local legends are tucked around the map for you to find. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>Riverfire is a re-creation of the fireworks night, with a C-17 Globemaster flying low along the river as the Air Force has done at the real event. It is not live and not a schedule.</p>
   <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
@@ -526,6 +526,28 @@ function builders(map) {
     plant(map.wetland, 1500, 900, 5000, [7, 0.9]);
     return out;
   }
+  // A tree or two behind most houses, on the side away from the verandah. Brisbane's suburbs are leafy:
+  // mangoes, frangipani and palms in the yards, with the odd gum, jacaranda or poinciana.
+  function yardSpots() {
+    const R = map.buildings.rects || [], out = [];
+    const MIX = [0, 0.3, 4, 0.16, 5, 0.18, 1, 0.12, 2, 0.1, 3, 0.08, 6, 0.06];    // type, share: plain, mango-like dome, palm, gum, jacaranda, poinciana, pine
+    for (let i = 0; i < R.length; i += 6) {
+      if (R[i + 5] >= 9) continue;
+      let w = R[i + 2] * U, d = R[i + 3] * U, a = R[i + 4] * Math.PI / 180;
+      if (w < 5 || d < 5) continue;
+      if (d > w) { const t = w; w = d; d = t; a += Math.PI / 2; }
+      if (rnd(i + 2) < 0.5) a += Math.PI;                      // must match the way makeHouses turns the house
+      const hx = X(R[i]), hz = Z(R[i + 1]), sa = Math.sin(a), ca = Math.cos(a);
+      const n = rnd(i + 11) < 0.34 ? 0 : rnd(i + 12) < 0.3 ? 2 : 1;
+      for (let k = 0; k < n; k++) {
+        const lx = (rnd(i + 13 + k) - 0.5) * w * 1.1, lz = -(d / 2 + 4 + rnd(i + 17 + k) * 7), r = rnd(i + 21 + k);
+        let type = 0, sum = 0; for (let m = 0; m < MIX.length; m += 2) { sum += MIX[m + 1]; if (r < sum) { type = MIX[m]; break; } }
+        out.push(hx + ca * lx + sa * lz, hz - sa * lx + ca * lz, type, 0.5 + rnd(i + 25 + k) * 0.4);
+      }
+    }
+    return out;
+  }
+
   // ----- raised bridges -----
   // Each bridge line becomes a deck that ramps up from the ground at its loose ends and stays level
   // where it joins another bridge. Heights are toy-sized: enough for a ferry to pass under.
@@ -699,6 +721,7 @@ function builders(map) {
       mesh.setMatrixAt(k++, m.compose(c.set(b.x, b.y / 2, b.z), q.identity(), sc.set(9, b.y, 9)));
     }
     mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.climb = [0, 1, 2, 3, 4, 5, 6].map(i => node(-SPAN - bay * 2.4 + i * bay * 0.42, 1, true));   // up the top chord toward a peak
     return mesh;
   }
   // Where the line runs underground or under a roof, so trains and Metro can vanish there.
@@ -745,7 +768,7 @@ function builders(map) {
     }
     return upGeometry(pos, idx);
   }
-  return { W, H, flatPolys, ribbons, land, buildings, treeSpots, bridges, storyBridge, track, tunnels, paint };
+  return { W, H, flatPolys, ribbons, land, buildings, treeSpots, yardSpots, bridges, storyBridge, track, tunnels, paint };
 }
 
 // Minimal GTFS-realtime reader: just the vehicle positions.
@@ -1500,9 +1523,35 @@ function makeHouses(map, scene) {
     g.setAttribute("wallColor", new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3));
     return g;
   };
+  // In the back yard: a rotary clothesline behind about one house in four, a pool behind one in eleven.
+  const hoist = (() => { const k = Kit().limb(V(0, 0, 0), V(0, 2.3, 0), 0.07, 0.06, "#b9bfc6", 4);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; k.limb(V(0, 2.2, 0), V(Math.cos(a) * 1.9, 2.5, Math.sin(a) * 1.9), 0.04, 0.03, "#b9bfc6", 3); }
+    k.add(new THREE.BoxGeometry(2.4, 0.03, 2.4).rotateY(0.4).translate(0, 2.45, 0), "#eef1f3");
+    for (const [x, c] of [[-0.6, "#e8574a"], [0.2, "#3d7fc4"], [0.8, "#f4efe6"]]) k.box(x, 2.0, 0.5, 0.5, 0.75, 0.04, c);       // washing
+    return k.done(); })();
+  const pool = Kit().box(0, 0.18, 0, 8, 0.36, 4.4, "#f1ece0").box(0, 0.2, 0, 7.2, 0.36, 3.6, "#6fc8e8").done();
+  const yardMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  function yardThings(low) {
+    const made = [];
+    for (const [shape, seed, chance, lx0, back] of [[hoist, 31, 0.24, 0.28, 3.6], [pool, 37, 0.09, -0.15, 6.5]]) {
+      const list = low.filter(i => rnd(i + seed) < chance && R[i + 2] > 9 && R[i + 3] > 9);
+      if (!list.length) continue;
+      const mesh = new THREE.InstancedMesh(shape.clone(), yardMat, list.length);
+      list.forEach((i, n) => {
+        let w = R[i + 2] * U, d = R[i + 3] * U, a = R[i + 4] * Math.PI / 180;
+        if (d > w) { const t = w; w = d; d = t; a += Math.PI / 2; }
+        if (rnd(i + 2) < 0.5) a += Math.PI;
+        const lx = lx0 * w, lz = -(d / 2 + back), sa = Math.sin(a), ca = Math.cos(a);
+        const x = R[i] * U - W / 2 + ca * lx + sa * lz, z = H / 2 - R[i + 1] * U - sa * lx + ca * lz;
+        q.setFromAxisAngle(UP, a); mesh.setMatrixAt(n, m4.compose(p.set(x, groundAt(x, z) + 0.15, z), q, sc.set(1, 1, 1)));
+      });
+      mesh.castShadow = true; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; scene.add(mesh); made.push(mesh);
+    }
+    return made;
+  }
   function build(ch, fancy) {
     const low = ch.list.filter(i => R[i + 5] < 9), high = ch.list.filter(i => R[i + 5] >= 9);
-    const extras = fancy && BINS ? [binsFor(low, 0, "am"), binsFor(low, 1, "pm")].filter(Boolean) : [];
+    const extras = (fancy && BINS ? [binsFor(low, 0, "am"), binsFor(low, 1, "pm")].filter(Boolean) : []).concat(fancy ? yardThings(low) : []);
     return extras.concat([[low, fancy ? queenslander : pitched], [high, fancy ? block : flat]].filter(a => a[0].length).map(([list, geo]) => {
       const g = copyOf(geo, list.length), wall = g.attributes.wallColor.array, mesh = new THREE.InstancedMesh(g, mat, list.length);
       list.forEach((i, n) => {
@@ -1572,7 +1621,7 @@ function makeMarkers(map, scene) {
     (grid.get(k) || grid.set(k, []).get(k)).push(items.length);
     items.push({ x: wx, z: wz, kind: shapes[kind] ? kind : "sculpture", colour: BRIGHT[Math.floor(rnd(seed) * BRIGHT.length)], turn: rnd(seed + 5) * 6.283 });
   };
-  (map.art || []).forEach(([x, y, kind], i) => add(x, y, kind, i));
+  // Artworks are named by a label only. A generic stand-in on a plinth said nothing true about the piece.
   (map.heritage || []).forEach(([x, y], i) => add(x + 14, y - 14, "heritage", i + 9999));   // beside the door, not in it
   for (const kind in shapes) { const m = new THREE.InstancedMesh(shapes[kind], mat, 220); m.setColorAt(0, BRIGHT[0]); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m); meshes[kind] = m; }
   const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(1.5, 1.5, 1.5), UP = new THREE.Vector3(0, 1, 0);
@@ -1809,6 +1858,101 @@ function makeStreets(map, scene, B, addChunked) {
   };
 }
 
+// ---------- local legends ----------
+// Small nods to Brisbane folklore and habits. Places, creatures and props only: no real person is drawn.
+function makeEggs(map, scene, B, worldOf, story) {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), glow = new THREE.MeshBasicMaterial({ color: "#ff3b30" });
+  const put = (geo, at, scale, turn, material) => { const m = new THREE.Mesh(geo, material || mat); m.position.set(at[0], groundAt(at[0], at[1]), at[1]); m.scale.setScalar(scale || 1); m.rotation.y = turn || 0; m.castShadow = true; scene.add(m); return m; };
+  const inMap = at => Math.abs(at[0]) < map.meta.size[0] * map.meta.unit / 2 && Math.abs(at[1]) < map.meta.size[1] * map.meta.unit / 2;
+
+  // The Nephilim: campus legend has giants living in the tunnels under the university's Great Court.
+  const court = worldOf(-27.4975, 153.0131);
+  let giant = null, hatch = null;
+  if (inMap(court)) {
+    const k = Kit(), stone = "#6f7480";
+    k.limb(V(0, 2.1, 0.4), V(0.3, 0, 0.45), 0.4, 0.3, stone, 5).limb(V(0, 2.1, -0.4), V(-0.3, 0, -0.45), 0.4, 0.3, stone, 5);
+    k.limb(V(0, 2.0, 0), V(0.1, 3.9, 0), 0.62, 0.85, stone, 6).limb(V(0.1, 3.7, 0.95), V(0.5, 1.6, 1.15), 0.26, 0.2, stone, 4).limb(V(0.1, 3.7, -0.95), V(0.4, 1.7, -1.15), 0.26, 0.2, stone, 4);
+    k.blob(0.2, 4.4, 0, 0.55, 1, stone, 1);
+    for (const z of [-0.2, 0.2]) k.blob(0.68, 4.48, z, 0.09, 1, "#fff2a8", 0);
+    giant = put(k.done(), court, 3.4);
+    const h = Kit().add(new THREE.CylinderGeometry(2.2, 2.2, 0.25, 12).translate(0, 0.3, 0), "#2b2d33");
+    for (const z of [-0.5, 0.5]) h.blob(0.3, 0.55, z, 0.22, 1, "#fff2a8", 0);
+    hatch = put(h.done(), court, 1.4);
+  }
+  // A succulent Chinese meal, on Duncan Street in the Valley, where the 1991 arrest that launched the phrase took place.
+  const meal = worldOf(-27.4571, 153.0336);
+  if (inMap(meal)) {
+    const k = Kit().add(new THREE.CylinderGeometry(1.5, 1.5, 0.12, 14).translate(0, 1.5, 0), "#f7f4ee").limb(V(0, 0, 0), V(0, 1.45, 0), 0.25, 0.12, "#8a8f96", 5);
+    k.add(new THREE.CylinderGeometry(0.75, 0.75, 0.05, 12).translate(0, 1.6, 0), "#c9483a");                         // lazy Susan
+    [[0.45, 0, "#e9b44c"], [-0.3, 0.4, "#c2552d"], [-0.25, -0.45, "#7fae5a"], [0.95, 0.75, "#f4efe6"], [-1.0, 0.3, "#f4efe6"]].forEach(([x, z, c]) => {
+      k.add(new THREE.CylinderGeometry(0.3, 0.22, 0.14, 10).translate(x, 1.7, z), "#fbfbf9"); k.blob(x, 1.8, z, 0.2, 0.6, c, 0); });
+    for (const a of [0.6, 3.7]) { const x = Math.cos(a) * 2.2, z = Math.sin(a) * 2.2; k.box(x, 0.9, z, 0.9, 0.1, 0.9, "#b0412f").box(x * 1.18, 1.5, z * 1.18, 0.9, 1.2, 0.12, "#b0412f"); }
+    put(k.done(), meal, 1.8);
+  }
+  // A strawberry sundae at the showgrounds, for the Ekka.
+  const ekka = worldOf(-27.4500, 153.0335);
+  if (inMap(ekka)) {
+    const k = Kit().add(new THREE.ConeGeometry(1.6, 3.2, 10).rotateX(Math.PI).translate(0, 1.6, 0), "#e6c48a");
+    k.blob(0, 3.6, 0, 1.7, 0.9, "#f7b4c4", 1).blob(0, 4.9, 0, 1.2, 0.9, "#fdf6ee", 1).blob(0, 5.9, 0, 0.5, 1.1, "#d7263d", 0);
+    put(k.done(), ekka, 2.2);
+  }
+  // The television masts on Mt Coot-tha, with their red lights. Positions are approximate.
+  const lamps = [];
+  for (const [lat, lon, tall] of [[-27.4672, 152.9462, 150], [-27.4653, 152.9463, 175], [-27.4634, 152.9470, 160], [-27.4614, 152.9482, 140]]) {
+    const at = worldOf(lat, lon); if (!inMap(at)) continue;
+    const k = Kit();
+    for (let i = 0; i < 6; i++) k.limb(V(0, tall * i / 6, 0), V(0, tall * (i + 1) / 6, 0), 2.2 - i * 0.3, 1.9 - i * 0.3, i % 2 ? "#f4f4f2" : "#d8432f", 4);
+    put(k.done(), at, 1);
+    for (const f of [1, 0.6]) { const l = put(new THREE.IcosahedronGeometry(2.6, 0), at, 1, 0, glow); l.position.y += tall * f; l.castShadow = false; lamps.push(l); }
+  }
+  // The bridge climb: a line of climbers in grey overalls heading up the Story Bridge.
+  if (story && story.userData.climb) {
+    const k = Kit().limb(V(0, 2.1, 0.3), V(0, 0, 0.32), 0.3, 0.24, "#8d949c", 5).limb(V(0, 2.1, -0.3), V(0, 0, -0.32), 0.3, 0.24, "#8d949c", 5)
+      .limb(V(0, 2.0, 0), V(0, 3.7, 0), 0.5, 0.6, "#8d949c", 6).blob(0, 4.2, 0, 0.45, 1, "#dcae86", 1);
+    const g = k.done(), mesh = new THREE.InstancedMesh(g, mat, story.userData.climb.length), m4 = new THREE.Matrix4();
+    story.userData.climb.forEach((v, i) => mesh.setMatrixAt(i, m4.makeScale(1.3, 1.3, 1.3).setPosition(v.x, v.y + 1.2, v.z)));
+    mesh.frustumCulled = false; scene.add(mesh);
+  }
+  // Flying foxes leaving their camps at dusk, streaming down the river.
+  let line = null;
+  for (const pts of map.river || []) { const T = B.track(pts); if (!line || T.length > line.length) line = T; }
+  const batGeo = new THREE.BufferGeometry();
+  batGeo.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, -1.2, 0.3, 3.2, 1.6, 0, 0, 0, 0, 0, 1.6, 0, 0, -1.2, 0.3, -3.2], 3));
+  const bats = new THREE.InstancedMesh(batGeo, new THREE.MeshBasicMaterial({ color: "#2a2430", side: THREE.DoubleSide }), 160);
+  bats.count = 0; bats.frustumCulled = false; scene.add(bats);
+  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  let near = 0, nearKey = "";
+  return {
+    labels: [[court, "The Nephilim's tunnels · campus legend"], [meal, "A succulent Chinese meal · 1991"], [ekka, "The Ekka · strawberry sundaes every August"],
+             [worldOf(-27.4838, 152.9966), "Regatta Hotel · two women chained themselves to the bar, 1965"], [worldOf(-27.4760, 153.0205), "World Expo 88 was held here"]].filter(l => inMap(l[0])),
+    update(view, night, t) {
+      const wall = performance.now() / 1000, deep = t < 4.5 * 3600 || t > 23 * 3600;
+      if (giant) {                                             // out in the small hours, a pair of eyes under a hatch otherwise
+        giant.visible = deep; hatch.visible = !deep;
+        if (deep) { const a = wall * 0.05; giant.position.set(court[0] + Math.cos(a) * 34, groundAt(court[0], court[1]), court[1] + Math.sin(a) * 34); giant.rotation.y = -a - Math.PI / 2; }
+      }
+      const blink = night > 0.3 && Math.floor(wall * 0.8) % 2 === 0;
+      for (const l of lamps) l.visible = blink;
+      const hour = t / 3600, dusk = line && hour > 17.6 && hour < 19.6 ? Math.sin((hour - 17.6) / 2 * Math.PI) : 0;
+      let n = 0;
+      if (dusk > 0.05 && view.dist < 9000) {
+        const key = Math.round(view.tx / 300) + "," + Math.round(view.tz / 300);
+        if (key !== nearKey) { nearKey = key; let best = 1e18; for (let d = 0; d <= line.length; d += 120) { const c = line.at(d), q2 = (c[0] - view.tx) ** 2 + (c[1] - view.tz) ** 2; if (q2 < best) { best = q2; near = d; } } }
+        const count = Math.round(160 * dusk);
+        for (let i = 0; i < count; i++) {
+          const d = near + ((rnd(i + 900) * 5000 + wall * 13) % 5000) - 2500;
+          if (d < 20 || d > line.length - 20) continue;
+          const a = line.at(d - 15), b = line.at(d + 15), c = line.at(d); let tx = b[0] - a[0], tz = b[1] - a[1]; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
+          const off = (rnd(i + 950) - 0.5) * 260 + Math.sin(wall * 0.3 + i) * 20;
+          quat.setFromAxisAngle(UP, Math.atan2(-tz, tx)); scl.set(1.6, 1 + 2.5 * Math.sin(wall * 9 + i * 1.7), 1.6);
+          bats.setMatrixAt(n++, m4.compose(pos.set(c[0] + tz * off, 95 + rnd(i + 970) * 70 + Math.sin(wall * 0.7 + i) * 6, c[1] - tx * off), quat, scl));
+        }
+      }
+      bats.count = n; bats.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+
 // ---------- Riverfire ----------
 // A re-creation of Brisbane's river fireworks night: shells burst over barges moored between South
 // Bank and the Story Bridge, and a C-17 Globemaster flies low along the river through the city.
@@ -2019,7 +2163,8 @@ function makeKoalas(spots, scene) {
 // ---------- trees ----------
 // Eight simple tree shapes. Jacarandas turn purple in October and November and poincianas red from
 // November to February, going by today's date in Brisbane.
-function makeTrees(spots, scene) {
+// farthest: beyond this camera distance the trees are hidden. closeUp: how near the branching versions appear. square: chunk size.
+function makeTrees(spots, scene, farthest, closeUp, square) {
   const month = new Date(Date.now() + 10 * 3600e3).getUTCMonth() + 1;
   const jac = month === 10 || month === 11, poin = month >= 11 || month <= 2;
   // type: [trunk height, trunk radius, trunk colour, crown radius, crown squash, crown colour, cone?]
@@ -2053,7 +2198,7 @@ function makeTrees(spots, scene) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const fancy = DETAIL ? fancyTrees(jac, poin) : null;
   // Group into 1 km squares, one mesh per tree type in each, so only nearby trees are ever drawn.
-  const CELL = 1000, cells = new Map();
+  const CELL = square || 1000, cells = new Map();
   for (let i = 0; i < spots.length; i += 4) {
     const k = Math.floor(spots[i] / CELL) + "," + Math.floor(spots[i + 1] / CELL);
     const cell = cells.get(k) || cells.set(k, { cx: (Math.floor(spots[i] / CELL) + 0.5) * CELL, cz: (Math.floor(spots[i + 1] / CELL) + 0.5) * CELL, by: KINDS.map(() => []) }).get(k);
@@ -2079,7 +2224,7 @@ function makeTrees(spots, scene) {
   };
   for (const cell of cells.values()) {
     cell.by.forEach(list => { total += list.length; });
-    chunks.push({ cell, sphere: new THREE.Sphere(new THREE.Vector3(cell.cx, groundAt(cell.cx, cell.cz), cell.cz), CELL * 0.72 + 90), far: build(cell, geos), near: null, on: 0 });
+    chunks.push({ cell, sphere: new THREE.Sphere(new THREE.Vector3(cell.cx, groundAt(cell.cx, cell.cz), cell.cz), CELL * 0.72 + 90), far: null, near: null, on: 0 });
   }
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
   return {
@@ -2087,15 +2232,16 @@ function makeTrees(spots, scene) {
     update(camera, dist, tx, tz) {                             // returns true when the set of visible trees changed
       pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);
       let changed = false;
-      const reach = (900 + CELL * 0.7) ** 2;
+      const reach = ((closeUp || 900) + CELL * 0.7) ** 2;
       for (const ch of chunks) {
         // 0 hidden, 1 simple shapes, 2 the branching versions (only close to where you are looking)
-        let on = dist < 12000 && frustum.intersectsSphere(ch.sphere) ? 1 : 0;
+        let on = dist < (farthest || 12000) && frustum.intersectsSphere(ch.sphere) ? 1 : 0;
+        if (on && !ch.far) ch.far = build(ch.cell, geos);        // made the first time they are needed
         if (on && fancy && dist < 2200 && (ch.cell.cx - tx) ** 2 + (ch.cell.cz - tz) ** 2 < reach) on = 2;
         if (on === ch.on) continue;
         if (on === 2 && !ch.near) ch.near = build(ch.cell, fancy);   // made the first time they are needed
         ch.on = on; changed = true;
-        for (const m of ch.far) m.visible = on === 1;
+        for (const m of ch.far || []) m.visible = on === 1;
         if (ch.near) for (const m of ch.near) m.visible = on === 2;
       }
       return changed;
@@ -2573,15 +2719,16 @@ function start(map, transit, flood) {
   for (const g of B.buildings(BIG ? 2200 : 3000)) add(g.geometry, M.building, true, true);
   let houses = null;
   if (HOUSES) { try { houses = makeHouses(map, scene); } catch (e) { console.warn("No houses:", e); } }
-  let forest = null;
+  let forest = null, yards = null;
   let birds = null, koalas = null;
   if (QUERY.get("trees") !== "off") {
     const spots = B.treeSpots(BIG);
     try { forest = makeTrees(spots, scene); } catch (e) { console.warn("No trees:", e); }
+    if (QUERY.get("yards") !== "off") { try { yards = makeTrees(B.yardSpots(), scene, 5200, 260, 500); } catch (e) { console.warn("No backyard trees:", e); } }
     try { birds = makeBirds(spots, scene); } catch (e) { console.warn("No birds:", e); }
     try { koalas = makeKoalas(spots, scene); } catch (e) { console.warn("No koalas:", e); }
   }
-  let air = null, sights = null, markers = null, riverfire = null, leisure = null, streets = null;
+  let air = null, sights = null, markers = null, riverfire = null, leisure = null, streets = null, eggs = null;
   let traffic = null;
   try { BR.heights.hide = B.tunnels(); BR.heights.hide.bus = BR.heights.hide.metro; } catch (e) { console.warn("No tunnel data:", e); }
   BR.heights.bus = BR.heights.metro;                           // buses ride the same road decks as Metro
@@ -2767,10 +2914,12 @@ function start(map, transit, flood) {
   }
   const extraLabels = (map.art || []).map(([x, y, kind, name, artist, year]) => [x, y, "art", name + (artist ? " · " + artist : "") + (year ? (artist ? ", " : " · ") + year : "")])
     .concat((map.heritage || []).map(([x, y, name]) => [x, y, "heritage", name]));
-  const labs = (map.labels || []).concat(extraLabels).map(([x, y, kind, name]) => {
+  if (DETAIL) { try { eggs = makeEggs(map, scene, B, worldOf, story); } catch (e) { console.warn("No local legends:", e); } }
+  const eggLabels = eggs ? eggs.labels.map(([at, name]) => [(at[0] + W / 2) / map.meta.unit, (H / 2 - at[1]) / map.meta.unit, "egg", name]) : [];
+  const labs = (map.labels || []).concat(extraLabels, eggLabels).map(([x, y, kind, name]) => {
     const el = document.createElement("div"); el.className = "lab " + kind; el.textContent = name;
     $("labels").appendChild(el);
-    return { el, x: x * map.meta.unit - W / 2, z: H / 2 - y * map.meta.unit, w: name.length * 6.4 + 30, on: false, order: kind === "sight" ? -1 : kind === "bridge" ? 0 : kind === "art" ? 2 : kind === "heritage" ? 3 : 1, near: kind === "art" || kind === "heritage" ? 1500 : 0 };
+    return { el, x: x * map.meta.unit - W / 2, z: H / 2 - y * map.meta.unit, w: name.length * 6.4 + 30, on: false, order: kind === "sight" ? -1 : kind === "bridge" ? 0 : kind === "art" ? 2 : kind === "heritage" ? 3 : 1, near: kind === "art" || kind === "heritage" ? 1500 : kind === "egg" ? 2600 : 0 };
   });
   const lv = new THREE.Vector3();
   function placeLabels() {
@@ -2816,6 +2965,7 @@ function start(map, transit, flood) {
     if (markers) markers.update(view);
     if (riverfire) riverfire.update();
     if (leisure) leisure.update(view, night);
+    if (eggs) eggs.update(view, night, clock.t);
     if (streets) streets.update(view, night);
     view.pitch = Math.min(1.38, Math.max(0.12, view.pitch));   // tilt almost to street level
     view.dist = Math.min(FAR, Math.max(45, view.dist));         // close enough to count a koala's ears
@@ -2833,6 +2983,7 @@ function start(map, transit, flood) {
     const wantLines = view.dist < 4200;                        // further out the paint is thinner than a pixel
     if (wantLines !== linesShown) { linesShown = wantLines; for (const m of lineMeshes) m.visible = wantLines; }
     if (forest && forest.update(camera, view.dist, view.tx, view.tz)) shadowAt.x = 1e9;   // new trees in view: redraw the shadows
+    if (yards && yards.update(camera, view.dist, view.tx, view.tz)) shadowAt.x = 1e9;
     if (houses) { const [changed, more] = houses.update(camera, view.dist, view.tx, view.tz, clock.t); if (changed) shadowAt.x = 1e9; if (more) invalidate(); }
     aimShadows(false);
     placeLabels();
