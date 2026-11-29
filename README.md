@@ -51,6 +51,9 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   C-17 pass. Public art (OpenStreetMap, council data and Wikipedia's list) and heritage places
   (Wikipedia's Heritage of Brisbane category) are marked and labelled.
 
+- Streets and services (done): grey roads with white lines, street lights and timber power poles
+  along the streets, real transmission lines and towers, and every bus route on the timetable.
+
 ## Live positions
 
 Translink's live feeds send no cross-origin header, so a web page cannot read them directly.

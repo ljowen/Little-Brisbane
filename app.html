@@ -144,10 +144,10 @@
     <li>Tap a ferry, train or Metro to follow it.</li>
     <li>Drag the clock to see another time of day.</li>
     <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b>, <b>?trees=off</b>, <b>?terrain=off</b> or <b>?detail=low</b> if it runs slowly.</li>
-    <li>Live swaps the timetable for where ferries, trains and Metro really are. Without a relay of your own it is a snapshot a few minutes old.</li>
+    <li>Live swaps the timetable for where ferries, trains, Metro and buses really are. Without a relay of your own it is a snapshot a few minutes old.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. The cars, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. Public artworks stand where OpenStreetMap places them, with artists and years from Wikipedia's list where the names match; each is shown as a simple stand-in on a plinth, not a copy of the real piece. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
+  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. The cars, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. Public artworks stand where OpenStreetMap places them, with artists and years from Wikipedia's list where the names match; each is shown as a simple stand-in on a plinth, not a copy of the real piece. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>Riverfire is a re-creation of the fireworks night, with a C-17 Globemaster flying low along the river as the Air Force has done at the real event. It is not live and not a schedule.</p>
   <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
@@ -776,6 +776,7 @@ const KIND = {
   ferry: { cars: 1, len: 46, wide: 15, high: 5, y: 0.9, gap: 0, colour: "#1f74c4", body: "#ffffff", max: 96 },
   rail:  { cars: 6, len: 30, wide: 9, high: 9, y: 3.1, gap: 3, colour: "#f2c230", body: "#dfe3e6", max: 600 },
   metro: { cars: 3, len: 15, wide: 7, high: 7, y: 2.5, gap: 1.5, colour: "#19a7b8", body: "#19a7b8", max: 240 },
+  bus:   { cars: 1, len: 19, wide: 6, high: 6.4, y: 1.9, gap: 0, colour: "#3d7fc4", body: "#3d7fc4", max: 1500 },
 };
 // Each fits a 1 x 1 x 1 box and is stretched to size, like the plain boxes they replace.
 function fleetModels() {
@@ -803,7 +804,7 @@ function fleetModels() {
     for (const z of [-0.3, 0.3]) k.box(0.503, -0.18, z, 0.01, 0.08, 0.14, "#fff3c4");
     return k.done();
   };
-  return { ferry, rail: car(0.4, 0.14, "#c5ccd2"), metro: car(0.42, 0.1, "#f4f6f7") };
+  return { ferry, rail: car(0.4, 0.14, "#c5ccd2"), metro: car(0.42, 0.1, "#f4f6f7"), bus: car(0.4, 0.12, "#f4f6f7") };
 }
 function makeFleet(transit, map, scene, heights) {
   const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
@@ -824,7 +825,8 @@ function makeFleet(transit, map, scene, heights) {
     patterns.push({ id: patterns.length, name: route[1], long: route[2], head: headsign || "",
                     mode: route[0], path, keys, k, starts, t0: keys[0], t1: keys[keys.length - 2],
                     // Translink colours every ferry teal, which vanishes against the river, so ferries keep CityCat blue.
-                    colour: new THREE.Color(route[0] !== "ferry" && /^[0-9a-f]{6}$/.test(route[3]) ? "#" + route[3] : kind.colour) });
+                    // Its one colour for all buses is the Metro's pink, so buses get their own blue.
+                    colour: new THREE.Color(route[0] !== "ferry" && route[0] !== "bus" && /^[0-9a-f]{6}$/.test(route[3]) ? "#" + route[3] : kind.colour) });
   }
   const box = new THREE.BoxGeometry(1, 1, 1), meshes = {}, used = {};
   const shapes = DETAIL ? fleetModels() : null, fleetMat = DETAIL ? tintMaterial() : null;
@@ -869,7 +871,7 @@ function makeFleet(transit, map, scene, heights) {
   // Each vehicle keeps to one side of its line (trains and Metro to the left, as on Queensland's
   // network; ferries to starboard), so opposite directions pass side by side. Vehicles heading the
   // same way that would overlap are moved one more lane across, as if on the next track or berth.
-  const LANE = { ferry: 15, rail: 5.5, metro: 4 }, NEAR = { ferry: 62, rail: 205, metro: 52 };
+  const LANE = { ferry: 15, rail: 5.5, metro: 4, bus: 3.4 }, NEAR = { ferry: 62, rail: 205, metro: 52, bus: 24 };
   const lanes = new Map(), queue = [];
   let frame = 0;
   function centre(v) {                                         // where the vehicle is on its line, and which way it points
@@ -884,17 +886,18 @@ function makeFleet(transit, map, scene, heights) {
     frame++;
     const order = queue.slice(0, n).sort((a, b) => a.id - b.id);
     for (const v of order) centre(v);
+    const near = new Map(), SQ = 220;
     for (let i = 0; i < order.length; i++) {
-      const a = order[i], reach = NEAR[a.mode] ** 2;
+      const a = order[i], reach = NEAR[a.mode] ** 2, gx = Math.floor(a.cx / SQ), gz = Math.floor(a.cz / SQ);
       let k = 0;
       for (; k < 3; k++) {
         let clash = false;
-        for (let j = 0; j < i && !clash; j++) {
-          const b = order[j];
-          clash = b.mode === a.mode && b.slot === k && a.hx * b.hx + a.hz * b.hz > 0.2 && (a.cx - b.cx) ** 2 + (a.cz - b.cz) ** 2 < reach;
+        for (let u = -1; u <= 1 && !clash; u++) for (let w = -1; w <= 1 && !clash; w++) for (const b of near.get((gx + u) + "," + (gz + w)) || []) {
+          if (b.mode === a.mode && b.slot === k && a.hx * b.hx + a.hz * b.hz > 0.2 && (a.cx - b.cx) ** 2 + (a.cz - b.cz) ** 2 < reach) { clash = true; break; }
         }
         if (!clash) break;
       }
+      const cellKey = gx + "," + gz; (near.get(cellKey) || near.set(cellKey, []).get(cellKey)).push(a);
       a.slot = k;
       const want = (0.5 + k) * LANE[a.mode] * (a.mode === "ferry" ? -1 : 1), had = lanes.get(a.id);
       const now = had ? had.side + (want - had.side) * 0.12 : want;   // drift across, never jump
@@ -923,7 +926,7 @@ function makeFleet(transit, map, scene, heights) {
   }
 
   // --- live positions: snap each reported vehicle to the nearest track or river path it could be on ---
-  const byRoute = {}, byMode = { ferry: new Set(), rail: new Set(), metro: new Set() }, colourOf = {};
+  const byRoute = {}, byMode = { ferry: new Set(), rail: new Set(), metro: new Set(), bus: new Set() }, colourOf = {};
   for (const p of patterns) { (byRoute[p.name] || (byRoute[p.name] = new Set())).add(p.path); byMode[p.mode].add(p.path); colourOf[p.name] = p.colour; }
   function snap(mode, name, x, z) {
     let best = null, bestD = 75 * 75;
@@ -993,7 +996,7 @@ function makeFleet(transit, map, scene, heights) {
     return counts;
   }
   const lower = (a, v) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; } return lo; };
-  const counts = { ferry: 0, rail: 0, metro: 0 }, live = [];   // live: every vehicle on the map this frame
+  const counts = { ferry: 0, rail: 0, metro: 0, bus: 0 }, live = [];   // live: every vehicle on the map this frame
   let nLive = 0;
 
   const pool = [];
@@ -1645,6 +1648,103 @@ function makeLeisure(map, scene, B, worldOf) {
         put("rope", h.fx + h.rx * 0.5, y + 4.6, h.fz + h.rz * 0.5, 0, null, 0.14, Math.max(0.5, h.top - y - 4.6), 0.14);
       });
       for (const name in meshes) { const m = meshes[name]; m.count = used[name]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+    },
+  };
+}
+
+// ---------- power lines and street lights ----------
+// Transmission lines and their towers are real (OpenStreetMap). Street lights and the timber poles
+// with their wires are placed at regular spacing along real streets: plausible, not surveyed.
+function makeStreets(map, scene, B, addChunked) {
+  const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
+  const steel = new THREE.MeshLambertMaterial({ vertexColors: true }), UP = new THREE.Vector3(0, 1, 0);
+  // --- the grid: towers at every point of a mapped line, three wires sagging between them ---
+  const power = map.power || { lines: [] }, wirePos = [], seen = new Set(), towers = [];
+  for (const [kind, pts] of power.lines || []) {
+    const n = pts.length / 2, top = kind ? 15 : 36, arm = kind ? 1.6 : 7;
+    const P = []; for (let i = 0; i < n; i++) { const x = pts[2 * i] * U - W / 2, z = H / 2 - pts[2 * i + 1] * U; P.push([x, z, groundAt(x, z) + top]); }
+    for (let i = 0; i < n; i++) {
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], key = pts[2 * i] + "," + pts[2 * i + 1];
+      if (!seen.has(key)) { seen.add(key); towers.push([P[i][0], P[i][1], Math.atan2(-(b[1] - a[1]), b[0] - a[0]), kind]); }
+    }
+    for (let i = 0; i + 1 < n; i++) {
+      const a = P[i], b = P[i + 1]; let tx = b[0] - a[0], tz = b[1] - a[1]; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
+      if (len > 900) continue;                                 // a gap in the data, not a span
+      for (const off of kind ? [-arm, arm] : [-arm, 0, arm]) {
+        const ox = tz * off, oz = -tx * off, sag = Math.min(9, len * 0.035), wide = kind ? 0.18 : 0.3;
+        for (let k = 0; k < 6; k++) {
+          const f0 = k / 6, f1 = (k + 1) / 6, y0 = a[2] + (b[2] - a[2]) * f0 - sag * 4 * f0 * (1 - f0), y1 = a[2] + (b[2] - a[2]) * f1 - sag * 4 * f1 * (1 - f1);
+          const x0 = a[0] + (b[0] - a[0]) * f0 + ox, z0 = a[1] + (b[1] - a[1]) * f0 + oz, x1 = a[0] + (b[0] - a[0]) * f1 + ox, z1 = a[1] + (b[1] - a[1]) * f1 + oz;
+          const wx = tz * wide, wz = -tx * wide;
+          wirePos.push(x0 - wx, y0, z0 - wz, x1 - wx, y1, z1 - wz, x1 + wx, y1, z1 + wz, x0 - wx, y0, z0 - wz, x1 + wx, y1, z1 + wz, x0 + wx, y0, z0 + wz);
+        }
+      }
+    }
+  }
+  if (wirePos.length) {
+    const g = new THREE.BufferGeometry(), nrm = new Float32Array(wirePos.length); for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
+    g.setAttribute("position", new THREE.Float32BufferAttribute(wirePos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
+    for (const m of addChunked(g, new THREE.MeshLambertMaterial({ color: "#5d6470", side: THREE.DoubleSide }), false)) m.frustumCulled = true;
+  }
+  const pylon = (() => { const k = Kit(); for (const [x, z] of [[4, 4], [4, -4], [-4, 4], [-4, -4]]) k.limb(V(x, 0, z), V(x * 0.18, 30, z * 0.18), 0.45, 0.3, "#9aa1ab", 4);
+    k.limb(V(0, 30, 0), V(0, 38.5, 0), 0.9, 0.3, "#9aa1ab", 4); for (const y of [30, 33.5, 36.5]) k.box(0, y, 0, 0.6, 0.5, 15 - (y - 30), "#9aa1ab"); return k.done(); })();
+  const minorPole = Kit().limb(V(0, 0, 0), V(0, 15.5, 0), 0.3, 0.2, "#8a6f55", 5).box(0, 14.8, 0, 0.3, 0.3, 3.6, "#8a6f55").done();
+  for (const [kind, shape] of [[0, pylon], [1, minorPole]]) {
+    const list = towers.filter(t => t[3] === kind); if (!list.length) continue;
+    const mesh = new THREE.InstancedMesh(shape, steel, list.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+    list.forEach((t, i) => { q.setFromAxisAngle(UP, t[2]); mesh.setMatrixAt(i, m4.compose(p.set(t[0], groundAt(t[0], t[1]) - 0.5, t[1]), q, one)); });
+    mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+  }
+  // --- along the streets: timber poles with a lamp and two wires on back streets, steel lamp posts on main roads ---
+  const lines = [], CELL = 300, grid = new Map();
+  for (const [cls, flags, pts] of map.roads || []) {
+    if (cls < 1 || cls > 3 || (flags & 3) || pts.length < 4) continue;
+    const T = B.track(pts); if (T.length < 50) continue;
+    const i = lines.push({ T, back: cls === 3, side: [0, 9, 7.5, 5.6][cls], seed: rnd(lines.length + 17) }) - 1;
+    for (let d = 0; d <= T.length; d += 150) { const c = T.at(d), k = Math.floor(c[0] / CELL) + "," + Math.floor(c[1] / CELL), list = grid.get(k) || grid.set(k, []).get(k); if (list[list.length - 1] !== i) list.push(i); }
+  }
+  const timber = Kit().limb(V(0, 0, 0), V(0, 10, 0), 0.3, 0.2, "#8a6f55", 5).box(0, 9.3, 0, 0.25, 0.25, 2.6, "#8a6f55").limb(V(0, 8.2, 0), V(2.6, 8.9, 0), 0.09, 0.07, "#8f959d", 4).done();
+  const post = Kit().limb(V(0, 0, 0), V(0, 10.5, 0), 0.22, 0.14, "#9aa1ab", 5).limb(V(0, 10.4, 0), V(2.8, 11, 0), 0.1, 0.08, "#9aa1ab", 4).done();
+  const head = new THREE.BoxGeometry(1.5, 0.3, 0.7), disc = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), box = new THREE.BoxGeometry(1, 1, 1);
+  const lampMat = new THREE.MeshBasicMaterial({ color: "#d9dde2" }), glowMat = new THREE.MeshBasicMaterial({ color: "#000000", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 });
+  const wireMat = new THREE.MeshBasicMaterial({ color: "#4f5560" });
+  const inst = (geo, mat, n, shadow) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = !!shadow; scene.add(m); return m; };
+  const poles = inst(timber, steel, 520, true), posts = inst(post, steel, 520, true), heads = inst(head, lampMat, 1040), glows = inst(disc, glowMat, 1040), wires = inst(box, wireMat, 1100);
+  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), X1 = new THREE.Vector3(1, 0, 0), dir = new THREE.Vector3(), day = new THREE.Color("#d9dde2"), lit = new THREE.Color("#ffe2a6");
+  let key = "";
+  return {
+    update(view, night) {
+      lampMat.color.copy(day).lerp(lit, Math.min(1, night * 1.4)); glowMat.color.setRGB(0.5 * night, 0.4 * night, 0.22 * night);
+      const R = view.dist > 1400 ? 0 : Math.min(520, Math.max(170, view.dist * 0.75)), now = Math.round(view.tx / 50) + "," + Math.round(view.tz / 50) + "," + Math.round(R / 40);
+      if (now === key) return; key = now;
+      let nPole = 0, nPost = 0, nHead = 0, nWire = 0;
+      const done = new Set();
+      if (R) for (let a = Math.floor((view.tx - R) / CELL); a <= Math.floor((view.tx + R) / CELL); a++) for (let b = Math.floor((view.tz - R) / CELL); b <= Math.floor((view.tz + R) / CELL); b++)
+        for (const li of grid.get(a + "," + b) || []) {
+          if (done.has(li)) continue; done.add(li);
+          const L = lines[li], T = L.T, step = L.back ? 46 : 38;
+          let prev = null, n = 0;
+          for (let d = 8 + L.seed * step; d < T.length - 6; d += step, n++) {
+            const c = T.at(d);
+            if ((c[0] - view.tx) ** 2 + (c[1] - view.tz) ** 2 > R * R) { prev = null; continue; }
+            const p0 = T.at(d - 2), p1 = T.at(d + 2); let tx = p1[0] - p0[0], tz = p1[1] - p0[1]; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
+            const sgn = L.back ? 1 : (n % 2 ? 1 : -1), x = c[0] + tz * L.side * sgn, z = c[1] - tx * L.side * sgn, gy = groundAt(x, z);
+            const turn = Math.atan2(sgn * tx, -sgn * tz);       // the lamp arm reaches back over the road
+            quat.setFromAxisAngle(UP, turn); scl.set(1, 1, 1);
+            if (L.back) { if (nPole >= 520) break; poles.setMatrixAt(nPole++, m4.compose(pos.set(x, gy, z), quat, scl)); }
+            else { if (nPost >= 520) break; posts.setMatrixAt(nPost++, m4.compose(pos.set(x, gy, z), quat, scl)); }
+            const reach = L.back ? 2.9 : 3.1, hy = gy + (L.back ? 8.9 : 11), hx = x - tz * sgn * reach, hz = z + tx * sgn * reach;
+            if (nHead < 1040) { heads.setMatrixAt(nHead, m4.compose(pos.set(hx, hy, hz), quat, scl)); scl.set(11, 1, 11); glows.setMatrixAt(nHead++, m4.compose(pos.set(hx, groundAt(hx, hz) + 2.2, hz), quat, scl)); }
+            if (L.back && prev) for (const off of [-1.1, 1.1]) {     // two wires from the last pole to this one
+              if (nWire >= 1100) break;
+              const ax = prev[0] + tz * off, az = prev[2] - tx * off, bx = x + tz * off, bz = z - tx * off;
+              dir.set(bx - ax, gy - prev[1], bz - az); const span = dir.length(); quat.setFromUnitVectors(X1, dir.normalize()); scl.set(span, 0.09, 0.09);
+              wires.setMatrixAt(nWire++, m4.compose(pos.set((ax + bx) / 2, (prev[1] + gy) / 2 + 9.35, (az + bz) / 2), quat, scl));
+            }
+            prev = [x, gy, z];
+          }
+        }
+      for (const [m, n] of [[poles, nPole], [posts, nPost], [heads, nHead], [glows, nHead], [wires, nWire]]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
     },
   };
 }
@@ -2418,9 +2518,10 @@ function start(map, transit, flood) {
     try { birds = makeBirds(spots, scene); } catch (e) { console.warn("No birds:", e); }
     try { koalas = makeKoalas(spots, scene); } catch (e) { console.warn("No koalas:", e); }
   }
-  let air = null, sights = null, markers = null, riverfire = null, leisure = null;
+  let air = null, sights = null, markers = null, riverfire = null, leisure = null, streets = null;
   let traffic = null;
-  try { BR.heights.hide = B.tunnels(); } catch (e) { console.warn("No tunnel data:", e); }
+  try { BR.heights.hide = B.tunnels(); BR.heights.hide.bus = BR.heights.hide.metro; } catch (e) { console.warn("No tunnel data:", e); }
+  BR.heights.bus = BR.heights.metro;                           // buses ride the same road decks as Metro
   try { traffic = makeTraffic(map, scene, B, BR.heights); } catch (e) { console.warn("No traffic:", e); }
   let fleet = null;
   if (transit) { try { fleet = makeFleet(transit, map, scene, BR.heights); } catch (e) { console.warn("Timetable not usable:", e); } }
@@ -2652,6 +2753,7 @@ function start(map, transit, flood) {
     if (markers) markers.update(view);
     if (riverfire) riverfire.update();
     if (leisure) leisure.update(view, night);
+    if (streets) streets.update(view, night);
     view.pitch = Math.min(1.38, Math.max(0.12, view.pitch));   // tilt almost to street level
     view.dist = Math.min(FAR, Math.max(45, view.dist));         // close enough to count a koala's ears
     view.tx = Math.min(W / 2, Math.max(-W / 2, view.tx)); view.tz = Math.min(H / 2, Math.max(-H / 2, view.tz));
@@ -2775,6 +2877,7 @@ function start(map, transit, flood) {
   try { air = makeAir(map, scene, B, worldOf, () => proxy); } catch (e) { console.warn("No planes or ships:", e); }
   if (DETAIL) { try { sights = makeSights(map, scene, B, worldOf); } catch (e) { console.warn("No sights:", e); } }
   try { markers = makeMarkers(map, scene); } catch (e) { console.warn("No art markers:", e); }
+  if (DETAIL) { try { streets = makeStreets(map, scene, B, addChunked); } catch (e) { console.warn("No street lights or power lines:", e); } }
   if (DETAIL) { try { leisure = makeLeisure(map, scene, B, worldOf); } catch (e) { console.warn("No cricket or climbers:", e); } }
   try { riverfire = makeRiverfire(map, scene, B, worldOf, () => invalidate()); } catch (e) { console.warn("No Riverfire:", e); }
   const setFire = on => {
@@ -2865,7 +2968,7 @@ function start(map, transit, flood) {
   }
   function showFleet(c) {
     const part = (n, one, many) => n + " " + (n === 1 ? one : many);
-    const what = part(c.ferry, "ferry", "ferries") + " · " + part(c.rail, "train", "trains") + " · " + c.metro + " Metro";
+    const what = part(c.ferry, "ferry", "ferries") + " · " + part(c.rail, "train", "trains") + " · " + c.metro + " Metro" + (c.bus ? " · " + part(c.bus, "bus", "buses") : "");
     const text = LIVE.on ? (LIVE.ready ? "Live · " + what + " · " + LIVE.age() : LIVE.note || "Live · looking for vehicles…") : (LIVE.note ? LIVE.note + " " : "") + fleet.day + " timetable · " + what;
     if (text !== fleetText) { fleetText = text; $("fleet").textContent = text; }
   }
