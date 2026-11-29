@@ -137,6 +137,7 @@
     <li>Twist two fingers to turn. Slide two fingers up or down to tilt.</li>
     <li>Tap a ferry, train or Metro to follow it.</li>
     <li>Drag the clock to see another time of day.</li>
+    <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b> to hide small buildings if it runs slowly.</li>
     <li>Live swaps the timetable for where ferries, trains and Metro really are. Without a relay of your own it is a snapshot a few minutes old.</li>
   </ul>
   <h3>What is real</h3>
@@ -277,7 +278,11 @@ function builders(map) {
     for (let i = 0; i < R.length; i += 6) { const g = at(R[i], R[i + 1]).R; for (let j = 0; j < 6; j++) g.push(R[i + j]); }
     for (const poly of P) at(poly[1][0], poly[1][1]).P.push(poly);
     const out = []; let base = 0;
-    for (const g of groups.values()) { out.push(buildingsOf(g.R, g.P, base)); base += g.R.length / 6 + g.P.length; }
+    for (const g of groups.values()) {                         // small buildings and large ones are separate meshes
+      if (g.R.length) out.push({ small: true, geometry: buildingsOf(g.R, [], base) });
+      if (g.P.length) out.push({ small: false, geometry: buildingsOf([], g.P, base + g.R.length / 6) });
+      base += g.R.length / 6 + g.P.length;
+    }
     return out;
   }
   function buildingsOf(R, P, idBase) {
@@ -646,7 +651,7 @@ function makeFleet(transit, map, scene, heights) {
   const UP = new THREE.Vector3(0, 1, 0), body = {};
   for (const mode in KIND) body[mode] = new THREE.Color(KIND[mode].body);
 
-  function place(mode, path, d, len, high, wide, y, colour) {
+  function place(mode, path, d, len, high, wide, y, colour, side) {   // side: metres to the left of the path's direction
     if (d < 0 || d > path.length) return false;
     let lo = 0, hi = path.n - 1;
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (path.cum[mid] <= d) lo = mid; else hi = mid; }
@@ -654,8 +659,10 @@ function makeFleet(transit, map, scene, heights) {
     const dx = path.x[lo + 1] - path.x[lo], dz = path.z[lo + 1] - path.z[lo];
     const m = meshes[mode], i = used[mode];
     if (i >= m.instanceMatrix.count) return false;
-    const px = path.x[lo] + dx * t, pz = path.z[lo] + dz * t, lift = heights && heights[mode] ? heights[mode](px, pz) : 0;
-    if (heights && heights.hide && heights.hide[mode] && heights.hide[mode](px, pz)) return false;   // underground here
+    const cx = path.x[lo] + dx * t, cz = path.z[lo] + dz * t, seg = side ? Math.hypot(dx, dz) || 1 : 1;
+    if (heights && heights.hide && heights.hide[mode] && heights.hide[mode](cx, cz)) return false;   // underground here
+    const lift = heights && heights[mode] ? heights[mode](cx, cz) : 0;
+    const px = side ? cx + dz / seg * side : cx, pz = side ? cz - dx / seg * side : cz;
     pos.set(px, y + lift + high / 2, pz);
     quat.setFromAxisAngle(UP, Math.atan2(-dz, dx)); scl.set(len, high, wide);
     m.setMatrixAt(i, mat.compose(pos, quat, scl)); m.setColorAt(i, colour); used[mode] = i + 1;
@@ -670,6 +677,60 @@ function makeFleet(transit, map, scene, heights) {
     m.setMatrixAt(i, mat.compose(pos, quat, scl)); m.setColorAt(i, colour); used[mode] = i + 1;
     return true;
   }
+  // --- keeping vehicles apart ---
+  // Each vehicle keeps to one side of its line (trains and Metro to the left, as on Queensland's
+  // network; ferries to starboard), so opposite directions pass side by side. Vehicles heading the
+  // same way that would overlap are moved one more lane across, as if on the next track or berth.
+  const LANE = { ferry: 15, rail: 5.5, metro: 4 }, NEAR = { ferry: 62, rail: 205, metro: 52 };
+  const lanes = new Map(), queue = [];
+  let frame = 0;
+  function centre(v) {                                         // where the vehicle is on its line, and which way it points
+    const path = v.path, d = Math.min(path.length, Math.max(0, v.d));
+    let lo = 0, hi = path.n - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (path.cum[mid] <= d) lo = mid; else hi = mid; }
+    const span = path.cum[lo + 1] - path.cum[lo], t = span ? (d - path.cum[lo]) / span : 0;
+    const dx = path.x[lo + 1] - path.x[lo], dz = path.z[lo + 1] - path.z[lo], len = Math.hypot(dx, dz) || 1;
+    v.cx = path.x[lo] + dx * t; v.cz = path.z[lo] + dz * t; v.hx = dx / len * v.dir; v.hz = dz / len * v.dir;
+  }
+  function drawQueue(n) {
+    frame++;
+    const order = queue.slice(0, n).sort((a, b) => a.id - b.id);
+    for (const v of order) centre(v);
+    for (let i = 0; i < order.length; i++) {
+      const a = order[i], reach = NEAR[a.mode] ** 2;
+      let k = 0;
+      for (; k < 3; k++) {
+        let clash = false;
+        for (let j = 0; j < i && !clash; j++) {
+          const b = order[j];
+          clash = b.mode === a.mode && b.slot === k && a.hx * b.hx + a.hz * b.hz > 0.2 && (a.cx - b.cx) ** 2 + (a.cz - b.cz) ** 2 < reach;
+        }
+        if (!clash) break;
+      }
+      a.slot = k;
+      const want = (0.5 + k) * LANE[a.mode] * (a.mode === "ferry" ? -1 : 1), had = lanes.get(a.id);
+      const now = had ? had.side + (want - had.side) * 0.12 : want;   // drift across, never jump
+      if (had) { had.side = now; had.frame = frame; } else lanes.set(a.id, { side: now, frame });
+      a.side = now * a.dir;                                    // "left of travel" flips when running against the path
+    }
+    if (frame % 240 === 0) for (const [id, l] of lanes) if (l.frame < frame - 5) lanes.delete(id);
+    nLive = 0;
+    for (const v of order) {
+      const kind = KIND[v.mode];
+      let lead = false;
+      if (v.mode === "ferry") {
+        lead = place("ferry", v.path, v.d, kind.len, kind.high, kind.wide, kind.y, body.ferry, v.side);
+        if (lead) { v.x = pos.x; v.z = pos.z; }
+        place("ferry", v.path, v.d, kind.len * 0.55, kind.high * 1.9, kind.wide * 0.7, kind.y + kind.high * 0.6, v.colour, v.side);
+      } else for (let c = 0; c < kind.cars; c++) {
+        const shown = place(v.mode, v.path, v.d - v.dir * c * (kind.len + kind.gap), kind.len, kind.high, kind.wide, kind.y,
+                            c === 0 || v.mode === "metro" ? v.colour : body[v.mode], v.side);
+        if (c === 0 && shown) { lead = true; v.x = pos.x; v.z = pos.z; }
+      }
+      if (lead) live[nLive++] = v;                             // only vehicles you can see can be tapped
+    }
+  }
+
   // --- live positions: snap each reported vehicle to the nearest track or river path it could be on ---
   const byRoute = {}, byMode = { ferry: new Set(), rail: new Set(), metro: new Set() }, colourOf = {};
   for (const p of patterns) { (byRoute[p.name] || (byRoute[p.name] = new Set())).add(p.path); byMode[p.mode].add(p.path); colourOf[p.name] = p.colour; }
@@ -709,35 +770,28 @@ function makeFleet(transit, map, scene, heights) {
     }
     for (const key of [...state.keys()]) if (!seen.has(key)) state.delete(key);
   }
+  const ferryBlue = new THREE.Color(KIND.ferry.colour);
   function updateLive(now) {
     for (const mode in KIND) { used[mode] = 0; counts[mode] = 0; }
-    nLive = 0;
+    let n = 0; const free = [];
     for (const v of state.values()) {
       const kind = KIND[v.mode], f = Math.min(1, (now - v.t0) / v.glide), e = f * f * (3 - 2 * f);
-      const colour = v.mode === "ferry" ? new THREE.Color(kind.colour) : (colourOf[v.p.name] || new THREE.Color(kind.colour));
+      v.colour = v.mode === "ferry" ? ferryBlue : (colourOf[v.p.name] || (colourOf[v.p.name] = new THREE.Color(kind.colour)));
       counts[v.mode]++;
-      if (v.path) {
-        v.d = v.d0 + (v.d1 - v.d0) * e;
-        if (v.mode === "ferry") {
-          place("ferry", v.path, v.d, kind.len, kind.high, kind.wide, kind.y, body.ferry); v.x = pos.x; v.z = pos.z;
-          place("ferry", v.path, v.d, kind.len * 0.55, kind.high * 1.9, kind.wide * 0.7, kind.y + kind.high * 0.6, colour);
-        } else for (let c = 0; c < kind.cars; c++) {
-          const shown = place(v.mode, v.path, v.d - v.dir * c * (kind.len + kind.gap), kind.len, kind.high, kind.wide, kind.y,
-                              c === 0 || v.mode === "metro" ? colour : body[v.mode]);
-          if (c === 0 && shown) { v.x = pos.x; v.z = pos.z; }
-        }
-      } else {                                                 // off every known path: draw it where it was reported
-        const x = v.x0 + (v.tx - v.x0) * e, z = v.z0 + (v.tz - v.z0) * e;
-        let dx = v.tx - v.x0, dz = v.tz - v.z0; const len = Math.hypot(dx, dz); if (len < 3) { dx = 1; dz = 0; } else { dx /= len; dz /= len; }
-        v.x = x; v.z = z;
-        if (v.mode === "ferry") {
-          placeFree("ferry", x, z, dx, dz, kind.len, kind.high, kind.wide, kind.y, body.ferry);
-          placeFree("ferry", x, z, dx, dz, kind.len * 0.55, kind.high * 1.9, kind.wide * 0.7, kind.y + kind.high * 0.6, colour);
-        } else for (let c = 0; c < kind.cars; c++)
-          placeFree(v.mode, x - dx * c * (kind.len + kind.gap), z - dz * c * (kind.len + kind.gap), dx, dz, kind.len, kind.high, kind.wide, kind.y,
-                    c === 0 || v.mode === "metro" ? colour : body[v.mode]);
-      }
-      if (v.x == null) continue;
+      if (v.path) { v.d = v.d0 + (v.d1 - v.d0) * e; queue[n++] = v; }
+      else { v.e = e; free.push(v); }
+    }
+    drawQueue(n);
+    for (const v of free) {                                    // off every known path: draw it where it was reported
+      const kind = KIND[v.mode], x = v.x0 + (v.tx - v.x0) * v.e, z = v.z0 + (v.tz - v.z0) * v.e;
+      let dx = v.tx - v.x0, dz = v.tz - v.z0; const len = Math.hypot(dx, dz); if (len < 3) { dx = 1; dz = 0; } else { dx /= len; dz /= len; }
+      v.x = x; v.z = z;
+      if (v.mode === "ferry") {
+        placeFree("ferry", x, z, dx, dz, kind.len, kind.high, kind.wide, kind.y, body.ferry);
+        placeFree("ferry", x, z, dx, dz, kind.len * 0.55, kind.high * 1.9, kind.wide * 0.7, kind.y + kind.high * 0.6, v.colour);
+      } else for (let c = 0; c < kind.cars; c++)
+        placeFree(v.mode, x - dx * c * (kind.len + kind.gap), z - dz * c * (kind.len + kind.gap), dx, dz, kind.len, kind.high, kind.wide, kind.y,
+                  c === 0 || v.mode === "metro" ? v.colour : body[v.mode]);
       live[nLive++] = v;
     }
     for (const mode in KIND) {
@@ -751,35 +805,26 @@ function makeFleet(transit, map, scene, heights) {
   const counts = { ferry: 0, rail: 0, metro: 0 }, live = [];   // live: every vehicle on the map this frame
   let nLive = 0;
 
+  const pool = [];
   function update(T) {
     for (const mode in KIND) { used[mode] = 0; counts[mode] = 0; }
-    nLive = 0;
+    let n = 0;
     for (const p of patterns) {
-      const kind = KIND[p.mode];
       for (let day = 0; day <= 86400; day += 86400) {          // trips that began before midnight still run after it
         const t = T + day;
         for (let i = lower(p.starts, t - p.t1); i < p.starts.length && p.starts[i] <= t - p.t0; i++) {
           const rel = t - p.starts[i], keys = p.keys;
           let j = 0; while (j + 2 < keys.length - 2 && keys[j + 2] <= rel) j += 2;
           const dt = keys[j + 2] - keys[j], f = dt > 0 ? Math.min(1, Math.max(0, (rel - keys[j]) / dt)) : 0;
-          const d = (keys[j + 1] + (keys[j + 3] - keys[j + 1]) * f) * p.k;
           counts[p.mode]++;
-          const v = live[nLive] || (live[nLive] = {}); nLive++;
-          v.id = p.id * 4096 + i * 2 + (day ? 1 : 0); v.p = p;
-          if (p.mode === "ferry") {
-            place("ferry", p.path, d, kind.len, kind.high, kind.wide, kind.y, body.ferry);
-            v.x = pos.x; v.z = pos.z;
-            place("ferry", p.path, d, kind.len * 0.55, kind.high * 1.9, kind.wide * 0.7, kind.y + kind.high * 0.6, p.colour);
-          } else {
-            for (let c = 0; c < kind.cars; c++) {
-              const shown = place(p.mode, p.path, d - c * (kind.len + kind.gap), kind.len, kind.high, kind.wide, kind.y,
-                                  c === 0 || p.mode === "metro" ? p.colour : body[p.mode]);
-              if (c === 0) { if (shown) { v.x = pos.x; v.z = pos.z; } else nLive--; }
-            }
-          }
+          const v = pool[n] || (pool[n] = {});
+          v.id = p.id * 4096 + i * 2 + (day ? 1 : 0); v.p = p; v.mode = p.mode; v.path = p.path; v.dir = 1; v.colour = p.colour;
+          v.d = (keys[j + 1] + (keys[j + 3] - keys[j + 1]) * f) * p.k;
+          queue[n++] = v;
         }
       }
     }
+    drawQueue(n);
     for (const mode in KIND) {
       const m = meshes[mode]; m.count = used[mode];
       m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
@@ -829,6 +874,7 @@ function makeTraffic(map, scene, B, heights) {
       mesh.setColorAt(i, col.set(colours[Math.floor(Math.random() * colours.length)]));
     }
     mesh.count = 0; mesh.frustumCulled = false; scene.add(mesh);
+    lines.forEach((L, i) => { L.id = i; });
     return { mesh, items, size, height, lines, grid: index(lines) };
   }
   const cars = group(roads, 520, [10, 3.6, 4.4], [16, 30], ["#f4f1ea", "#d9dcdf", "#c9483a", "#2f6fb5", "#3b3f45", "#f2c230", "#f4f1ea", "#9aa3ab"], heights.metro);
@@ -845,10 +891,11 @@ function makeTraffic(map, scene, B, heights) {
     }
     it.line = null; return false;
   }
+  const GAP = 15, rows = new Map(), active = [];
   function step(g, dt, share, turnAtEnds, cx, cz, R) {
     if (!g) return;
     const count = Math.round(g.items.length * share), keep = (R * 1.35) ** 2;
-    let shown = 0;
+    let shown = 0; active.length = 0;
     for (let i = 0; i < count; i++) {
       const it = g.items[i];
       if (!it.line && !spawn(g, it, cx, cz, R)) continue;
@@ -862,8 +909,26 @@ function makeTraffic(map, scene, B, heights) {
           else if (!spawn(g, it, cx, cz, R)) continue; else L = it.line;
         }
       }
+      const c0 = L.T.at(it.d);
+      if ((c0[0] - cx) ** 2 + (c0[1] - cz) ** 2 > keep) { spawn(g, it, cx, cz, R); continue; }
+      active.push(it);
+    }
+    if (!turnAtEnds) {                                         // cars queue behind the one ahead instead of driving through it
+      rows.clear();
+      for (const it of active) { const k = it.line.id * 2 + (it.dir > 0 ? 1 : 0); (rows.get(k) || rows.set(k, []).get(k)).push(it); }
+      for (const row of rows.values()) {
+        if (row.length < 2) continue;
+        row.sort((p, q) => (q.d - p.d) * p.dir);               // front car first
+        for (let i = 1; i < row.length; i++) {
+          const ahead = row[i - 1], it = row[i];
+          if ((ahead.d - it.d) * it.dir < GAP) it.d = ahead.d - it.dir * GAP;
+        }
+      }
+    }
+    for (const it of active) {
+      const L = it.line;
+      if (it.d < 0 || it.d > L.T.length) continue;             // pushed back off the start of its road for a moment
       const a = L.T.at(it.d - 2), b = L.T.at(it.d + 2), c = L.T.at(it.d);
-      if ((c[0] - cx) ** 2 + (c[1] - cz) ** 2 > keep) { if (!spawn(g, it, cx, cz, R)) continue; L = it.line; continue; }
       let tx = (b[0] - a[0]) * it.dir, tz = (b[1] - a[1]) * it.dir; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
       const off = turnAtEnds ? L.lane * (L.deck ? it.side : it.side * it.dir) : L.lane;   // cars keep left; people pick a side
       const x = c[0] + tz * off, z = c[1] - tx * off;
@@ -989,7 +1054,7 @@ function makeAir(map, scene, B, worldOf, getProxy) {
       if (d < 150 || d > lane.length - 150) continue;          // turning round out of sight at each end
       const a = lane.at(d - 20), b = lane.at(d + 20), c = lane.at(d);
       let hx = (b[0] - a[0]) * (back ? -1 : 1), hz = (b[1] - a[1]) * (back ? -1 : 1); const len = Math.hypot(hx, hz) || 1;
-      ship(c[0], c[1], hx / len, hz / len, HULLS[i % HULLS.length], i);
+      ship(c[0] - hz / len * 48, c[1] + hx / len * 48, hx / len, hz / len, HULLS[i % HULLS.length], i);   // keep to starboard
     }
   }
   return {
@@ -1037,6 +1102,7 @@ function start(map, transit, flood) {
   const gl2 = renderer.capabilities.isWebGL2;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.info.autoReset = false;                             // count a whole frame, not just its last pass
   renderer.shadowMap.autoUpdate = false;                       // the map never moves: one shadow pass only
 
   const B = builders(map), { W, H } = B;
@@ -1104,7 +1170,14 @@ function start(map, transit, flood) {
   const story = B.storyBridge(BR.decks);
   if (story) { scene.add(story); M.steel = story.material; }
   const BIG = Math.max(W, H) > 9000;                           // the Greater Brisbane map, not the old inner-city one
-  for (const g of B.buildings(BIG ? 2200 : 3000)) add(g, M.building, true, true);
+  // Houses and other small buildings can be switched off with ?houses=off, to compare speed on a phone.
+  const HOUSES = QUERY.get("houses") !== "off", smallMeshes = [];
+  for (const g of B.buildings(BIG ? 2200 : 3000)) {
+    if (g.small && !HOUSES) continue;
+    const m = add(g.geometry, M.building, true, true);
+    if (g.small) smallMeshes.push(m);
+  }
+  let smallShown = true;
   const trees = B.trees(BIG ? 11000 : 4500, BIG ? 2600 : 900, BIG ? 1500 : 400); trees.castShadow = true; trees.receiveShadow = true; scene.add(trees);
   let air = null;
   let traffic = null;
@@ -1305,12 +1378,15 @@ function start(map, transit, flood) {
   function render() {
     queued = false;
     const t0 = performance.now();
+    renderer.info.reset();
     if (fleet) { showFleet(LIVE.on && LIVE.ready ? fleet.updateLive(performance.now()) : fleet.update(clock.t)); track(); }
     if (traffic) {
       const nowMs = performance.now(), dtw = clock.playing ? Math.min(0.1, (nowMs - (render.last || nowMs)) / 1000) : 0;
       render.last = nowMs; traffic.update(dtw, clock.t, night, view);
     }
     setDaylight(clock.t);
+    const wantSmall = view.dist < 17000;                      // from far away a house is under a pixel
+    if (wantSmall !== smallShown) { smallShown = wantSmall; for (const m of smallMeshes) m.visible = wantSmall; shadowAt.x = 1e9; }
     aimShadows(false);
     if (FLOOD.step) FLOOD.step(t0);
     if (air) air.update(clock.t, night, LIVE.on);
@@ -1341,11 +1417,14 @@ function start(map, transit, flood) {
       renderer.setRenderTarget(null); renderer.render(postScene, postCam);
     }
     if (firstFrame) { firstFrame = false; $("msg").style.display = "none"; }
-    if (SHOW_STATS) {
+    if (SHOW_STATS) {                                          // ?stats: what the phone is really managing
       renderer.getContext().finish();
+      const now = performance.now(), gap = now - (render.shown || now); render.shown = now;
+      render.ms = (render.ms || 0) * 0.9 + (now - t0) * 0.1;
+      if (gap > 0 && gap < 500) render.fps = (render.fps || 30) * 0.9 + (1000 / gap) * 0.1;
       $("stats").style.display = "block";
-      $("stats").textContent = (performance.now() - t0).toFixed(1) + " ms · " +
-        Math.round(scene.children.reduce((n, m) => n + (m.geometry && m.geometry.index ? m.geometry.index.count / 3 : 0), 0) / 1000) + "k tris";
+      $("stats").textContent = Math.round(render.fps || 0) + " fps · " + render.ms.toFixed(1) + " ms · " +
+        Math.round(renderer.info.render.triangles / 1000) + "k tris · " + renderer.info.render.calls + " draws" + (HOUSES ? "" : " · houses off");
     }
   }
 
