@@ -329,7 +329,179 @@ function builders(map) {
     }
     return mesh;
   }
-  return { W, H, flatPolys, ribbons, buildings, trees };
+  // ----- raised bridges -----
+  // Each bridge line becomes a deck that ramps up from the ground at its loose ends and stays level
+  // where it joins another bridge. Heights are toy-sized: enough for a ferry to pass under.
+  const HIGH = 14, LOW = 5;
+  function inWater(x, y) {
+    for (const rings of map.water || []) {
+      let c = false;
+      for (let k = 0; k < rings.length; k++) {
+        const r = rings[k];
+        for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
+          if ((r[i + 1] > y) !== (r[j + 1] > y) && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c;
+      }
+      if (c) return true;
+    }
+    return false;
+  }
+  function track(pts) {                                        // a line in metres with distance lookups
+    const n = pts.length / 2, x = new Float32Array(n), z = new Float32Array(n), cum = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      x[i] = X(pts[2 * i]); z[i] = Z(pts[2 * i + 1]);
+      if (i) cum[i] = cum[i - 1] + Math.hypot(x[i] - x[i - 1], z[i] - z[i - 1]);
+    }
+    const length = cum[n - 1];
+    const at = d => {
+      d = Math.min(length, Math.max(0, d));
+      let lo = 0, hi = n - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= d) lo = m; else hi = m; }
+      const span = cum[lo + 1] - cum[lo], t = span ? (d - cum[lo]) / span : 0;
+      return [x[lo] + (x[lo + 1] - x[lo]) * t, z[lo] + (z[lo + 1] - z[lo]) * t];
+    };
+    return { n, cum, length, at };
+  }
+  const ease = (len, d) => len <= 0 ? 1 : (t => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, d / len)));
+  function bridges() {
+    const groups = { road: [], foot: [], rail: [] };
+    for (const [cls, flags, pts] of map.roads || []) if ((flags & 1) && pts.length >= 4) groups[cls === 5 ? "foot" : "road"].push({ cls, pts });
+    for (const [flags, pts] of map.rail || []) if ((flags & 1) && pts.length >= 4) groups.rail.push({ cls: 6, pts });
+    const WIDTH = [16, 13, 10, 7, 9, 5, 6], BASE = [2.7, 1.8, 1.5, 1.2, 2.4, 2.1, 3.0];
+    const decks = [];
+    for (const kind in groups) {
+      const ends = new Map(), key = (p, i) => p[i] + "," + p[i + 1];
+      for (const { pts } of groups[kind]) for (const i of [0, pts.length - 2]) ends.set(key(pts, i), (ends.get(key(pts, i)) || 0) + 1);
+      for (const { cls, pts } of groups[kind]) {
+        const T = track(pts); if (T.length < 6) continue;
+        const freeA = ends.get(key(pts, 0)) < 2, freeB = ends.get(key(pts, pts.length - 2)) < 2;
+        let h = HIGH;
+        if (kind === "foot") {                                 // boardwalks along the bank stay low; river crossings go high
+          const mid = Math.floor(pts.length / 4) * 2, a = Math.max(0, mid - 2), dx = pts[mid] - pts[a], dy = pts[mid + 1] - pts[a + 1];
+          const len = Math.hypot(dx, dy) || 1, off = 90 / U;
+          const crossing = T.length > 120 && inWater(pts[mid] - dy / len * off, pts[mid + 1] + dx / len * off) &&
+                           inWater(pts[mid] + dy / len * off, pts[mid + 1] - dx / len * off);
+          h = crossing ? HIGH : LOW;
+        }
+        if (freeA && freeB) h = Math.min(h, T.length * 0.11);
+        const ramp = Math.min(110, T.length * 0.36);
+        const rampA = freeA ? ramp : 0, rampB = freeB ? ramp : 0, base = BASE[cls];
+        decks.push({ T, cls, kind, width: WIDTH[cls], base, h,
+                     heightAt: d => base + h * ease(rampA, d) * ease(rampB, T.length - d) });
+      }
+    }
+    // Geometry: deck tops by surface type, one shared set of concrete edges, and piers.
+    const tops = {}, edge = { pos: [], nrm: [], idx: [] }, piers = [];
+    const samples = { road: [], rail: [] };                    // where vehicles should ride up
+    for (const D of decks) {
+      const name = D.cls === 0 ? "motorway" : D.cls === 4 ? "busway" : D.cls === 5 ? "foot" : D.cls === 6 ? "rail" : "road";
+      const top = tops[name] || (tops[name] = { pos: [], nrm: [], idx: [] });
+      const stops = new Set([0, D.T.length]);
+      for (let i = 0; i < D.T.n; i++) stops.add(D.T.cum[i]);
+      for (let d = 10; d < D.T.length; d += 10) stops.add(d);
+      const ds = [...stops].sort((a, b) => a - b).filter((d, i, a) => !i || d - a[i - 1] > 0.5);
+      const hw = D.width / 2, t0 = top.pos.length / 3, e0 = edge.pos.length / 3;
+      let lastPier = -40;
+      ds.forEach((d, i) => {
+        const a = D.T.at(d - 3), b = D.T.at(d + 3), c = D.T.at(d);
+        let tx = b[0] - a[0], tz = b[1] - a[1]; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
+        const nx = tz, nz = -tx, y = D.heightAt(d), low = Math.max(0.3, y - 2.6);          // (nx, nz) points left of travel
+        const lx = c[0] + nx * hw, lz = c[1] + nz * hw, rx = c[0] - nx * hw, rz = c[1] - nz * hw;
+        top.pos.push(lx, y, lz, rx, y, rz); top.nrm.push(0, 1, 0, 0, 1, 0);
+        edge.pos.push(lx, y, lz, lx, low, lz, rx, y, rz, rx, low, rz); edge.nrm.push(nx, 0, nz, nx, 0, nz, -nx, 0, -nz, -nx, 0, -nz);
+        if (i) {
+          const t = t0 + 2 * (i - 1), e = e0 + 4 * (i - 1);
+          top.idx.push(t + 1, t + 3, t + 2, t + 1, t + 2, t);
+          edge.idx.push(e, e + 4, e + 5, e, e + 5, e + 1, e + 2, e + 3, e + 7, e + 2, e + 7, e + 6);
+        }
+        if (y - D.base > 4.5 && d - lastPier >= 55 && d > 8 && d < D.T.length - 8) { lastPier = d; piers.push(c[0], y - 2.2, c[1], D.cls === 5 ? 2.2 : 4.5); }
+        if (D.kind !== "foot") samples[D.kind].push(c[0], c[1], y - D.base);
+      });
+    }
+    const geo = part => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(part.pos, 3));
+      g.setAttribute("normal", new THREE.Float32BufferAttribute(part.nrm, 3));
+      g.setIndex(part.idx); return g;
+    };
+    const topGeo = {}; for (const name in tops) topGeo[name] = geo(tops[name]);
+    // A height lookup so trains and Metro climb onto the decks.
+    const lookup = flat => {
+      const cell = 30, grid = new Map();
+      for (let i = 0; i < flat.length; i += 3) {
+        const k = Math.floor(flat[i] / cell) + "," + Math.floor(flat[i + 1] / cell);
+        (grid.get(k) || grid.set(k, []).get(k)).push(i);
+      }
+      return (x, z) => {
+        let best = 26 * 26, h = 0; const cx = Math.floor(x / cell), cz = Math.floor(z / cell);
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+          const list = grid.get((cx + a) + "," + (cz + b)); if (!list) continue;
+          for (const i of list) { const d = (flat[i] - x) ** 2 + (flat[i + 1] - z) ** 2; if (d < best) { best = d; h = flat[i + 2]; } }
+        }
+        return h;
+      };
+    };
+    return { decks, topGeo, edgeGeo: geo(edge), piers, heights: { rail: lookup(samples.rail), metro: lookup(samples.road) } };
+  }
+
+  // The Story Bridge: a steel cantilever truss with two peaks, built along the real road line.
+  function storyBridge(decks) {
+    const label = (map.labels || []).find(l => l[2] === "bridge" && /story bridge/i.test(l[3]));
+    if (!label) return null;
+    const px = X(label[0]), pz = Z(label[1]);
+    let best = null;
+    for (const D of decks) {
+      if (D.kind !== "road" || D.T.length < 400) continue;
+      for (let d = 0; d <= D.T.length; d += 15) {
+        const c = D.T.at(d), dist = Math.hypot(c[0] - px, c[1] - pz);
+        if (dist < 130 && (!best || dist < best.dist)) best = { D, d, dist };
+      }
+    }
+    if (!best) return null;
+    // Centre the main span on the river: find the longest stretch of this road that is over water.
+    const D = best.D; let run = null, cur = null;
+    for (let d = 0; d <= D.T.length; d += 6) {
+      const c = D.T.at(d), wet = inWater((c[0] + W / 2) / U, (H / 2 - c[1]) / U);
+      if (wet) { cur = cur || { a: d, b: d }; cur.b = d; if (!run || cur.b - cur.a > run.b - run.a) run = cur; } else cur = null;
+    }
+    const mid = run && run.b - run.a > 80 ? (run.a + run.b) / 2 : best.d;
+    const SPAN = run ? Math.min(175, Math.max(110, (run.b - run.a) / 2 + 14)) : 141;
+    const ARM = 105, PEAK = 52, SAG = 15, side = 13, bay = (SPAN + ARM) / 12;
+    const topAt = s => { const a = Math.abs(s); return a <= SPAN ? SAG + (PEAK - SAG) * (a / SPAN) ** 2 : Math.max(2.5, PEAK * (1 - (a - SPAN) / ARM) ** 1.25); };
+    const node = (s, sideSign, up) => {
+      const d = mid + s, a = D.T.at(d - 4), b = D.T.at(d + 4), c = D.T.at(d);
+      let tx = b[0] - a[0], tz = b[1] - a[1]; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
+      return new THREE.Vector3(c[0] + tz * side * sideSign, D.heightAt(d) + (up ? topAt(s) : 0.6), c[1] - tx * side * sideSign);
+    };
+    const beams = [];
+    const beam = (a, b, thick) => beams.push([a, b, thick]);
+    for (let i = -12; i <= 12; i++) {
+      const s = i * bay, tower = Math.abs(i) === Math.round(SPAN / bay);
+      for (const sg of [-1, 1]) {
+        const B0 = node(s, sg, false), T0 = node(s, sg, true);
+        beam(B0, T0, tower ? 3.4 : 1.7);
+        if (i < 12) {
+          const B1 = node(s + bay, sg, false), T1 = node(s + bay, sg, true);
+          beam(T0, T1, 2.4); beam(B0, B1, 2.0);
+          beam(i < 0 ? B0 : T0, i < 0 ? T1 : B1, 1.5);         // diagonals lean toward the middle
+        }
+      }
+      beam(node(s, -1, true), node(s, 1, true), 1.4);
+    }
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: "#8f9499" }), beams.length + 4);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), ax = new THREE.Vector3(1, 0, 0), dir = new THREE.Vector3(), c = new THREE.Vector3(), sc = new THREE.Vector3();
+    beams.forEach(([a, b, thick], i) => {
+      dir.subVectors(b, a); const len = dir.length(); q.setFromUnitVectors(ax, dir.normalize());
+      mesh.setMatrixAt(i, m.compose(c.addVectors(a, b).multiplyScalar(0.5), q, sc.set(len + thick * 0.5, thick, thick)));
+    });
+    let k = beams.length;                                      // four stone piers under the two peaks
+    for (const s of [-SPAN, SPAN]) for (const sg of [-1, 1]) {
+      const b = node(s, sg, false);
+      mesh.setMatrixAt(k++, m.compose(c.set(b.x, b.y / 2, b.z), q.identity(), sc.set(9, b.y, 9)));
+    }
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    return mesh;
+  }
+  return { W, H, flatPolys, ribbons, buildings, trees, bridges, storyBridge };
 }
 
 // ---------- vehicles that follow the timetable ----------
@@ -339,7 +511,7 @@ const KIND = {
   rail:  { cars: 6, len: 30, wide: 9, high: 9, y: 3.1, gap: 3, colour: "#f2c230", body: "#dfe3e6", max: 600 },
   metro: { cars: 3, len: 15, wide: 7, high: 7, y: 2.5, gap: 1.5, colour: "#19a7b8", body: "#19a7b8", max: 240 },
 };
-function makeFleet(transit, map, scene) {
+function makeFleet(transit, map, scene, heights) {
   const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
   const paths = transit.paths.map(flat => {
     const n = flat.length / 2, x = new Float32Array(n), z = new Float32Array(n), cum = new Float32Array(n);
@@ -379,7 +551,8 @@ function makeFleet(transit, map, scene) {
     const dx = path.x[lo + 1] - path.x[lo], dz = path.z[lo + 1] - path.z[lo];
     const m = meshes[mode], i = used[mode];
     if (i >= m.instanceMatrix.count) return false;
-    pos.set(path.x[lo] + dx * t, y + high / 2, path.z[lo] + dz * t);
+    const px = path.x[lo] + dx * t, pz = path.z[lo] + dz * t, lift = heights && heights[mode] ? heights[mode](px, pz) : 0;
+    pos.set(px, y + lift + high / 2, pz);
     quat.setFromAxisAngle(UP, Math.atan2(-dz, dx)); scl.set(len, high, wide);
     m.setMatrixAt(i, mat.compose(pos, quat, scl)); m.setColorAt(i, colour); used[mode] = i + 1;
     return true;
@@ -496,7 +669,7 @@ function start(map, transit) {
   add(B.flatPolys(map.water || [], 0.8), M.water, false, true);
   const roads = { road: [[], [], [], []], motorway: [], busway: [], foot: [] };
   for (const [cls, flags, pts] of map.roads || []) {
-    if (flags & 2) continue;                                   // tunnels stay hidden
+    if (flags & 3) continue;                                   // tunnels stay hidden; bridges are built below
     if (cls === 0) roads.motorway.push(pts); else if (cls === 4) roads.busway.push(pts);
     else if (cls === 5) roads.foot.push(pts); else roads.road[cls].push(pts);
   }
@@ -506,11 +679,25 @@ function start(map, transit) {
   add(B.ribbons(roads.foot, 5, 2.1), M.foot, false, true);
   add(B.ribbons(roads.busway, 9, 2.4), M.busway, false, true);
   add(B.ribbons(roads.motorway, 16, 2.7), M.motorway, false, true);
-  add(B.ribbons((map.rail || []).filter(r => !(r[0] & 2)).map(r => r[1]), 5, 3.0), M.rail, false, true);
+  add(B.ribbons((map.rail || []).filter(r => !(r[0] & 3)).map(r => r[1]), 5, 3.0), M.rail, false, true);
+  M.concrete = lam("#cfc8b8"); M.steel = null;
+  const BR = B.bridges();
+  for (const name in BR.topGeo) add(BR.topGeo[name], M[name], true, true);
+  add(BR.edgeGeo, M.concrete, true, true);
+  if (BR.piers.length) {
+    const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.concrete, BR.piers.length / 4), mm = new THREE.Matrix4();
+    for (let i = 0; i < BR.piers.length; i += 4) {
+      const hgt = BR.piers[i + 1], w = BR.piers[i + 3];
+      mm.makeScale(w, hgt, w).setPosition(BR.piers[i], hgt / 2, BR.piers[i + 2]); pm.setMatrixAt(i / 4, mm);
+    }
+    pm.castShadow = true; pm.receiveShadow = true; scene.add(pm);
+  }
+  const story = B.storyBridge(BR.decks);
+  if (story) { scene.add(story); M.steel = story.material; }
   add(B.buildings(), M.building, true, true);
   const trees = B.trees(4500); trees.castShadow = true; trees.receiveShadow = true; scene.add(trees);
   let fleet = null;
-  if (transit) { try { fleet = makeFleet(transit, map, scene); } catch (e) { console.warn("Timetable not usable:", e); } }
+  if (transit) { try { fleet = makeFleet(transit, map, scene, BR.heights); } catch (e) { console.warn("Timetable not usable:", e); } }
 
   // The sun follows its real path over Brisbane for today's date, so it sits in the northern sky
   // and shadows fall to the south. Shadows are redrawn only when the sun has moved a little.
@@ -562,6 +749,7 @@ function start(map, transit) {
     for (const m of [M.road, M.motorway, M.busway, M.foot]) m.emissive.copy(SKY.lamps).multiplyScalar(0.36 * night);
     document.body.classList.toggle("night", night > 0.5);
     if (fleet) for (const mode in fleet.meshes) fleet.meshes[mode].material.emissive.setScalar(0.45 * night);
+    if (M.steel) M.steel.emissive.set("#9a5cf0").multiplyScalar(0.75 * night);   // the bridge's night lights
     table.set(DARK.matches ? "#1d1f22" : "#ebe5d6").lerp(SKY.tableNight, night); scene.background = table;
     final.uniforms.lift.value = 0.02 * day; final.uniforms.vignette.value = 0.55 + 0.5 * night;
     final.uniforms.sat.value = 1.28 - 0.22 * weather.wet - 0.08 * weather.cloud;
