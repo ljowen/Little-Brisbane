@@ -215,6 +215,75 @@ async function loadFlood() {
 // With terrain data, everything sits on a surface made of flat triangles: a grid of height points,
 // each square split along the same diagonal. groundAt gives the height of that surface anywhere.
 let groundAt = () => 0, TERRAIN = null;
+// Three quick questions about a spot, filled in once the map is loaded: is it water, is it inside a
+// building, and is there a road here (and how wide, how high, and which way is off it)?
+let isWater = () => false, isBuilt = () => false, roadAt = () => null;
+function useGrids(map) {
+  const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
+  const wm = map.watermask;
+  if (wm && wm.data) {
+    const bin = atob(wm.data), bits = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bits[i] = bin.charCodeAt(i);
+    isWater = (x, z) => {
+      const c = Math.floor((x + W / 2) / wm.cell), r = Math.floor((H / 2 - z) / wm.cell);
+      if (c < 0 || r < 0 || c >= wm.cols || r >= wm.rows) return false;
+      const i = r * wm.cols + c; return (bits[i >> 3] >> (7 - (i & 7)) & 1) === 1;
+    };
+  }
+  // Buildings, on a 4 m grid of bits.
+  const BC = 4, bc = Math.ceil(W / BC), br = Math.ceil(H / BC), built = new Uint8Array(Math.ceil(bc * br / 8));
+  const mark = (c, r) => { if (c >= 0 && r >= 0 && c < bc && r < br) { const i = r * bc + c; built[i >> 3] |= 1 << (i & 7); } };
+  const R = map.buildings.rects || [];
+  for (let i = 0; i < R.length; i += 6) {
+    const cx = R[i] * U - W / 2, cz = H / 2 - R[i + 1] * U, hw = R[i + 2] * U / 2 + 0.6, hd = R[i + 3] * U / 2 + 0.6, a = R[i + 4] * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    const reach = Math.hypot(hw, hd), c0 = Math.floor((cx - reach + W / 2) / BC), c1 = Math.floor((cx + reach + W / 2) / BC), r0 = Math.floor((cz - reach + H / 2) / BC), r1 = Math.floor((cz + reach + H / 2) / BC);
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      const dx = (c + 0.5) * BC - W / 2 - cx, dz = (r + 0.5) * BC - H / 2 - cz;
+      if (Math.abs(dx * ca - dz * sa) <= hw && Math.abs(dx * sa + dz * ca) <= hd) mark(c, r);
+    }
+  }
+  for (const poly of map.buildings.polys || []) {
+    if (poly.length > 2 && poly[2] > 0) continue;              // an overhang: you can walk under it
+    const ring = poly[1], n = ring.length / 2, px = new Float32Array(n), pz = new Float32Array(n);
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < n; i++) { px[i] = ring[2 * i] * U - W / 2; pz[i] = H / 2 - ring[2 * i + 1] * U; x0 = Math.min(x0, px[i]); x1 = Math.max(x1, px[i]); z0 = Math.min(z0, pz[i]); z1 = Math.max(z1, pz[i]); }
+    for (let r = Math.floor((z0 + H / 2) / BC); r <= Math.floor((z1 + H / 2) / BC); r++) for (let c = Math.floor((x0 + W / 2) / BC); c <= Math.floor((x1 + W / 2) / BC); c++) {
+      const x = (c + 0.5) * BC - W / 2, z = (r + 0.5) * BC - H / 2; let inside = false;
+      for (let i = 0, j = n - 1; i < n; j = i++) if ((pz[i] > z) !== (pz[j] > z) && x < (px[j] - px[i]) * (z - pz[i]) / (pz[j] - pz[i]) + px[i]) inside = !inside;
+      if (inside) mark(c, r);
+    }
+  }
+  isBuilt = (x, z) => {
+    const c = Math.floor((x + W / 2) / BC), r = Math.floor((z + H / 2) / BC);
+    if (c < 0 || r < 0 || c >= bc || r >= br) return false;
+    const i = r * bc + c; return (built[i >> 3] >> (i & 7) & 1) === 1;
+  };
+  // Road centre lines, in 40 m squares. Half-widths and surface heights match how the roads are drawn.
+  const HALF = [8, 6.5, 5, 3.5, 4.5], TOP = [2.7, 1.8, 1.5, 1.2, 2.4], RC = 40, cells = new Map(), seg = [];
+  for (const [cls, flags, pts] of map.roads || []) {
+    if (cls > 4 || (flags & 3)) continue;
+    for (let i = 0; i + 3 < pts.length; i += 2) {
+      const ax = pts[i] * U - W / 2, az = H / 2 - pts[i + 1] * U, bx = pts[i + 2] * U - W / 2, bz = H / 2 - pts[i + 3] * U, id = seg.length / 5;
+      seg.push(ax, az, bx, bz, cls);
+      const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (RC * 0.7)));
+      let last = "";
+      for (let k = 0; k <= steps; k++) { const key = Math.floor((ax + (bx - ax) * k / steps) / RC) + "," + Math.floor((az + (bz - az) * k / steps) / RC); if (key !== last) { last = key; (cells.get(key) || cells.set(key, []).get(key)).push(id); } }
+    }
+  }
+  const hit = { d: 0, half: 0, y: 0, nx: 0, nz: 0 };
+  roadAt = (x, z) => {                                         // the nearest road within reach, or null
+    const gx = Math.floor(x / RC), gz = Math.floor(z / RC); let best = 22 * 22, found = false;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const id of cells.get((gx + a) + "," + (gz + b)) || []) {
+      const o = id * 5, ax = seg[o], az = seg[o + 1], dx = seg[o + 2] - ax, dz = seg[o + 3] - az, len2 = dx * dx + dz * dz;
+      const t = len2 ? Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / len2)) : 0, qx = ax + dx * t, qz = az + dz * t, d2 = (x - qx) ** 2 + (z - qz) ** 2;
+      if (d2 < best) {
+        best = d2; found = true; const d = Math.sqrt(d2), cls = seg[o + 4], len = Math.sqrt(len2) || 1;
+        hit.d = d; hit.half = HALF[cls]; hit.y = TOP[cls];
+        if (d > 0.05) { hit.nx = (x - qx) / d; hit.nz = (z - qz) / d; } else { hit.nx = dz / len; hit.nz = -dx / len; }
+      }
+    }
+    return found ? hit : null;
+  };
+}
 function useTerrain(t, W, H) {
   const bin = atob(t.data), n = t.cols * t.rows, h = new Float32Array(n), G = t.cell, cols = t.cols, rows = t.rows;
   if (bin.length < n * 2) throw new Error("terrain data is short");
@@ -492,7 +561,8 @@ function builders(map) {
   function treeSpots(big) {
     const out = [];
     const T = map.trees || [];
-    for (let i = 0; i < T.length; i += 3) out.push(X(T[i]), Z(T[i + 1]), T[i + 2], 0.85 + rnd(i) * 0.4);
+    const clear = (x, z) => { if (isWater(x, z) || isBuilt(x, z)) return false; const r = roadAt(x, z); return !(r && r.d < r.half + 1.5); };
+    for (let i = 0; i < T.length; i += 3) { const x = X(T[i]), z = Z(T[i + 1]); if (clear(x, z)) out.push(x, z, T[i + 2], 0.85 + rnd(i) * 0.4); }
     const inside = (r, x, y) => {
       let c = false;
       for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
@@ -511,7 +581,7 @@ function builders(map) {
         const want = Math.min(perPoly, Math.round(Math.abs(area) / 2 * U * U / perTree));
         for (let t = 0, got = 0; t < want * 4 && got < want; t++) {
           const x = x0 + rnd(seed++) * (x1 - x0), y = y0 + rnd(seed++) * (y1 - y0);
-          if (inside(o, x, y) && !rings.slice(1).some(h => inside(h, x, y))) { spots.push(x, y); got++; }
+          if (inside(o, x, y) && !rings.slice(1).some(h => inside(h, x, y)) && clear(X(x), Z(y))) { spots.push(x, y); got++; }
         }
       }
       const n = Math.min(cap, spots.length / 2), step = n ? (spots.length / 2) / n : 0;
@@ -542,7 +612,9 @@ function builders(map) {
       for (let k = 0; k < n; k++) {
         const lx = (rnd(i + 13 + k) - 0.5) * w * 1.1, lz = -(d / 2 + 4 + rnd(i + 17 + k) * 7), r = rnd(i + 21 + k);
         let type = 0, sum = 0; for (let m = 0; m < MIX.length; m += 2) { sum += MIX[m + 1]; if (r < sum) { type = MIX[m]; break; } }
-        out.push(hx + ca * lx + sa * lz, hz - sa * lx + ca * lz, type, 0.5 + rnd(i + 25 + k) * 0.4);
+        const tx = hx + ca * lx + sa * lz, tz = hz - sa * lx + ca * lz, road = roadAt(tx, tz);
+        if (isWater(tx, tz) || isBuilt(tx, tz) || (road && road.d < road.half + 2)) continue;       // not in the creek, the neighbour's lounge or the street
+        out.push(tx, tz, type, 0.5 + rnd(i + 25 + k) * 0.4);
       }
     }
     return out;
@@ -1682,6 +1754,12 @@ function makeLeisure(map, scene, B, worldOf) {
   const world = flat => { const out = []; for (let i = 0; i < (flat || []).length; i += 2) out.push([flat[i] * U - W / 2, H / 2 - flat[i + 1] * U]); return out; };
   const grounds = world(play.cricket);
   let piers = world(play.piers);
+  const timber = new THREE.MeshLambertMaterial({ color: "#c9a57a", polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 });
+  const hasDecks = (play.pier_lines || []).length + (play.pier_areas || []).length > 0;
+  for (const g of [B.ribbons(play.pier_lines || [], 3.4, 1.0), B.flatPolys(play.pier_areas || [], 1.0)]) {
+    if (!g.attributes.position.count) continue;
+    const m = new THREE.Mesh(g, timber); m.receiveShadow = true; m.castShadow = true; scene.add(m);
+  }
   if (!piers.length) piers = (map.labels || []).filter(l => l[2] === "ferry").map(l => [l[0] * U - W / 2, H / 2 - l[1] * U]);   // ferry pontoons will do
   const SHIRTS = ["#e8574a", "#3d7fc4", "#f2c230", "#49a36b", "#8a5fd0", "#f08a3c", "#19a7b8", "#f4efe6"].map(c => new THREE.Color(c));
 
@@ -1747,8 +1825,9 @@ function makeLeisure(map, scene, B, worldOf) {
       }
       if (near && night < 0.85) piers.forEach((c, pi) => {     // anglers on the piers and pontoons, into the evening
         if ((c[0] - view.tx) ** 2 + (c[1] - view.tz) ** 2 > R2 || rnd(pi + 21) < 0.25) return;
-        const n = 1 + Math.floor(rnd(pi + 8) * 2.2), gy = Math.max(1.6, groundAt(c[0], c[1]) + 1.2);
-        for (let k = 0; k < n; k++) put("angler", c[0] + (k - 0.5) * 4.5, gy, c[1] + (rnd(pi * 3 + k) - 0.5) * 5, rnd(pi * 5 + k) * 6.283, SHIRTS[Math.floor(rnd(pi * 9 + k) * SHIRTS.length)]);
+        if (!hasDecks && isWater(c[0], c[1])) return;           // no deck to stand on
+        const n = 1 + Math.floor(rnd(pi + 8) * 2.2), gy = groundAt(c[0], c[1]) + 1.05;
+        for (let k = 0; k < n; k++) put("angler", c[0] + (k - 0.5) * 1.5, gy, c[1] + (rnd(pi * 3 + k) - 0.5) * 1.2, rnd(pi * 5 + k) * 6.283, SHIRTS[Math.floor(rnd(pi * 9 + k) * SHIRTS.length)]);
       });
       if (near && day) climbs.forEach((h, ci) => {
         if ((h.fx - view.tx) ** 2 + (h.fz - view.tz) ** 2 > R2) return;
@@ -2117,7 +2196,13 @@ function makeBirds(spots, scene) {
   });
   const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   let wall = 0;
-  const wander = b => { const a = Math.random() * 6.283, r = 5 + Math.random() * 20; b.tx = spots[b.home] + Math.cos(a) * r; b.tz = spots[b.home + 1] + Math.sin(a) * r; };
+  const wander = b => {                                        // somewhere dry and outdoors near its tree
+    for (let k = 0; k < 6; k++) {
+      const a = Math.random() * 6.283, r = 5 + Math.random() * 20; b.tx = spots[b.home] + Math.cos(a) * r; b.tz = spots[b.home + 1] + Math.sin(a) * r;
+      if (!isWater(b.tx, b.tz) && !isBuilt(b.tx, b.tz)) return;
+    }
+    b.tx = spots[b.home]; b.tz = spots[b.home + 1];
+  };
   return {
     update(dt, night, view) {
       wall += dt;
@@ -2437,8 +2522,17 @@ function makeTraffic(map, scene, B, heights) {
       const a = L.T.at(it.d - 2), b = L.T.at(it.d + 2), c = L.T.at(it.d);
       let tx = (b[0] - a[0]) * it.dir, tz = (b[1] - a[1]) * it.dir; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
       const off = turnAtEnds ? L.lane * (L.deck ? it.side : it.side * it.dir) : L.lane;   // cars keep left; people pick a side
-      const x = c[0] + tz * off, z = c[1] - tx * off;
-      pos.set(x, L.base + (turnAtEnds && !L.deck ? groundAt(x, z) : g.height(x, z)) + (g.model ? 0 : g.size[1] / 2), z);
+      let x = c[0] + tz * off, z = c[1] - tx * off, lift = 0;
+      if (turnAtEnds && !L.deck) {
+        let r = roadAt(x, z);
+        if (r && !L.path && r.d < r.half + 1.3) {              // walking beside a road: step out past the kerb of whichever road is nearest
+          const push = r.half + 1.5 - r.d; x += r.nx * push; z += r.nz * push; r = roadAt(x, z);
+          if (r && r.d < r.half + 0.5) continue;               // still on a carriageway (a wide junction): sit this stretch out
+        }
+        if (isBuilt(x, z) || isWater(x, z)) continue;          // gone indoors, or would be wading
+        if (r && r.d < r.half) lift = r.y - L.base + 0.06;     // crossing: feet on the road surface, not in it
+      }
+      pos.set(x, L.base + lift + (turnAtEnds && !L.deck ? groundAt(x, z) : g.height(x, z)) + (g.model ? 0 : g.size[1] / 2), z);
       quat.setFromAxisAngle(UP, Math.atan2(-tz, tx));
       if (g.model) scl.setScalar(it.grow); else scl.set(g.size[0], g.size[1], g.size[2]);
       if (g.poses && HOOKS.dog) {                              // about one walker in six has a dog trotting ahead
@@ -2638,6 +2732,7 @@ function start(map, transit, flood) {
   if (flood && flood.terrain && QUERY.get("terrain") !== "off") {
     try { useTerrain(flood.terrain, map.meta.size[0] * map.meta.unit, map.meta.size[1] * map.meta.unit); } catch (e) { console.warn("No terrain:", e); }
   }
+  try { useGrids(map); } catch (e) { console.warn("No water or building grids:", e); }
   const B = builders(map), { W, H } = B;
   const scene = new THREE.Scene();
   const lam = (color, extra) => new THREE.MeshLambertMaterial(Object.assign({ color }, extra));
