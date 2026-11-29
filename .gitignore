@@ -4,3 +4,6 @@ dist/
 bake_log.txt
 __pycache__/
 fetch_log.txt
+data/tiny_transit.json
+data/gtfs/
+gtfs_log.txt
