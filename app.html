@@ -140,7 +140,7 @@
     <li>Live swaps the timetable for where ferries, trains and Metro really are. Without a relay of your own it is a snapshot a few minutes old.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. The cars, the people, the cyclists, the dogs, the swimmers, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
+  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. The cars, the people, the cyclists, the dogs, the swimmers, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
   <h3>Credits</h3>
@@ -1028,6 +1028,7 @@ function Kit() {
 // twoTone: each copy also carries a second colour (wallColor). tint 0 takes that, 1 the first colour, 2 neither.
 function tintMaterial(twoTone) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.customProgramCacheKey = () => twoTone ? "tint-two" : "tint-one";   // or the two versions would share one compiled shader
   m.onBeforeCompile = shader => {
     const chunk = THREE.ShaderChunk.color_vertex, mark = "vColor.xyz *= instanceColor.xyz;";
     if (!chunk.includes(mark)) return;                         // unexpected library version: everything gets tinted
@@ -1344,6 +1345,46 @@ function makeHouses(map, scene) {
   }
   const chunks = [...cells.values()];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  // Wheelie bins at the kerb, from the council's collection calendar: out from mid-afternoon the day
+  // before a suburb's bin day until noon on the day. Red lids every week; yellow and green on their fortnights.
+  const BINS = map.bins && map.bins.grid ? map.bins : null;
+  const binShape = Kit().box(0, 0.5, 0, 1, 1, 1, "#33503d").box(0, 1.06, 0.03, 1.1, 0.14, 1.14, "#ffffff", true).done(), binMat = tintMaterial();
+  const LID = { red: new THREE.Color("#d8382f"), yellow: new THREE.Color("#f4c51c"), green: new THREE.Color("#58b34e") };
+  const todayMs = (() => { const d = new Date(Date.now() + 10 * 3600e3); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); })();
+  const fortnight = (iso, ms) => { const t = Date.parse(iso + "T00:00:00Z"); return !isNaN(t) && ((Math.round((t - ms) / 864e5) % 14) + 14) % 14 === 0; };
+  const lidsOut = (sub, dayOffset) => {
+    const ms = todayMs + dayOffset * 864e5;
+    if (!sub || (new Date(ms).getUTCDay() + 6) % 7 !== sub[1]) return null;
+    const lids = [LID.red];
+    if (fortnight(sub[2], ms)) lids.push(LID.yellow);
+    if (fortnight(sub[3], ms)) lids.push(LID.green);
+    return lids;
+  };
+  const suburbAt = (x, z) => {
+    const c = Math.floor((x + W / 2) / BINS.cell), r = Math.floor((H / 2 - z) / BINS.cell);
+    return c >= 0 && r >= 0 && c < BINS.cols && r < BINS.rows ? BINS.suburbs[BINS.grid[r * BINS.cols + c]] : null;
+  };
+  function binsFor(list, dayOffset, slot) {
+    const spots = [];
+    for (const i of list) {
+      const hx = R[i] * U - W / 2, hz = H / 2 - R[i + 1] * U, lids = lidsOut(suburbAt(hx, hz), dayOffset);
+      if (!lids) continue;
+      let w = R[i + 2] * U, d = R[i + 3] * U, a = R[i + 4] * Math.PI / 180;
+      if (d > w) { const t = w; w = d; d = t; a += Math.PI / 2; }
+      if (rnd(i + 2) < 0.5) a += Math.PI;
+      const fx = Math.sin(a), fz = Math.cos(a), sx = Math.cos(a), sz = -Math.sin(a), out = d / 2 + d * 0.3 + 3.5;   // out past the verandah, toward the street
+      lids.forEach((lid, k) => spots.push(hx + fx * out + sx * (k * 1.9 - 1.9), hz + fz * out + sz * (k * 1.9 - 1.9), a, lid));
+    }
+    if (!spots.length) return null;
+    const mesh = new THREE.InstancedMesh(binShape, binMat, spots.length / 4);
+    for (let n = 0; n < spots.length / 4; n++) {
+      const x = spots[n * 4], z = spots[n * 4 + 1];
+      q.setFromAxisAngle(UP, spots[n * 4 + 2]); p.set(x, groundAt(x, z) + 0.25, z); sc.set(1.5, 2.3, 1.5);
+      mesh.setMatrixAt(n, m4.compose(p, q, sc)); mesh.setColorAt(n, spots[n * 4 + 3]);
+    }
+    mesh.castShadow = true; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.userData.bin = slot;
+    scene.add(mesh); return mesh;
+  }
   const copyOf = (geo, n) => {                                 // the same shape, with room for each copy's wall colour
     const g = new THREE.BufferGeometry();
     for (const name of ["position", "normal", "color", "tint"]) g.setAttribute(name, geo.attributes[name]);
@@ -1352,7 +1393,8 @@ function makeHouses(map, scene) {
   };
   function build(ch, fancy) {
     const low = ch.list.filter(i => R[i + 5] < 9), high = ch.list.filter(i => R[i + 5] >= 9);
-    return [[low, fancy ? queenslander : pitched], [high, fancy ? block : flat]].filter(a => a[0].length).map(([list, geo]) => {
+    const extras = fancy && BINS ? [binsFor(low, 0, "am"), binsFor(low, 1, "pm")].filter(Boolean) : [];
+    return extras.concat([[low, fancy ? queenslander : pitched], [high, fancy ? block : flat]].filter(a => a[0].length).map(([list, geo]) => {
       const g = copyOf(geo, list.length), wall = g.attributes.wallColor.array, mesh = new THREE.InstancedMesh(g, mat, list.length);
       list.forEach((i, n) => {
         let w = R[i + 2] * U, d = R[i + 3] * U, a = R[i + 4] * Math.PI / 180;
@@ -1365,16 +1407,18 @@ function makeHouses(map, scene) {
       });
       mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false;
       scene.add(mesh); return mesh;
-    });
+    }));
   }
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
-  let built = 0;
+  let built = 0, lastSlot = null;
   return {
     count: R.length / 6, material: mat,
-    update(camera, dist, tx, tz) {                             // returns [changed, more still to build]
+    update(camera, dist, tx, tz, t) {                          // returns [changed, more still to build]
       pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);
       let changed = false, made = 0, pending = false;
       const reach = (430 + CELL * 0.7) ** 2;
+      const slot = t < 12 * 3600 ? "am" : t >= 15 * 3600 ? "pm" : "";   // bins: out this morning, or put out this evening for tomorrow
+      if (slot !== lastSlot) { lastSlot = slot; for (const ch of chunks) if (ch.on === 2) for (const m of ch.near) if (m.userData.bin) m.visible = m.userData.bin === slot; }
       for (const ch of chunks) {
         // 0 hidden, 1 plain houses, 2 detailed ones (only close to where you are looking)
         let on = dist < 9000 && frustum.intersectsSphere(ch.sphere) ? 1 : 0;   // further out, a house is a pixel or two
@@ -1384,7 +1428,7 @@ function makeHouses(map, scene) {
         if (on === ch.on) continue;
         ch.on = on; changed = true;
         for (const m of ch.meshes || []) m.visible = on === 1;
-        for (const m of ch.near || []) m.visible = on === 2;
+        for (const m of ch.near || []) m.visible = on === 2 && (!m.userData.bin || m.userData.bin === slot);
       }
       if (built > 520) for (const ch of chunks) {              // forget squares far from here, to keep memory in hand
         if (built <= 380) break;
@@ -2280,7 +2324,7 @@ function start(map, transit, flood) {
     camera.updateProjectionMatrix(); camera.lookAt(view.tx, view.gy, view.tz);
     camera.updateMatrixWorld();
     if (forest && forest.update(camera, view.dist, view.tx, view.tz)) shadowAt.x = 1e9;   // new trees in view: redraw the shadows
-    if (houses) { const [changed, more] = houses.update(camera, view.dist, view.tx, view.tz); if (changed) shadowAt.x = 1e9; if (more) invalidate(); }
+    if (houses) { const [changed, more] = houses.update(camera, view.dist, view.tx, view.tz, clock.t); if (changed) shadowAt.x = 1e9; if (more) invalidate(); }
     aimShadows(false);
     placeLabels();
     if (!tiltShift) {
