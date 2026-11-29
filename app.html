@@ -71,7 +71,7 @@
   .lab { position: absolute; left: 0; top: 0; display: none; white-space: nowrap; font-size: 11px; font-weight: 600;
          background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px 2px 6px; will-change: transform; }
   .lab::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: var(--muted); }
-  .lab.ferry::before { background: #1f74c4; } .lab.bridge::before { background: var(--jacaranda); }
+  .lab.airport::before { background: #5d6066; } .lab.ferry::before { background: #1f74c4; } .lab.bridge::before { background: var(--jacaranda); }
   #follow { display: none; align-items: center; gap: 10px; pointer-events: auto; background: var(--chip);
             border: 1px solid var(--jacaranda); border-radius: 22px; padding: 6px 6px 6px 14px;
             backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
@@ -140,7 +140,7 @@
     <li>Live swaps the timetable for where ferries, trains and Metro really are. Without a relay of your own it is a snapshot a few minutes old.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The cars and the people on the footpaths are decoration, not data.</p>
+  <p>The map, the timetable and the sun's path are real. Vehicle sizes are doubled so you can see them, and most building heights are estimates. The cars, the people on the footpaths, the planes and the ships are decoration, not data. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
   <h3>Credits</h3>
@@ -270,13 +270,22 @@ function builders(map) {
     return g;
   }
 
-  function buildings() {
-    const R = map.buildings.rects || [], P = map.buildings.polys || [];
+  // Buildings are split into square chunks so the phone only draws the ones in view.
+  function buildings(cell) {
+    const groups = new Map(), R = map.buildings.rects || [], P = map.buildings.polys || [];
+    const at = (x, y) => { const k = Math.floor(x * U / cell) + "," + Math.floor(y * U / cell); return groups.get(k) || groups.set(k, { R: [], P: [] }).get(k); };
+    for (let i = 0; i < R.length; i += 6) { const g = at(R[i], R[i + 1]).R; for (let j = 0; j < 6; j++) g.push(R[i + j]); }
+    for (const poly of P) at(poly[1][0], poly[1][1]).P.push(poly);
+    const out = []; let base = 0;
+    for (const g of groups.values()) { out.push(buildingsOf(g.R, g.P, base)); base += g.R.length / 6 + g.P.length; }
+    return out;
+  }
+  function buildingsOf(R, P, idBase) {
     let nv = (R.length / 6) * 20, ni = (R.length / 6) * 30;
     for (const [, ring] of P) { const n = ring.length / 2; nv += 5 * n; ni += 6 * n + 3 * (n - 2); }
     const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), col = new Uint8Array(nv * 3), glow = new Uint8Array(nv);
     const idx = new Uint32Array(ni);
-    let v = 0, k = 0, count = 0;
+    let v = 0, k = 0, count = idBase;
     let lit = 0;                                               // how brightly this building's windows glow at night
     const put = (x, y, z, nx, ny, nz, c, shade) => {
       glow[v] = ny ? 0 : lit;
@@ -332,7 +341,7 @@ function builders(map) {
   }
 
   // Scatter trees inside park polygons, away from the edges of nothing in particular: toy-like, not surveyed.
-  function trees(max) {
+  function trees(max, perTree, perPark) {
     const spots = [];
     const inside = (r, x, y) => {
       let c = false;
@@ -347,7 +356,7 @@ function builders(map) {
         x0 = Math.min(x0, o[i]); x1 = Math.max(x1, o[i]); y0 = Math.min(y0, o[i + 1]); y1 = Math.max(y1, o[i + 1]);
         area += o[j] * o[i + 1] - o[i] * o[j + 1];
       }
-      const want = Math.min(400, Math.round(Math.abs(area) / 2 * U * U / 900));
+      const want = Math.min(perPark, Math.round(Math.abs(area) / 2 * U * U / perTree));
       for (let t = 0, got = 0; t < want * 4 && got < want; t++) {
         const x = x0 + rnd(seed++) * (x1 - x0), y = y0 + rnd(seed++) * (y1 - y0);
         if (inside(o, x, y) && !rings.slice(1).some(h => inside(h, x, y))) { spots.push(X(x), Z(y)); got++; }
@@ -876,6 +885,125 @@ function makeTraffic(map, scene, B, heights) {
   };
 }
 
+// ---------- planes and ships ----------
+// Decoration by default: planes use the real runways and ships the real river mouth, but the movements
+// are invented. With your own relay (worker.js) and Live switched on, the planes are real ones.
+function makeAir(map, scene, B, worldOf, getProxy) {
+  const box = new THREE.BoxGeometry(1, 1, 1), m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(),
+        scl = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), off = new THREE.Vector3(), col = new THREE.Color();
+  const mesh = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), 360);
+  mesh.setColorAt(0, col.set("#ffffff")); mesh.count = 0; mesh.frustumCulled = false; scene.add(mesh);
+  let n = 0;
+  // One box of a model: (x, z) position, heading (hx, hz), then the box's offset along/up/across and its size.
+  function part(x, y, z, hx, hz, along, up, across, len, high, wide, colour) {
+    if (n >= 360) return;
+    pos.set(x + hx * along - hz * across, y + up, z + hz * along + hx * across);
+    quat.setFromAxisAngle(UP, Math.atan2(-hz, hx)); scl.set(len, high, wide);
+    mesh.setMatrixAt(n, m4.compose(pos, quat, scl)); mesh.setColorAt(n, col.set(colour)); n++;
+  }
+  const S = 2.4;                                               // toy scale, like the other vehicles
+  function plane(x, y, z, hx, hz, tail) {
+    part(x, y, z, hx, hz, 0, 0, 0, 38 * S, 4.2 * S, 4.2 * S, "#f6f6f4");
+    part(x, y, z, hx, hz, -1 * S, -0.6 * S, 0, 6 * S, 0.7 * S, 35 * S, "#e3e5e7");
+    part(x, y, z, hx, hz, -16.5 * S, 4.5 * S, 0, 5 * S, 7 * S, 0.8 * S, tail);
+    part(x, y, z, hx, hz, -17 * S, 1 * S, 0, 3.5 * S, 0.6 * S, 13 * S, "#e3e5e7");
+  }
+  function ship(x, z, hx, hz, hull, i) {
+    part(x, 5, z, hx, hz, 0, 0, 0, 230, 11, 34, hull);
+    part(x, 5, z, hx, hz, -92, 17, 0, 20, 24, 28, "#f4f1ea");
+    const stack = ["#c9483a", "#2f6fb5", "#e6a23c", "#3f8a61", "#8d9096"];
+    for (let k = 0; k < 4; k++) part(x, 5, z, hx, hz, -58 + k * 40, 11 + (i + k) % 2 * 3, 0, 36, 11 + (i + k) % 2 * 6, 28, stack[(i * 2 + k) % 5]);
+  }
+
+  // Runways long enough for airliners; each can be used from either end.
+  const runways = ((map.aero || {}).runways || []).map(p => B.track(p)).filter(T => T.length > 2500);
+  const TAILS = ["#d8232a", "#f08a1c", "#1c4fa0", "#0f8f8a", "#7b2d8e"];
+  function fakePlanes(t) {
+    if (!runways.length) return;
+    const GAP = 170, LAST = 330;                               // a movement starts every GAP seconds and lasts LAST
+    for (let k = Math.floor((t - LAST) / GAP); k <= Math.floor(t / GAP); k++) {
+      const age = t - k * GAP, r1 = rnd(k * 3 + 11), r2 = rnd(k * 3 + 12), r3 = rnd(k * 3 + 13), hour = (k * GAP / 3600) % 24;
+      if (age < 0 || age > LAST || ((hour < 5.5 || hour > 22.5) && r3 > 0.3)) continue;
+      const T = runways[Math.floor(r1 * runways.length)], flip = r2 < 0.5, arriving = r3 < 0.5 || r3 > 0.85;
+      const a = T.at(flip ? T.length : 0), b = T.at(flip ? 0 : T.length);
+      let hx = b[0] - a[0], hz = b[1] - a[1]; const len = Math.hypot(hx, hz); hx /= len; hz /= len;
+      let s, y;                                                // s: metres along the runway axis from its start
+      if (arriving) {
+        const v = 78, tTouch = 9500 / v;
+        if (age < tTouch) { s = 350 - (tTouch - age) * v; y = (tTouch - age) * v * 0.06; }
+        else { const u = age - tTouch, stop = 2 * (len * 0.55) / v; if (u > stop + 25) continue; const w = Math.min(u, stop); s = 350 + v * w - v / (2 * stop) * w * w; y = 0; }
+      } else {
+        const acc = 2.3, tUp = 37, vUp = acc * tUp, sUp = acc * tUp * tUp / 2;
+        if (age < 12) continue;                                // lined up, waiting
+        const u = age - 12;
+        if (u < tUp) { s = 100 + acc * u * u / 2; y = 0; } else { s = 100 + sUp + (u - tUp) * (vUp + 8); y = (u - tUp) * (vUp + 8) * 0.13; }
+        if (s > len + 11000) continue;
+      }
+      plane(a[0] + hx * s, 1.5 + 4 * S + y, a[1] + hz * s, hx, hz, TAILS[k % TAILS.length]);
+    }
+  }
+  // Real aircraft, only through a relay: reported every ten seconds and moved along their track in between.
+  const real = { list: [], at: 0, busy: false, ok: false };
+  async function pollPlanes() {
+    const proxy = getProxy();
+    if (!proxy || real.busy) return;
+    real.busy = true;
+    try {
+      const r = await fetch(proxy + (proxy.includes("?") ? "&" : "?") + "feed=Planes", { cache: "no-store" });
+      if (!r.ok) throw new Error("relay said " + r.status);
+      const doc = await r.json();
+      real.list = (doc.ac || doc.aircraft || []).filter(a => typeof a.lat === "number" && typeof a.lon === "number").map(a => {
+        const w = worldOf(a.lat, a.lon), tr = (a.track || a.true_heading || 0) * Math.PI / 180;
+        return { x: w[0], z: w[1], hx: Math.sin(tr), hz: -Math.cos(tr), v: (a.gs || 0) * 0.5144,
+                 y: typeof a.alt_baro === "number" ? Math.max(0, a.alt_baro * 0.3048) : 0, climb: (a.baro_rate || 0) * 0.00508 };
+      });
+      real.at = performance.now(); real.ok = true;
+    } catch (e) { real.ok = false; }
+    real.busy = false;
+  }
+  function realPlanes() {
+    const now = performance.now();
+    if (now - real.at > 10000) pollPlanes();
+    if (!real.ok) return false;
+    const dt = (now - real.at) / 1000;
+    for (const a of real.list) plane(a.x + a.hx * a.v * dt, 1.5 + 4 * S + Math.max(0, a.y + a.climb * dt), a.z + a.hz * a.v * dt, a.hx, a.hz, TAILS[0]);
+    return true;
+  }
+
+  // Ships: container ships working the lower river, below the Gateway bridges where the real ones are.
+  let lane = null;
+  const limit = worldOf(-27.44, 153.112)[0];
+  for (const pts of map.river || []) {
+    let run = [];
+    const done = () => { if (run.length >= 6) { const T = B.track(run); if (!lane || T.length > lane.length) lane = T; } run = []; };
+    for (let i = 0; i < pts.length; i += 2) { if (pts[i] * map.meta.unit - map.meta.size[0] * map.meta.unit / 2 > limit) run.push(pts[i], pts[i + 1]); else done(); }
+    done();
+  }
+  const HULLS = ["#1d3557", "#7a2e2e", "#22577a", "#2f3e46", "#0b525b"];
+  function ships(t) {
+    if (!lane || lane.length < 2500) return;
+    const count = Math.min(5, Math.floor(lane.length / 1500));
+    for (let i = 0; i < count; i++) {
+      const loop = 2 * lane.length, d0 = (rnd(i + 401) * loop + t * (4.2 + rnd(i + 77) * 2)) % loop;
+      const back = d0 > lane.length, d = back ? loop - d0 : d0;
+      if (d < 150 || d > lane.length - 150) continue;          // turning round out of sight at each end
+      const a = lane.at(d - 20), b = lane.at(d + 20), c = lane.at(d);
+      let hx = (b[0] - a[0]) * (back ? -1 : 1), hz = (b[1] - a[1]) * (back ? -1 : 1); const len = Math.hypot(hx, hz) || 1;
+      ship(c[0], c[1], hx / len, hz / len, HULLS[i % HULLS.length], i);
+    }
+  }
+  return {
+    real, count: () => n, last: () => [pos.x, pos.y, pos.z],
+    update(t, night, live) {
+      n = 0;
+      if (!(live && getProxy() && realPlanes()) && !live) fakePlanes(t);
+      ships(t);
+      mesh.count = n; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.material.emissive.setScalar(0.35 * night);
+    },
+  };
+}
+
 // ---------- tilt-shift post-processing ----------
 const VERT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
 const AMOUNT = "uniform float focus, band, fall; float amount(float y){ return smoothstep(band, band + fall, abs(y - focus)); }";
@@ -956,6 +1084,11 @@ function start(map, transit, flood) {
   add(B.ribbons(roads.busway, 9, 2.4), M.busway, false, true);
   add(B.ribbons(roads.motorway, 16, 2.7), M.motorway, false, true);
   add(B.ribbons((map.rail || []).filter(r => !(r[0] & 3)).map(r => r[1]), 5, 3.0), M.rail, false, true);
+  if (map.aero) {
+    add(B.flatPolys(map.aero.aprons || [], 0.6), lam("#c9cbcc"), false, true);
+    add(B.ribbons(map.aero.taxiways || [], 24, 0.9), lam("#a3a6aa"), false, true);
+    add(B.ribbons(map.aero.runways || [], 55, 1.05), lam("#5d6066"), false, true);
+  }
   M.concrete = lam("#cfc8b8"); M.steel = null;
   const BR = B.bridges();
   for (const name in BR.topGeo) add(BR.topGeo[name], M[name], true, true);
@@ -970,8 +1103,10 @@ function start(map, transit, flood) {
   }
   const story = B.storyBridge(BR.decks);
   if (story) { scene.add(story); M.steel = story.material; }
-  add(B.buildings(), M.building, true, true);
-  const trees = B.trees(4500); trees.castShadow = true; trees.receiveShadow = true; scene.add(trees);
+  const BIG = Math.max(W, H) > 9000;                           // the Greater Brisbane map, not the old inner-city one
+  for (const g of B.buildings(BIG ? 2200 : 3000)) add(g, M.building, true, true);
+  const trees = B.trees(BIG ? 11000 : 4500, BIG ? 2600 : 900, BIG ? 1500 : 400); trees.castShadow = true; trees.receiveShadow = true; scene.add(trees);
+  let air = null;
   let traffic = null;
   try { BR.heights.hide = B.tunnels(); } catch (e) { console.warn("No tunnel data:", e); }
   try { traffic = makeTraffic(map, scene, B, BR.heights); } catch (e) { console.warn("No traffic:", e); }
@@ -983,12 +1118,27 @@ function start(map, transit, flood) {
   const hemi = new THREE.HemisphereLight(0xffffff, 0xcdbf9f, 0.72); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff1d6, 0.62);
   sun.castShadow = true;
-  const sc = sun.shadow.camera, half = Math.max(W, H) * 0.75;
-  sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.near = 500; sc.far = 14000;
+  const sc = sun.shadow.camera; sc.near = 500; sc.far = 22000;
+  scene.add(sun.target);
   const smap = Math.min(4096, renderer.capabilities.maxTextureSize);
   sun.shadow.mapSize.set(smap, smap); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 1.5; sun.shadow.radius = 2;
   scene.add(sun);
 
+  // The shadow map only covers the part of the city in view, and is redrawn when the view moves on.
+  const shadowAt = { x: 1e9, z: 1e9, half: 1, time: 0 };
+  function aimShadows(force) {
+    const half = Math.min(9000, Math.max(1500, view.dist * 0.95)), now = performance.now();
+    if (!force) {
+      if (Math.hypot(view.tx - shadowAt.x, view.tz - shadowAt.z) < shadowAt.half * 0.3 && Math.abs(half - shadowAt.half) < shadowAt.half * 0.3) return;
+      if (now - shadowAt.time < 400) { invalidate(); return; }   // not on every frame of a drag
+    }
+    shadowAt.x = view.tx; shadowAt.z = view.tz; shadowAt.half = half; shadowAt.time = now;
+    sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.updateProjectionMatrix();
+    sun.target.position.set(view.tx, 0, view.tz); sun.target.updateMatrixWorld();
+    sun.position.set(view.tx, 0, view.tz).addScaledVector(lastSun, 10000); sun.updateMatrixWorld();
+    sun.shadow.normalBias = Math.max(1.5, half * 2 / smap * 1.6);
+    renderer.shadowMap.needsUpdate = true;
+  }
   const RAD = Math.PI / 180, LAT = -27.47 * RAD;
   const dayOfYear = (() => { const d = new Date(Date.now() + 10 * 3600e3); return Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5); })();
   const DECL = -23.44 * RAD * Math.cos(2 * Math.PI * (dayOfYear + 10) / 365);
@@ -1014,10 +1164,7 @@ function start(map, transit, flood) {
     // By night a fixed moon stands in for the sun so the model keeps some shape.
     const e = day > 0.02 ? Math.max(el, 11 * RAD) : 52 * RAD, a = day > 0.02 ? az : -0.6;
     sunDir.set(Math.cos(e) * Math.sin(a), Math.sin(e), -Math.cos(e) * Math.cos(a));
-    if (sunDir.angleTo(lastSun) > 1.2 * RAD) {
-      lastSun.copy(sunDir); sun.position.copy(sunDir).multiplyScalar(7000); sun.updateMatrixWorld();
-      renderer.shadowMap.needsUpdate = true;
-    }
+    if (sunDir.angleTo(lastSun) > 1.2 * RAD) { lastSun.copy(sunDir); aimShadows(true); }
     const dull = 1 - 0.5 * weather.cloud - 0.12 * weather.wet;
     $("rain").style.display = weather.wet ? "block" : "none";
     sun.color.copy(SKY.sunDay).lerp(SKY.sunGold, gold); sun.color.lerpColors(SKY.moon, sun.color.clone(), day);
@@ -1053,7 +1200,10 @@ function start(map, transit, flood) {
   }
 
   const camera = new THREE.PerspectiveCamera(22, 1, 50, 30000);
-  const HOME = { tx: 120, tz: 60, dist: 3300, yaw: 0.72, pitch: 0.74 };
+  const worldOf = (lat, lon) => { const b = map.meta.bbox; return [(lon - b[1]) / (b[3] - b[1]) * W - W / 2, H / 2 - (lat - b[0]) / (b[2] - b[0]) * H]; };
+  const cbd = worldOf(-27.4695, 153.0268);
+  const HOME = { tx: cbd[0] + 190, tz: cbd[1] + 116, dist: 3300, yaw: 0.72, pitch: 0.74 };
+  const FAR = Math.max(11000, Math.max(W, H) * 2.7);
   const view = Object.assign({}, HOME);
 
   // Post-processing targets and passes.
@@ -1161,9 +1311,11 @@ function start(map, transit, flood) {
       render.last = nowMs; traffic.update(dtw, clock.t, night, view);
     }
     setDaylight(clock.t);
+    aimShadows(false);
     if (FLOOD.step) FLOOD.step(t0);
+    if (air) air.update(clock.t, night, LIVE.on);
     view.pitch = Math.min(1.38, Math.max(0.42, view.pitch));
-    view.dist = Math.min(11000, Math.max(350, view.dist));
+    view.dist = Math.min(FAR, Math.max(350, view.dist));
     view.tx = Math.min(W / 2, Math.max(-W / 2, view.tx)); view.tz = Math.min(H / 2, Math.max(-H / 2, view.tz));
     const cp = Math.cos(view.pitch);
     camera.position.set(view.tx + view.dist * cp * Math.sin(view.yaw), view.dist * Math.sin(view.pitch),
@@ -1266,6 +1418,8 @@ function start(map, transit, flood) {
       };
     } catch (e) { console.warn("Flood data not usable:", e); $("floodBtn").style.display = "none"; }
   } else $("floodBtn").style.display = "none";
+
+  try { air = makeAir(map, scene, B, worldOf, () => proxy); } catch (e) { console.warn("No planes or ships:", e); }
 
   // ---------- live positions ----------
   // Translink's feeds cannot be read from a web page directly. Two ways in:
@@ -1432,7 +1586,7 @@ function start(map, transit, flood) {
   DARK.addEventListener("change", setTable);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
   setTable(); resize();
-  window.tinyBrisbane = { view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD,
+  window.tinyBrisbane = { view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
     project: v => { const q = new THREE.Vector3(v.x, 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 

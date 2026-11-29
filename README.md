@@ -17,6 +17,12 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - Flood button (done): fills Brisbane City Council's mapped outlines of the 1974, 2011 and 2022
   floods, rising lowest ground first. A picture of what happened, not a flood model.
 
+- Greater Brisbane (done): the map now runs from Mt Coot-tha to the Port of Brisbane and from the
+  airport to Toohey Forest, about 29 km by 27 km. Every building is kept in the centre; outside it
+  only large or tall ones, so the suburbs show streets and parks but not houses.
+- Planes and ships: decoration on the real runways and the real lower river. Real aircraft appear
+  in Live mode if you run `worker.js`. No open service offers live ship positions without a key.
+
 ## Live positions
 
 Translink's live feeds send no cross-origin header, so a web page cannot read them directly.
@@ -31,8 +37,8 @@ Translink's live feeds send no cross-origin header, so a web page cannot read th
 
 Needs Python 3.9+ and one package.
 
-    pip install shapely
-    python3 fetch_osm.py      # downloads raw layers into data/raw/ (a few minutes)
+    pip install shapely osmium numpy pillow
+    python3 fetch_pbf.py      # downloads a regional extract and reads it into data/raw/
     python3 bake.py           # writes data/tiny_brisbane.json and prints sizes
     python3 -m http.server    # then open http://localhost:8000/preview.html
 
@@ -65,7 +71,8 @@ GitHub's servers. It is set up for a public repository.
 | File | Job |
 | --- | --- |
 | `config.py` | The box, tolerances, size budget. Change the area here. |
-| `fetch_osm.py` | Overpass download, one cached file per layer. `--force` to refresh. |
+| `fetch_pbf.py` | Reads one regional OpenStreetMap extract (BBBike) into cached layers. Used for the big map. |
+| `fetch_osm.py` | The older Overpass download. Still works for a small box. |
 | `bake.py` | Clip, simplify, project to metres, pack as integers. Format is documented at the top. |
 | `preview.html` | 2D canvas viewer for the baked file. |
 | `app.html` | The 3D tilt-shift diorama (three.js r128 from cdnjs). |
@@ -91,7 +98,7 @@ GitHub's servers. It is set up for a public repository.
 
 ## Credit
 
-Map data (c) OpenStreetMap contributors, licensed under the ODbL.
+Map data (c) OpenStreetMap contributors, licensed under the ODbL. Regional extract by BBBike.org.
 Timetable data (c) State of Queensland (Translink), licensed under CC BY 4.0.
 Weather data by Open-Meteo.com, licensed under CC BY 4.0.
 Flood outlines (c) Brisbane City Council, licensed under CC BY 4.0. Peak heights from the Bureau of Meteorology.
