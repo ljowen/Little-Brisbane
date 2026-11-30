@@ -124,6 +124,17 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - Share e-scooters lie on their sides beside inner-city footpaths, and a few are in the river.
 - Emergency vehicles: police cars, ambulances and fire engines among the traffic, lights flashing;
   they run red lights and drive faster. Generic liveries, no badges or lettering.
+- Polish (done, see `POLISH.md`): a loading screen that draws the river and shows a Brisbane fact at a
+  time while the model builds; the data files are revalidated rather than downloaded again on every visit.
+  Wheelie bins stand at the kerb; Queenslander verandahs and shop awnings stay inside their outlines; the
+  camera rises over towers and hills instead of passing through them; no timber poles in the city centre or
+  South Bank; soft pools of lamplight; lights, crowds, boats and mowers come and go a few at a time instead
+  of on the hour; shadows swing from sun to moon through twilight; softer light at midday; faded shopfront
+  colours; distance haze. Full stadiums at Suncorp and the Gabba with Mexican waves, now and then a bin knocked
+  over with an ibis in it, and a timber plinth with a brass plaque (all invented). Tap anything for a plaque
+  saying what it is (a named place, a building and its rough height, a house in a character area, a mapped
+  tree, the river, the suburb and its bin day); the Spotted chip opens a guide to twenty things to find,
+  ticked off as you zoom in on them and kept on the device.
 - Streets and services (done): grey roads with white lines, street lights and timber power poles
   along the streets, real transmission lines and towers, and every bus route on the timetable.
 - Bridges and junctions (done): roads and tracks are cut at every junction in the bake (keeping
