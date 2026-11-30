@@ -93,6 +93,19 @@ def fixture(folder):
     buildings.append(way(9001, [(4200, 1000), (4220, 1000), (4220, 1020), (4200, 1020),
                                 (4200, 1000)], {"building": "yes", "layer": "-1"}))
     write(folder, "buildings", buildings)
+    a = math.radians(30)                                     # a soccer field 100 x 60 m, turned 30 degrees
+    field = [(3000 + u * math.cos(a) - v * math.sin(a), 500 + u * math.sin(a) + v * math.cos(a))
+             for u, v in ((-50, -30), (50, -30), (50, 30), (-50, 30), (-50, -30))]
+    courts = [(3300, 300), (3334, 300), (3334, 318), (3300, 318), (3300, 300)]   # two tennis courts side by side
+    write(folder, "play", [
+        way(60, field, {"leisure": "pitch", "sport": "soccer"}),
+        way(61, field, {"leisure": "pitch", "sport": "soccer"}),                # mapped twice
+        way(62, courts, {"leisure": "pitch", "sport": "tennis"}),
+        way(63, [(3500, 300), (3510, 300), (3510, 305), (3500, 305), (3500, 300)], {"leisure": "pitch", "sport": "bowls"}),   # too small
+        way(64, [(3600, 300), (3640, 300), (3640, 340), (3600, 340), (3600, 300)], {"leisure": "pitch", "sport": "basketball"}),
+        {"type": "node", "id": 65, **ll(700, 700), "tags": {"leisure": "playground"}},
+        {"type": "node", "id": 66, **ll(720, 700), "tags": {"amenity": "bbq"}},
+        {"type": "node", "id": 67, **ll(1500, 1500), "tags": {"sport": "cricket"}}])
 
 
 def main():
@@ -166,6 +179,17 @@ def main():
     check("one kind per rect", len(kinds) == len(rects) // 6)
     wing = [i for i in range(len(kinds)) if kinds[i] & 128 and abs(rects[i * 6] * u - 4410) < 12 and abs(rects[i * 6 + 1] * u - 1009) < 12]
     check("L-shaped house drawn as a block and a wing, marked as a house", len(wing) == 1 and kinds[wing[0] - 1] & 7 == 1 and not kinds[wing[0] - 1] & 128)
+    play = d.get("play", {})
+    P = play.get("pitches", [])
+    pitches = [P[i:i + 6] for i in range(0, len(P), 6)]
+    check("one soccer field and one tennis block; the double, the tiny green and the basketball court dropped",
+          sorted(p[0] for p in pitches) == [0, 1])
+    soccer = next((p for p in pitches if p[0] == 0), None)
+    check("soccer field is 100 x 60 m at 30 degrees, centred where drawn",
+          soccer and abs(soccer[3] - 100) <= 1 and abs(soccer[4] - 60) <= 1 and soccer[5] in (30, 31, 29)
+          and abs(soccer[1] * u - 3000) < 2 and abs(soccer[2] * u - 500) < 2)
+    check("a playground and a barbecue", len(play.get("playgrounds", [])) == 2 and len(play.get("bbqs", [])) == 2)
+    check("cricket still read", len(play.get("cricket", [])) == 2)
     check("all numbers are integers", all(isinstance(v, int) for v in rects)
           and all(isinstance(v, int) for p in d["water"] for r in p for v in r))
     print(f"\n{sum(checks)}/{len(checks)} checks passed")

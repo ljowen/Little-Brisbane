@@ -36,6 +36,8 @@ of the box. Point lists are flat: [x0, y0, x1, y1, ...].
   art        [[x, y, kind, name, artist, year], ...]   public artworks
   heritage   [[x, y, name], ...]                heritage places from Wikipedia's category
   play       cricket: flat [x, y, ...] grounds; piers: flat [x, y, ...]; cliffs: [points, ...]
+             pitches: flat [sport, cx, cy, length_m, width_m, angle_deg, ...], sport 0 soccer, 1 tennis, 2 bowls;
+             the angle is the long side's, anticlockwise from east. playgrounds, bbqs: flat [x, y, ...]
   bins       grid of suburb indexes on 400 m squares, and per suburb [name, weekday (0 Monday), next recycling date, next garden date]
 
 Map data (c) OpenStreetMap contributors, ODbL.
@@ -357,11 +359,54 @@ def water_mask(water, cell=10.0):
     return {"cell": cell, "cols": cols, "rows": rows, "data": base64.b64encode(np.packbits(wet.ravel()).tobytes()).decode()}
 
 
+SPORT_CODES = {"soccer": 0, "tennis": 1, "bowls": 2}
+SPORT_SIZES = {0: (40, 140), 1: (15, 120), 2: (20, 90)}      # a believable long side, in metres
+
+
+def pitch_rect(el):
+    """[sport, cx, cy, length, width, angle] of a mapped pitch, from its smallest enclosing rectangle, or None."""
+    sport = next((SPORT_CODES[s] for s in (el.get("tags", {}).get("sport") or "").split(";") if s in SPORT_CODES), None)
+    pts = coords(el.get("geometry", []))
+    if sport is None or len(pts) < 4:
+        return None
+    poly = Polygon(pts)
+    if not poly.is_valid:
+        poly = make_valid(poly)
+    if poly.is_empty or poly.area < 100:
+        return None
+    rect = list(poly.minimum_rotated_rectangle.exterior.coords)[:4]
+    sides = [(rect[i], rect[(i + 1) % 4]) for i in range(2)]
+    lens = [math.dist(a, b) for a, b in sides]
+    long_i = 0 if lens[0] >= lens[1] else 1
+    (ax, ay), (bx, by) = sides[long_i]
+    length, width = lens[long_i], lens[1 - long_i]
+    lo, hi = SPORT_SIZES[sport]
+    if not lo <= length <= hi or width < 8:
+        return None
+    angle = math.degrees(math.atan2(by - ay, bx - ax)) % 180
+    c = poly.minimum_rotated_rectangle.centroid
+    if not (0 <= c.x <= WIDTH and 0 <= c.y <= HEIGHT):
+        return None
+    return [sport, q(c.x), q(c.y), round(length), round(width), round(angle)]
+
+
 def play_layer(elements):
-    """Cricket grounds and piers as points, cliffs as lines."""
+    """Cricket grounds, piers, playgrounds and barbecues as points, cliffs as lines, club pitches as rectangles."""
     cricket, piers, cliffs, pier_lines, pier_areas = [], [], [], [], []
+    pitches, playgrounds, bbqs, seen = [], [], [], set()
     for el in elements:
         tags = el.get("tags", {})
+        if el.get("type") == "way" and tags.get("leisure") == "pitch":
+            r = pitch_rect(el)
+            if r and (r[0], r[1] // 20, r[2] // 20) not in seen:  # one pitch mapped twice is drawn once
+                seen.add((r[0], r[1] // 20, r[2] // 20))
+                pitches += r
+            continue
+        if el.get("type") == "node" and (tags.get("leisure") == "playground" or tags.get("amenity") == "bbq"):
+            x, y = proj(el["lat"], el["lon"])
+            if 0 <= x <= WIDTH and 0 <= y <= HEIGHT:
+                (playgrounds if tags.get("leisure") == "playground" else bbqs).extend([q(x), q(y)])
+            continue
         if el.get("type") == "node" and tags.get("sport") == "cricket":
             x, y = proj(el["lat"], el["lon"])
             if 0 <= x <= WIDTH and 0 <= y <= HEIGHT:
@@ -389,8 +434,10 @@ def play_layer(elements):
             pts = flat(part.simplify(2.0).coords)
             if len(pts) >= 4:
                 lines.append(pts)
-    print(f"  play: {len(cricket)//2} cricket grounds, {len(piers)//2} piers, {len(lines)} cliff lines")
-    return {"cricket": cricket, "piers": piers, "cliffs": lines, "pier_lines": pier_lines, "pier_areas": pier_areas}
+    print(f"  play: {len(cricket)//2} cricket grounds, {len(piers)//2} piers, {len(lines)} cliff lines, "
+          f"{len(pitches)//6} club pitches, {len(playgrounds)//2} playgrounds, {len(bbqs)//2} barbecues")
+    return {"cricket": cricket, "piers": piers, "cliffs": lines, "pier_lines": pier_lines, "pier_areas": pier_areas,
+            "pitches": pitches, "playgrounds": playgrounds, "bbqs": bbqs}
 
 
 def dogpark_layer(elements):
