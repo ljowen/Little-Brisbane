@@ -1,19 +1,19 @@
 # Fetches OpenStreetMap data, bakes the Tiny Brisbane map and packs a preview.
 # For a PUBLIC repository: results go to the 'baked' branch and to GitHub Pages.
+# The model is a snapshot, not a live copy of the city: the data is downloaded once and kept (in the
+# Actions cache), and only a manual run with "refresh" ticked downloads it again.
 name: Bake map
 
 on:
   workflow_dispatch:
     inputs:
       refresh:
-        description: Re-download OpenStreetMap data instead of using the cache
+        description: Re-download all the data (OpenStreetMap, Overture, council, Wikipedia, timetable) instead of using the kept copy
         type: boolean
         default: false
   push:
     branches: [main, greater, houses, trees, paths, houses2, terrain, extras, sights, twin, style, heroes, fixes]
     paths: [config.py, fetch_osm.py, fetch_pbf.py, fetch_council_trees.py, fetch_council_extras.py, fetch_art.py, fetch_heritage.py, fetch_overture.py, bake.py, bake_gtfs.py, bake_flood.py, fetch_sounds.py, 'sounds_src/**', preview.html, app.html, build_preview.py, .github/workflows/bake.yml]
-  schedule:
-    - cron: "0 18 * * 0"     # early Monday in Brisbane: pick up timetable changes
 
 permissions:
   contents: write      # push results to the 'baked' branch
@@ -33,16 +33,16 @@ jobs:
 
       # Bake only what a push changed. Each stage (the map, the timetable, the floods) runs when its own
       # scripts, config.py or this workflow changed; otherwise its output and log are taken from the last
-      # bake on the 'baked' branch. A push that only touches the app or the sounds skips all three. The
-      # weekly run and a manual run bake everything. The council and Wikipedia fetches, kept with the raw
-      # OpenStreetMap data, are refreshed only by those runs or when their own scripts change.
+      # bake on the 'baked' branch. A push that only touches the app or the sounds skips all three. A
+      # manual run bakes everything. The council and Wikipedia fetches, kept with the raw OpenStreetMap
+      # data, run again only when their own scripts change or a manual run asks for a refresh.
       - name: Plan
         id: plan
         shell: bash
         run: |
           BRANCH=${{ github.ref == 'refs/heads/main' && 'baked' || 'baked-greater' }}
           BEFORE="${{ github.event.before }}"
-          map=true; transit=true; flood=true; council=true
+          map=true; transit=true; flood=true; council=${{ github.event_name == 'push' || inputs.refresh }}
           if [ "${{ github.event_name }}" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
              && git fetch -q --no-tags --depth=1 origin "$BEFORE" && git fetch -q --no-tags --depth=1 origin "$BRANCH"; then
             changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
@@ -52,7 +52,7 @@ jobs:
             map=$(any "$shared|bake\.py|fetch_(osm|pbf|overture|council_trees|council_extras|art|heritage)\.py")
             transit=$(any "$shared|bake_gtfs\.py")
             flood=$(any "$shared|bake_flood\.py")
-            council=$(any "$shared|fetch_(council_trees|council_extras|art|heritage)\.py")
+            council=$(any "config\.py|fetch_(council_trees|council_extras|art|heritage)\.py")
             mkdir -p data
             reuse() {                                          # reuse <stage> <data file> <logs...>
               local stage=$1 file=$2; shift 2
@@ -173,6 +173,16 @@ jobs:
           set -o pipefail
           python3 -u bake.py 2>&1 | tee bake_log.txt
 
+      # The timetable feed is downloaded once and kept, like the map data.
+      - name: Restore the timetable feed
+        id: gtfs
+        if: ${{ !inputs.refresh && steps.plan.outputs.transit == 'true' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: data/gtfs/SEQ_GTFS.zip
+          key: gtfs-${{ github.run_id }}
+          restore-keys: gtfs-
+
       # The map still ships if the timetable step fails; the app just shows no vehicles.
       - name: Bake the timetable
         if: always() && steps.plan.outputs.transit == 'true' && hashFiles('bake_gtfs.py') != ''
@@ -182,6 +192,13 @@ jobs:
         run: |
           set -o pipefail
           python3 -u bake_gtfs.py 2>&1 | tee gtfs_log.txt
+
+      - name: Keep the timetable feed
+        if: always() && steps.plan.outputs.transit == 'true' && steps.gtfs.outputs.cache-matched-key == '' && hashFiles('data/gtfs/SEQ_GTFS.zip') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/gtfs/SEQ_GTFS.zip
+          key: gtfs-${{ github.run_id }}
 
       # Flood outlines and terrain. The app hides its Flood button if this step fails.
       - name: Bake the floods
