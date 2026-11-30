@@ -6,7 +6,8 @@ the results (keyed on this file), so Commons is only asked again when the list h
 
 Every recording is freely licensed (public domain, CC BY or CC BY-SA); the credits name each one.
 Calls have their long silences squeezed out, beds are cut into seamless loops, and everything is
-made mono, levelled and encoded as MP3, which every browser can play.
+made mono, levelled and encoded as MP3, which every browser can play. Calls also have the wind and hiss
+behind them taken out (a high-pass and a spectral gate), so a dozen birds at once don't add up to a roar.
 """
 import json, os, subprocess, sys, tempfile, time, urllib.request, wave
 
@@ -29,6 +30,11 @@ SOUNDS = [
     ("mower", "loop", 20, C + "8/81/WWS_Lawnmower.ogg", "WWS Lawnmower.ogg", "CC BY 4.0", "Leena Ahonen (Work With Sounds)"),
     ("thunder-3", "thunder", 12, C + "1/13/Booming_Thunder_2023-10-09_2-07-34_am.ogg", "Booming Thunder 2023-10-09 2-07-34 am.ogg", "CC BY-SA 4.0", "KTerPalmers"),
 ]
+# Calls get the background behind them gated out: its spectrum is learnt from the quietest moments, and
+# anything not well above it is pulled down by DENOISE dB. The flying-fox camp is one long chorus, so
+# it is treated more gently.
+DENOISE = {"flying-foxes": 18}
+HIGHPASS = {"flying-foxes": 300}                               # Hz; below this in a call is wind and traffic
 START = {"mower": 15}                                          # seconds to skip first (the mower starting up)
 OUT, RAW = "sounds", "sounds_src"                             # originals can be committed to sounds_src/ by hand
 RATE = 44100
@@ -56,6 +62,50 @@ def to_mp3(src, dst, filters, kbps=80):
     ffmpeg("-i", src, "-ac", "1", "-ar", str(RATE), "-af", filters, "-b:a", f"{kbps}k", dst)
 
 
+def read_wav(path):
+    with wave.open(path) as f:
+        return np.frombuffer(f.readframes(f.getnframes()), dtype=np.int16).astype(np.float32) / 32768
+
+
+def write_wav(path, x):
+    with wave.open(path, "wb") as f:
+        f.setnchannels(1); f.setsampwidth(2); f.setframerate(RATE)
+        f.writeframes(np.clip(x * 32768, -32768, 32767).astype(np.int16).tobytes())
+
+
+def gate(x, reduce_db=30, over=3.0, n=2048, hop=512):
+    """Spectral gate: learn the background's spectrum from the quietest frames, then turn down every
+    time-frequency cell that isn't clearly above it. The mask is smoothed so it doesn't warble."""
+    pad = np.concatenate([np.zeros(n), x, np.zeros(n)])
+    win = np.hanning(n).astype(np.float32)
+    frames = np.lib.stride_tricks.sliding_window_view(pad, n)[::hop] * win
+    spec = np.fft.rfft(frames, axis=1)
+    mag = np.abs(spec)
+    energy = (mag ** 2).sum(axis=1)
+    quiet = mag[energy <= np.percentile(energy, 15)]            # the gaps between calls: just the background
+    noise = np.median(quiet, axis=0) * over                      # a cell must be ~10 dB over the background to count
+    floor = 10 ** (-reduce_db / 20)
+    mask = np.clip((mag - noise) / np.maximum(mag, 1e-9), 0, 1)
+    k = np.ones(5) / 5                                           # smooth over ~60 ms and ~100 Hz
+    mask = np.apply_along_axis(lambda m: np.convolve(m, k, "same"), 0, mask)
+    mask = np.apply_along_axis(lambda m: np.convolve(m, k, "same"), 1, mask)
+    mask = floor + (1 - floor) * mask
+    out = np.fft.irfft(spec * mask, n=n, axis=1) * win
+    y = np.zeros(len(pad))
+    for i, f in enumerate(out):
+        y[i * hop:i * hop + n] += f
+    y /= (win ** 2).sum() / hop                                  # undo the window overlap
+    return y[n:n + len(x)]
+
+
+def clean_call(src, dst, name):
+    """Mono, high-passed and gated, as a WAV for the next step."""
+    with tempfile.TemporaryDirectory() as tmp:
+        w = os.path.join(tmp, "a.wav")
+        ffmpeg("-i", src, "-ac", "1", "-ar", str(RATE), "-af", "highpass=f={0}:poles=2,highpass=f={0}:poles=2".format(HIGHPASS.get(name, 500)), "-sample_fmt", "s16", w)
+        write_wav(dst, gate(read_wav(w), DENOISE.get(name, 30), 2.0 if name in DENOISE else 3.0))
+
+
 def loop(src, dst, seconds, start=0):
     """A seamless loop: the last two seconds are crossfaded into the first two."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -81,9 +131,12 @@ def main():
         raw = os.path.join(RAW, name + os.path.splitext(url)[1])
         download(url, raw)
         dst = os.path.join(OUT, name + ".mp3")
-        if kind == "call":                                      # squeeze out the long gaps between calls
-            to_mp3(raw, dst, "silenceremove=start_periods=1:start_threshold=-42dB:stop_periods=-1:stop_duration=0.7:stop_threshold=-42dB:stop_silence=0.35,"
+        if kind == "call":                                      # clean, then squeeze out the long gaps between calls
+            clean = os.path.join(tempfile.gettempdir(), name + "-clean.wav")
+            clean_call(raw, clean, name)
+            to_mp3(clean, dst, "silenceremove=start_periods=1:start_threshold=-42dB:stop_periods=-1:stop_duration=0.7:stop_threshold=-42dB:stop_silence=0.35,"
                              f"loudnorm=I=-16:TP=-1.5,atrim=0:{most},afade=t=in:d=0.05,areverse,afade=t=in:d=0.4,areverse")
+            os.remove(clean)
         elif kind == "thunder":                                 # start at the crack, fade the rumble out
             to_mp3(raw, dst, f"silenceremove=start_periods=1:start_threshold=-40dB,loudnorm=I=-14:TP=-1,atrim=0:{most},areverse,afade=t=in:d=2,areverse")
         else:
