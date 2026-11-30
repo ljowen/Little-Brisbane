@@ -4,6 +4,8 @@
 Usage:  python3 fetch_council_extras.py
 Writes  data/raw/dog_parks.json    dog off-leash areas, as points with a radius
         data/raw/bin_days.json     which weekday the bins go out, on a coarse grid (when the data allows)
+        data/raw/character.json    City Plan character overlays: pre-1911 sites, commercial character buildings,
+                                   and the traditional building character areas (houses from before 1947)
 
 (c) Brisbane City Council, CC BY 4.0.
 """
@@ -116,8 +118,41 @@ def bin_days():
     print(f"Wrote bin days for {len(out)} suburbs with outlines (of {len(feats)} outlines)")
 
 
+# City Plan 2014 character overlays, and the code each gets: 1 a character-house area, 2 a pre-1911 site,
+# 3 a commercial character building. (The dwelling house character overlay is left out: it covers house lots of
+# any age, not old houses.)
+CHARACTER = [("cp14-traditional-building-character-overlay", 1),
+             ("cp14-pre-1911-building-overlay", 2), ("cp14-commercial-character-building-overlay", 3)]
+
+
+def character():
+    out = []
+    for slug, kind in CHARACTER:
+        try:
+            feats = json.loads(get(f"{ODS}/{slug}/exports/geojson?select=geo_shape", 600)).get("features", [])
+        except Exception as e:                                 # noqa: BLE001
+            print(f"  {slug} failed: {e!r}")
+            continue
+        n = 0
+        for f in feats:
+            g = f.get("geometry") or {}
+            polys = [g["coordinates"]] if g.get("type") == "Polygon" else g.get("coordinates", []) if g.get("type") == "MultiPolygon" else []
+            for poly in polys:
+                ring = [[round(x, 6), round(y, 6)] for x, y in poly[0]]
+                if len(ring) >= 4 and any(W <= x <= E and S <= y <= N for x, y in ring):
+                    out.append({"kind": kind, "ring": ring}); n += 1
+        print(f"  {slug}: {n} outlines in the box")
+    with open(os.path.join(config.RAW_DIR, "character.json"), "w", encoding="utf-8") as f:
+        json.dump({"elements": out}, f, separators=(",", ":"))
+    print(f"Wrote {len(out)} character outlines")
+
+
 def main():
     os.makedirs(config.RAW_DIR, exist_ok=True)
+    try:
+        character()
+    except Exception as e:                                     # noqa: BLE001
+        print(f"  character overlays failed: {e!r}")
     found = collections.OrderedDict()
     for text in ("dog", "off leash", "waste collection", "bin", "collection day", "rubbish", "recycling"):
         ids = search(text)
