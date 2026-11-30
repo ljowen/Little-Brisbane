@@ -21,6 +21,10 @@
 - `window.tinyBrisbane` exposes `view`, `clock`, `worldOf`, `birds`, `origin` and more, so a test can move
   the camera (`view.tx`, `view.tz`, `view.dist`) and set the time (`clock.t`, in seconds after midnight).
 
+## The model's day
+- The model runs one fixed day on a loop (`DAY` in `app.html`: a Wednesday in early November). Nothing on screen
+  should depend on today's date; scheduled events (the afternoon storm, the flying foxes) hang off `clock.t` only.
+
 ## Style
 - Comments and on-page text are in plain English. People, animals and vehicles are decoration; anything
   invented is described as invented in the About text (`app.html`) and the README.

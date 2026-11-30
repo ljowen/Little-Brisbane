@@ -63,11 +63,6 @@
   #wx { position: fixed; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 8px); font-size: 12px; display: none;
         background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; }
   #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-  #rain { position: fixed; inset: 0; pointer-events: none; display: none; opacity: .5; background-size: 160px 160px;
-          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' stroke='white' stroke-width='1.2' stroke-linecap='round' opacity='.7'%3E%3Cpath d='M20 8l-5 22M70 40l-5 22M120 14l-5 22M40 92l-5 22M98 104l-5 22M146 70l-5 22M8 134l-5 22M76 138l-5 22'/%3E%3C/svg%3E");
-          animation: rain .42s linear infinite; }
-  @keyframes rain { to { background-position: -36px 160px; } }
-  @media (prefers-reduced-motion: reduce) { #rain { animation: none; } }
   .lab { position: absolute; left: 0; top: 0; display: none; white-space: nowrap; font-size: 11px; font-weight: 600;
          background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px 2px 6px; will-change: transform; }
   .lab::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: var(--muted); }
@@ -108,10 +103,9 @@
 </head>
 <body>
 <canvas id="c" aria-label="3D model of inner Brisbane. Drag to move, pinch to zoom, twist with two fingers to turn."></canvas>
-<div id="rain"></div>
 <header><h1>Tiny <span>Brisbane</span></h1></header>
 <div id="labels"></div>
-<div id="wx" title="Weather in Brisbane right now"></div>
+<div id="wx" title="The model's weather: the same day, every day"></div>
 <div id="stats"></div>
 <div id="bar">
   <div id="floodCard"><div class="row" id="floodChips"></div><div id="floodText"></div></div>
@@ -129,6 +123,7 @@
     <button class="chip" id="floodBtn" aria-pressed="false">Flood</button>
     <button class="chip" id="fireBtn" aria-pressed="false">Riverfire</button>
     <button class="chip" id="labelsBtn" aria-pressed="true">Labels</button>
+    <button class="chip" id="soundBtn" aria-pressed="false">Sound</button>
     <button class="chip" id="reset">Reset</button>
     <button class="chip" id="aboutBtn">About</button>
     <span id="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://translink.com.au/about-translink/open-data">Translink</a></span>
@@ -143,11 +138,13 @@
     <li>Twist two fingers to turn. Slide two fingers up or down to tilt.</li>
     <li>Tap a ferry, train or Metro to follow it.</li>
     <li>Drag the clock to see another time of day.</li>
-    <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b>, <b>?trees=off</b>, <b>?yards=off</b>, <b>?terrain=off</b> or <b>?detail=low</b> if it runs slowly.</li>
+    <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b>, <b>?trees=off</b>, <b>?yards=off</b>, <b>?terrain=off</b>, <b>?reflect=off</b> or <b>?detail=low</b> if it runs slowly.</li>
     <li>Live swaps the timetable for where ferries, trains, Metro and buses really are. Without a relay of your own it is a snapshot a few minutes old.</li>
+    <li>Sound turns on the birds, the cicadas, the rain and the thunder. Zoom in to hear more; they come from where they are on the map.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The map, the timetable and the sun's path are real. People, animals and vehicles are their real size when you zoom in close, and grow as you pull back so you can still see them. Most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census, though their skin tones are mixed roughly in line with the 2021 Census ancestry figures; so are the cyclists and the pairs doubling on lime-green scooters, tinnies in hand. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the police cars, ambulances and fire engines, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the magpies, the kookaburras, the possums, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds and a State of Origin match, Queensland against New South Wales, is always on at Suncorp Stadium (the score is invented), anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. The William Jolly, Eleanor Schonell, Goodwill, Kurilpa, Merivale, Walter Taylor, Indooroopilly railway, Albert, Kangaroo Point and Neville Bonner bridges are each given the shape of their real structure, stylised and sized from the map. Backyard trees, clotheslines and pools are placed by rule behind real houses. A handful of local legends are tucked around the map for you to find. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
+  <p>The model lives the same day over and over, whatever today's date: a Wednesday in early November, with the jacarandas and poincianas out and the magpies still swooping. Every afternoon at about half past three a storm line comes in from the west: the sky darkens ahead of it, the rain sweeps across, lightning strikes near its leading edge (thunder follows at the speed of sound), walkers put up umbrellas, and the roads stay wet and shiny into the evening. The storm and the weather label are the model's own, not a forecast. A little after sunset the flying foxes leave their roost on Indooroopilly Island and stream out across the city in six directions, and before dawn they come home; each one is steered on the graphics card to keep its place in a stream, fly with its neighbours and avoid a crush. The colony is real (or was: it has come and gone over the years), but its numbers and routes here are invented. The river reflects the city, the bridges, the boats and the sunset, and CityCats leave wakes. The sounds are made up in the browser from scratch, not recorded. Share e-scooters lie where they fell beside footpaths in the inner city, and a few are in the river; they are placed by rule.</p>
+  <p>The map, the timetable and the sun's path (for early November) are real. People, animals and vehicles are their real size when you zoom in close, and grow as you pull back so you can still see them. Most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census, though their skin tones are mixed roughly in line with the 2021 Census ancestry figures; so are the cyclists and the pairs doubling on lime-green scooters, tinnies in hand. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the police cars, ambulances and fire engines, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the magpies, the kookaburras, the possums, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds and a State of Origin match, Queensland against New South Wales, is always on at Suncorp Stadium (the score is invented), anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. The William Jolly, Eleanor Schonell, Goodwill, Kurilpa, Merivale, Walter Taylor, Indooroopilly railway, Albert, Kangaroo Point and Neville Bonner bridges are each given the shape of their real structure, stylised and sized from the map. Backyard trees, clotheslines and pools are placed by rule behind real houses. A handful of local legends are tucked around the map for you to find. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar for the model's Wednesday: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>Riverfire is a re-creation of the fireworks night, with a C-17 Globemaster flying low along the river as the Air Force has done at the real event. It is not live and not a schedule.</p>
   <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
@@ -155,7 +152,6 @@
   <ul>
     <li>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL</li>
     <li>Timetable © State of Queensland (<a href="https://translink.com.au/about-translink/open-data">Translink</a>), CC BY 4.0</li>
-    <li>Weather by <a href="https://open-meteo.com/">Open-Meteo</a>, CC BY 4.0</li>
     <li>Flood outlines © <a href="https://data.brisbane.qld.gov.au/">Brisbane City Council</a>, CC BY 4.0. Peak heights from the Bureau of Meteorology</li>
     <li>Extra building outlines from <a href="https://overturemaps.org/">Overture Maps</a> (Microsoft and Esri Community Maps footprints), ODbL</li>
     <li>Public art and heritage details from <a href="https://en.wikipedia.org/wiki/List_of_public_art_in_Brisbane">Wikipedia</a>, CC BY-SA 4.0</li>
@@ -221,6 +217,9 @@ let isWater = () => false, isBuilt = () => false, roadAt = () => null;
 // People, animals and vehicles are modelled at their real size. TOY enlarges them as the camera pulls
 // back (1 within about 400 m, up to 2.6 from 3 km), because a real-size person seen from 3 km is a speck.
 let TOY = 1;
+// The model runs the same day on a loop, whatever today's date: a Wednesday in early November, when the
+// jacarandas and poincianas are out, the magpies are still swooping and a storm builds most afternoons.
+const DAY = { ms: Date.UTC(2025, 10, 5), month: 11, ofYear: 309 };
 const PERSON = 0.37, CAR = 0.46, BIRD = 0.27;
 // Skin tones for every figure, and a helper that lets an instanced figure take a skin tone per copy:
 // skin-coloured parts follow a per-copy colour, the shirt keeps its tint, everything else stays fixed.
@@ -2023,12 +2022,12 @@ function makeHouses(map, scene) {
   }
   const chunks = [...cells.values()];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3();
-  // Wheelie bins at the kerb, from the council's collection calendar: out from mid-afternoon the day
-  // before a suburb's bin day until noon on the day. Red lids every week; yellow and green on their fortnights.
+  // Wheelie bins at the kerb, from the council's collection calendar for the model's one day: out from
+  // mid-afternoon the day before a suburb's bin day until noon on the day. Red lids every week; yellow and green on their fortnights.
   const BINS = map.bins && map.bins.grid ? map.bins : null;
   const binShape = Kit().box(0, 0.5, 0, 1, 1, 1, "#33503d").box(0, 1.06, 0.03, 1.1, 0.14, 1.14, "#ffffff", true).done(), binMat = tintMaterial();
   const LID = { red: new THREE.Color("#d8382f"), yellow: new THREE.Color("#f4c51c"), green: new THREE.Color("#58b34e") };
-  const todayMs = (() => { const d = new Date(Date.now() + 10 * 3600e3); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); })();
+  const todayMs = DAY.ms;
   const fortnight = (iso, ms) => { const t = Date.parse(iso + "T00:00:00Z"); return !isNaN(t) && ((Math.round((t - ms) / 864e5) % 14) + 14) % 14 === 0; };
   const lidsOut = (sub, dayOffset) => {
     const ms = todayMs + dayOffset * 864e5;
@@ -2578,7 +2577,7 @@ function makeRiverfire(map, scene, B, worldOf, wake) {
     }
   }
   return {
-    get active() { return active; }, jet,
+    get active() { return active; }, jet, sparks,
     centre: line.at((lo + hi) / 2),
     start() { active = true; last = performance.now(); next = 0; flightAt = last + 3000; sparks.visible = true; life.fill(0); wake(); },
     stop() { active = false; sparks.visible = false; jet.visible = false; wake(); },
@@ -2946,7 +2945,7 @@ function birdModels() {
   };
 }
 function makeBirds(spots, scene) {
-  const month = new Date(Date.now() + 10 * 3600e3).getUTCMonth() + 1, swoopSeason = month >= 8 && month <= 11;
+  const swoopSeason = DAY.month >= 8 && DAY.month <= 11;
   const CELL = 300, KINDS = ["ibis", "turkey", "dragon", "magpie", "kookaburra", "possum"], grids = KINDS.map(() => new Map());
   const file = (g, k, i) => (g.get(k) || g.set(k, []).get(k)).push(i);
   for (let i = 0; i < spots.length; i += 4) {
@@ -3000,6 +2999,12 @@ function makeBirds(spots, scene) {
   const ground = b => groundAt(b.x, b.z) + 0.05;
   return {
     flocks,                                                    // for poking at in the console
+    some(name) {                                               // one of a kind that is out and about near the view, for the sound
+      const f = flocks.find(q => q.name === name);
+      if (!f || !f.count) return null;
+      const b = f.birds[Math.floor(Math.random() * f.count)];
+      return b.home >= 0 ? b : null;
+    },
     update(dt, night, view) {
       wall += dt;
       const near = view.dist < 2700, R = Math.min(800, Math.max(220, view.dist * 0.33)), share = Math.min(1, Math.max(0.12, (R / 650) ** 2));
@@ -3009,6 +3014,7 @@ function makeBirds(spots, scene) {
         const awake = near && (name === "possum" ? night > 0.45 : name === "kookaburra" ? night < 0.75 : night < 0.55);
         f.used.fill(0);
         const count = awake ? Math.round(f.birds.length * share) : 0;
+        f.count = count;
         for (let i = 0; i < count; i++) {
           const b = f.birds[i], scale = b.size * BIRD * TOY;   // scale: for placing things around the model
           if (b.home < 0 || (spots[b.home] - view.tx) ** 2 + (spots[b.home + 1] - view.tz) ** 2 > (R * 1.4) ** 2) {
@@ -3157,10 +3163,10 @@ function makeKoalas(spots, scene) {
 
 // ---------- trees ----------
 // Eight simple tree shapes. Jacarandas turn purple in October and November and poincianas red from
-// November to February, going by today's date in Brisbane.
+// November to February; the model's one day is in early November, so both are in flower.
 // farthest: beyond this camera distance the trees are hidden. closeUp: how near the branching versions appear. square: chunk size.
 function makeTrees(spots, scene, farthest, closeUp, square) {
-  const month = new Date(Date.now() + 10 * 3600e3).getUTCMonth() + 1;
+  const month = DAY.month;
   const jac = month === 10 || month === 11, poin = month >= 11 || month <= 2;
   // type: [trunk height, trunk radius, trunk colour, crown radius, crown squash, crown colour, cone?]
   const KINDS = [
@@ -3314,6 +3320,14 @@ function makeTraffic(map, scene, B, heights) {
     people.meshes.forEach(skinnable);
     for (const it of people.items) { it.skin = randomSkin(); it.grow = 0.86 + Math.random() * 0.3; }   // about 1.5 to 2.0 m
   }
+  // Umbrellas go up when it rains where a walker is; about one walker in ten just gets wet.
+  const BROLLY = ["#e8574a", "#2b2a26", "#3d7fc4", "#f2c230", "#8a5fd0", "#49a36b", "#e0409a", "#2b2a26", "#f08a3c"];
+  let brollies = null, nBrolly = 0;
+  if (people && people.model) {
+    brollies = new THREE.InstancedMesh(umbrellaModel(), shared, people.items.length); brollies.setColorAt(0, col.set("#ffffff"));
+    brollies.count = 0; brollies.frustumCulled = false; brollies.castShadow = true; scene.add(brollies);
+    for (const it of people.items) it.brolly = Math.random() < 0.9 ? new THREE.Color(BROLLY[Math.floor(Math.random() * BROLLY.length)]) : null;
+  }
   const scooters = group(scoots, 70, [2.6, 4.6, 1.0], [4, 6.5], ["#ffffff"], heights.foot, DETAIL && scooterModel());
   // Police, ambulances and fire engines, lights flashing. Under lights and sirens they run red lights and go faster.
   const sirens = group(roads, 14, [11, 3.6, 4.6], [24, 36], ["#ffffff"], heights.metro, DETAIL && emergencyModels());
@@ -3382,6 +3396,7 @@ function makeTraffic(map, scene, B, heights) {
     if (!g) return;
     if (g === riders) CYCLISTS.length = 0;
     if (g === cars) nBeam = 0;
+    if (g === people) nBrolly = 0;
     const count = Math.round(g.items.length * share), keep = (R * 1.35) ** 2;
     active.length = 0; g.used.fill(0);
     for (let i = 0; i < count; i++) {
@@ -3452,12 +3467,14 @@ function makeTraffic(map, scene, B, heights) {
         : step2 + (g.meshes.length > 2 && (wall * 0.13 + it.seed * 0.37) % 1 < 0.22 ? 2 : 0), mesh = g.meshes[which], k = g.used[which]++;
       mesh.setMatrixAt(k, m4.compose(pos, quat, scl)); mesh.setColorAt(k, it.colour);
       if ((g === cars || g === sirens) && beamsOn && g.model) beams.setMatrixAt(nBeam++, m4);
+      if (g === people && brollies && it.brolly && STORM.rainAt(x) > 0.02) { brollies.setMatrixAt(nBrolly, m4); brollies.setColorAt(nBrolly++, it.brolly); }
       const wc = mesh.geometry.attributes.wallColor;
       if (wc && it.skin) { wc.array[k * 3] = it.skin.r; wc.array[k * 3 + 1] = it.skin.g; wc.array[k * 3 + 2] = it.skin.b; }
     }
     g.meshes.forEach(mesh => { if (mesh.geometry.attributes.wallColor) mesh.geometry.attributes.wallColor.needsUpdate = true; });
     g.meshes.forEach((mesh, i) => { mesh.count = g.used[i]; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; });
     if (g === cars || g === sirens) { beams.count = nBeam; beams.instanceMatrix.needsUpdate = true; }
+    if (g === people && brollies) { brollies.count = nBrolly; brollies.instanceMatrix.needsUpdate = true; brollies.instanceColor.needsUpdate = true; }
   }
   const bell = (h, mid, wide) => Math.exp(-(((h - mid) / wide) ** 2));
   return {
@@ -3600,6 +3617,587 @@ function makeAir(map, scene, B, worldOf, getProxy) {
 }
 
 // ---------- optional blur (the old tilt-shift look; only with ?tiltshift=on) ----------
+// ---------- the afternoon storm ----------
+// Every afternoon in the model a storm line comes in from the west at about half past three. The sky
+// darkens ahead of it, rain sweeps across under it, lightning strikes near its leading edge, and the
+// roads it has crossed stay wet for an hour or so after. Invented, though true to a Brisbane summer.
+// STORM.rainAt(x) and STORM.wetAt(x) say how hard it is raining, and how wet the ground is, at x.
+const STORM = { rainAt: () => 0, wetAt: () => 0, cloudAt: () => 0, strike: null };
+function makeStorm(scene, W) {
+  const T0 = 15.5 * 3600, BAND = 10000, SPEED = (W + BAND + 2000) / 6000, X0 = -W / 2 - 1000, DRY = 4200;
+  const sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  let t = 0;
+  const front = () => X0 + (t - T0) * SPEED;
+  const strength = () => sm(T0 - 1500, T0 + 300, t);
+  // Heaviest just behind the leading edge, easing off to light rain at the back.
+  STORM.rainAt = x => { const d = front() - x; if (d <= 0 || d >= BAND) return 0; return strength() * sm(0, 300, d) * (1 - sm(BAND * 0.55, BAND, d)) * (0.35 + 0.65 * Math.exp(-d / 2500)); };
+  STORM.wetAt = x => { const d = front() - x; if (d <= 0 || t < T0 - 1500) return 0; return d < BAND ? sm(0, 900, d) : Math.exp(-(d - BAND) / (SPEED * DRY)); };
+  STORM.cloudAt = x => {
+    const d = front() - x, haze = 0.3 * sm(14.2 * 3600, 15.2 * 3600, t) * (1 - sm(17.4 * 3600, 18.3 * 3600, t));
+    const dark = d <= 0 ? (1 - sm(0, 9000, -d)) * strength() : d < BAND ? 1 : 1 - sm(BAND, BAND + 6000, d);
+    return Math.max(haze, dark);
+  };
+  const shared = { uFront: { value: 0 }, uBand: { value: BAND }, uStrength: { value: 0 }, uDry: { value: SPEED * DRY } };
+  const RAIN_GLSL = `uniform float uFront, uBand, uStrength, uDry;
+    float rainAt(float x) { float d = uFront - x; if (d <= 0.0 || d >= uBand) return 0.0;
+      return uStrength * smoothstep(0.0, 300.0, d) * (1.0 - smoothstep(uBand * 0.55, uBand, d)) * (0.35 + 0.65 * exp(-d / 2500.0)); }
+    float wetAt(float x) { float d = uFront - x; if (d <= 0.0 || uStrength <= 0.0) return 0.0;
+      return d < uBand ? smoothstep(0.0, 900.0, d) : exp(-(d - uBand) / uDry); }`;
+
+  // Rain: thousands of streaks in a box around where you are looking, falling on the graphics card.
+  // Each one checks how hard it is raining where it is, so the edge of the storm shows as a wall of rain.
+  const N = 16000, ends = new Float32Array(N * 2), rand = new Float32Array(N * 8);
+  for (let i = 0; i < N; i++) {
+    const r = [Math.random(), Math.random(), Math.random(), Math.random()];
+    for (let e = 0; e < 2; e++) { ends[i * 2 + e] = e; for (let k = 0; k < 4; k++) rand[(i * 2 + e) * 4 + k] = r[k]; }
+  }
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(N * 6), 3));
+  rg.setAttribute("aEnd", new THREE.BufferAttribute(ends, 1)); rg.setAttribute("aRand", new THREE.BufferAttribute(rand, 4));
+  const rainMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: Object.assign({ uCentre: { value: new THREE.Vector3() }, uR: { value: 500 }, uHigh: { value: 400 }, uTime: { value: 0 }, uColour: { value: new THREE.Color("#dfe8f2") } }, shared),
+    vertexShader: `attribute float aEnd; attribute vec4 aRand; uniform vec3 uCentre; uniform float uR, uHigh, uTime; varying float vA;
+      ${RAIN_GLSL}
+      void main() {
+        float fall = fract(aRand.z - uTime * (1.4 + 0.5 * aRand.w));
+        vec3 p = uCentre + vec3((aRand.x * 2.0 - 1.0) * uR, fall * uHigh, (aRand.y * 2.0 - 1.0) * uR);
+        p.x -= fall * uHigh * 0.18;                            // blown east by the storm's wind
+        p += vec3(0.18, 1.0, 0.0) * aEnd * uHigh * 0.06;
+        vA = min(1.0, rainAt(p.x) * 1.6) * (0.4 + 0.4 * aRand.w) * (1.0 - aEnd * 0.5);
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+      }`,
+    fragmentShader: "uniform vec3 uColour; varying float vA; void main() { if (vA < 0.01) discard; gl_FragColor = vec4(uColour, vA); }",
+  });
+  const rain = new THREE.LineSegments(rg, rainMat); rain.frustumCulled = false; rain.visible = false; scene.add(rain);
+
+  // Lightning: a jagged ribbon from the cloud base to the ground, flickering through three strokes.
+  const boltMat = new THREE.MeshBasicMaterial({ color: "#eef0ff", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const bolt = new THREE.Mesh(new THREE.BufferGeometry(), boltMat); bolt.frustumCulled = false; bolt.visible = false; scene.add(bolt);
+  let boltAt = -1, nextStrike = 0, flash = 0;
+  const STROKES = [[0, 0.07], [0.13, 0.2], [0.27, 0.36]];
+  function makeBolt(x, z, gy, camera, width) {
+    const top = gy + 1600 + Math.random() * 600;
+    let pts = [[x + (Math.random() - 0.5) * 700, top, z + (Math.random() - 0.5) * 700], [x, gy, z]];
+    for (let level = 0; level < 7; level++) {                // split each piece, nudging the middle sideways
+      const next = [pts[0]];
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i], len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * 0.22;
+        next.push([(a[0] + b[0]) / 2 + (Math.random() - 0.5) * len, (a[1] + b[1]) / 2 + (Math.random() - 0.5) * len * 0.3, (a[2] + b[2]) / 2 + (Math.random() - 0.5) * len], b);
+      }
+      pts = next;
+    }
+    const lines = [pts];
+    for (let k = 0; k < 3; k++) {                              // a few forks that die out partway down
+      const from = 10 + Math.floor(Math.random() * 60), fork = [pts[from]];
+      let p = pts[from];
+      for (let s = 0; s < 14; s++) { p = [p[0] + (Math.random() - 0.5) * 90, p[1] - 20 - Math.random() * 40, p[2] + (Math.random() - 0.5) * 90]; fork.push(p); }
+      lines.push(fork);
+    }
+    const P = [], eye = camera.position;
+    for (const L of lines) {
+      const w = L === pts ? width : width * 0.5;
+      for (let i = 1; i < L.length; i++) {
+        const a = L[i - 1], b = L[i], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        const vx = eye.x - a[0], vy = eye.y - a[1], vz = eye.z - a[2];   // the ribbon turns to face you
+        let sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx; const sl = Math.hypot(sx, sy, sz) || 1;
+        sx *= w / sl; sy *= w / sl; sz *= w / sl;
+        P.push(a[0] - sx, a[1] - sy, a[2] - sz, a[0] + sx, a[1] + sy, a[2] + sz, b[0] + sx, b[1] + sy, b[2] + sz,
+               a[0] - sx, a[1] - sy, a[2] - sz, b[0] + sx, b[1] + sy, b[2] + sz, b[0] - sx, b[1] - sy, b[2] - sz);
+      }
+    }
+    bolt.geometry.dispose();
+    bolt.geometry = new THREE.BufferGeometry(); bolt.geometry.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+  }
+  return {
+    rain, bolt, shared, RAIN_GLSL,
+    // t: the clock. wall: real seconds. Returns how bright the lightning is right now (0 to 1).
+    update(clockT, wall, view, camera, playing) {
+      t = clockT;
+      shared.uFront.value = front(); shared.uStrength.value = strength();
+      const r = Math.min(2600, Math.max(160, view.dist * 0.75));
+      const anyRain = strength() > 0 && Math.abs(front() - view.tx) < BAND + r * 2 && front() - BAND - r < view.tx + r;
+      rain.visible = anyRain;
+      if (anyRain) {
+        rainMat.uniforms.uCentre.value.set(view.tx, view.gy || 0, view.tz); rainMat.uniforms.uR.value = r;
+        rainMat.uniforms.uHigh.value = Math.min(1400, Math.max(90, r * 0.75)); rainMat.uniforms.uTime.value = wall;
+      }
+      // A strike every few seconds near the leading edge, if the edge is anywhere near the view.
+      const edge = front(), near = Math.abs(edge - view.tx) < 9000 && strength() > 0.4 && edge > -W / 2 && edge - 2000 < W / 2;
+      if (near && playing && wall > nextStrike) {
+        nextStrike = wall + 1.2 + Math.random() * 4.5;
+        const x = edge - 200 - Math.random() * 2600, z = view.tz + (Math.random() - 0.5) * Math.min(9000, view.dist * 2.2);
+        makeBolt(x, z, groundAt(x, z), camera, Math.max(3, view.dist * 0.0022)); boltAt = wall;
+        if (STORM.strike) STORM.strike(x, z);
+      }
+      const since = wall - boltAt; flash = 0;
+      if (boltAt >= 0 && since < 0.4) for (const [a, b] of STROKES) if (since >= a && since < b) flash = 1 - (since - a) / (b - a) * 0.5;
+      bolt.visible = flash > 0;
+      return flash;
+    },
+  };
+}
+
+// Umbrellas for walkers caught in the rain, in the walkers' own model units. The canopy takes each
+// walker's own umbrella colour.
+function umbrellaModel() {
+  const k = Kit();
+  k.limb(V(0.35, 3.35, -0.85), V(0.05, 6.4, -0.25), 0.07, 0.07, "#2b2a26", 4, 2);
+  k.add(new THREE.ConeGeometry(2.4, 1.0, 8, 1, true).translate(0.05, 6.75, -0.25), "#ffffff", 1);
+  k.add(new THREE.ConeGeometry(2.4, 0.3, 8, 1, true).rotateX(Math.PI).translate(0.05, 6.1, -0.25), "#ffffff", 1);   // the underside
+  k.limb(V(0.05, 7.2, -0.25), V(0.05, 7.6, -0.25), 0.08, 0.05, "#2b2a26", 4, 2);
+  return k.done();
+}
+
+// ---------- flying foxes ----------
+// At dusk the colony on Indooroopilly Island lifts off, wheels over the river and streams out across the
+// city in six directions to feed; before dawn they come home the same way. Every bat is steered on the
+// graphics card: towards its own place in its stream, along with its neighbours (the average heading of
+// the bats in its patch of sky) and away from a crush. The neighbours come from a coarse grid that every
+// bat is added into each frame, so the cost grows with the number of bats, not with its square.
+function makeBats(scene, renderer, roost, roostY, dusk, dawn) {
+  if (!renderer.capabilities.isWebGL2 || !renderer.extensions.get("EXT_color_buffer_float")) return null;
+  const TW = DETAIL ? 256 : 128, TH = 128, N = TW * TH;        // 32,768 bats (16,384 with ?detail=low)
+  const GRID = 128, SPAN = 40000, OUT = 2400, STAGGER = 1500;  // a 128 x 128 grid over 40 km; 40 minutes out; launched over 25
+  const target = (w, h) => new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false });
+  const pos = [target(TW, TH), target(TW, TH)], vel = [target(TW, TH), target(TW, TH)];
+  const grid = new THREE.WebGLRenderTarget(GRID, GRID, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false });
+  const common = {
+    uRoost: { value: new THREE.Vector2(roost[0], roost[1]) }, uRoostY: { value: roostY }, uClock: { value: 0 }, uDusk: { value: dusk }, uDawn: { value: dawn },
+    uOrigin: { value: new THREE.Vector2(roost[0] - SPAN / 2, roost[1] - SPAN / 2) }, uSpan: { value: SPAN },
+  };
+  // Where each bat should be at clock time c, and whether it is out at all (w).
+  const TARGET = `uniform vec2 uRoost, uOrigin; uniform float uRoostY, uClock, uDusk, uDawn, uSpan;
+    float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    vec4 target(vec2 id, float c) {
+      float r1 = h1(id), r2 = h1(id + 3.17), r3 = h1(id + 7.71), r4 = h1(id + 11.3);
+      float launch = r1 * r1 * ${STAGGER.toFixed(1)};      // most go early; the stragglers over 25 minutes
+      float ev = mod(c - uDusk + 86400.0, 86400.0) - launch;
+      float mo = mod(uDawn - c + 86400.0, 86400.0) - launch;   // the morning trip is the evening one run backwards
+      float tau = (ev >= 0.0 && ev < ${OUT.toFixed(1)}) ? ev : (mo >= 0.0 && mo < ${OUT.toFixed(1)}) ? mo : -1.0;
+      float ang = floor(r2 * 6.0) * 1.047 + 0.35 + (r3 - 0.5) * 0.45;
+      vec2 dir = vec2(cos(ang), sin(ang)), side = vec2(-dir.y, dir.x);
+      float d = max(0.0, tau - 120.0) * (8.5 + r4 * 3.5);    // two minutes wheeling over the roost, then away at 30 to 40 km/h
+      vec2 p = uRoost + dir * d + side * (sin(d * 0.0021 + r1 * 40.0) * (50.0 + 0.04 * d) + (r3 - 0.5) * 0.07 * d);
+      float a = tau * (0.05 + 0.03 * r4) + r1 * 6.283, circ = 1.0 - smoothstep(0.0, 500.0, d);
+      p += vec2(cos(a), sin(a)) * (80.0 + 200.0 * r3) * circ;
+      float y = uRoostY + mix(10.0, 60.0 + 110.0 * r2, smoothstep(0.0, 100.0, tau));
+      return vec4(p.x, y, p.y, tau >= 0.0 ? 1.0 : 0.0);
+    }`;
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), sim = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  quad.frustumCulled = false; sim.add(quad);
+  const pass = (frag, extra) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: "precision highp float; varying vec2 vUv;\n" + TARGET + frag, depthTest: false, depthWrite: false,
+    uniforms: Object.assign({}, common, extra) });
+  const velPass = pass(`uniform sampler2D tPos, tVel, tGrid; uniform float uDt, uWall;
+    void main() {
+      vec4 P = texture2D(tPos, vUv), Vv = texture2D(tVel, vUv);
+      vec4 T = target(vUv, uClock), T2 = target(vUv, uClock + 4.0);
+      vec3 tv = (T2.xyz - T.xyz) / 4.0;
+      if (T.w < 0.5 || P.w < 0.5 || distance(P.xyz, T.xyz) > 900.0) { gl_FragColor = vec4(tv, 0.0); return; }
+      vec2 g = (P.xz - uOrigin) / uSpan, e = vec2(1.0 / ${GRID.toFixed(1)}, 0.0);
+      vec4 cell = texture2D(tGrid, g);
+      vec3 avg = cell.a > 1.0 ? cell.rgb / cell.a : Vv.xyz;
+      vec2 crowd = vec2(texture2D(tGrid, g + e.xy).a - texture2D(tGrid, g - e.xy).a, texture2D(tGrid, g + e.yx).a - texture2D(tGrid, g - e.yx).a);
+      vec3 want = tv + (T.xyz - P.xyz) * 0.035;              // keep to its place in the stream
+      want += (avg - Vv.xyz) * 0.7;                           // fly with the neighbours
+      want.xz -= crowd * 0.012;                               // and spread out of a crush
+      want += vec3(sin(uWall * 0.9 + vUv.x * 70.0), 0.35 * sin(uWall * 1.3 + vUv.y * 90.0), cos(uWall * 0.7 + vUv.y * 60.0 + vUv.x * 20.0)) * 2.2;
+      vec3 v = mix(Vv.xyz, want, 1.0 - exp(-uDt * 0.8));
+      float s = length(v); if (s > 19.0) v *= 19.0 / s;
+      gl_FragColor = vec4(v, 1.0);
+    }`, { tPos: { value: null }, tVel: { value: null }, tGrid: { value: grid.texture }, uDt: { value: 0 }, uWall: { value: 0 } });
+  const posPass = pass(`uniform sampler2D tPos, tVel; uniform float uDt;
+    void main() {
+      vec4 P = texture2D(tPos, vUv), T = target(vUv, uClock);
+      if (T.w < 0.5) { gl_FragColor = vec4(T.xyz, 0.0); return; }
+      if (P.w < 0.5 || distance(P.xyz, T.xyz) > 900.0) { gl_FragColor = vec4(T.xyz, 1.0); return; }
+      gl_FragColor = vec4(P.xyz + texture2D(tVel, vUv).xyz * uDt, 1.0);
+    }`, { tPos: { value: null }, tVel: { value: null }, uDt: { value: 0 } });
+  // Every bat added into the grid: its velocity, and a count, summed per cell.
+  const refs = new Float32Array(N * 2);
+  for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) { const n = j * TW + i; refs[n * 2] = (i + 0.5) / TW; refs[n * 2 + 1] = (j + 0.5) / TH; }
+  const dots = new THREE.BufferGeometry();
+  dots.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N * 3), 3)); dots.setAttribute("ref", new THREE.BufferAttribute(refs, 2));
+  const splat = new THREE.Points(dots, new THREE.ShaderMaterial({
+    uniforms: Object.assign({ tPos: { value: null }, tVel: { value: null } }, common), depthTest: false, depthWrite: false,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+    vertexShader: `attribute vec2 ref; uniform sampler2D tPos, tVel; uniform vec2 uOrigin; uniform float uSpan; varying vec3 vV;
+      void main() { vec4 P = texture2D(tPos, ref); vV = texture2D(tVel, ref).xyz;
+        gl_Position = P.w > 0.5 ? vec4((P.xz - uOrigin) / uSpan * 2.0 - 1.0, 0.0, 1.0) : vec4(9.0, 9.0, 0.0, 1.0); gl_PointSize = 1.0; }`,
+    fragmentShader: "precision highp float; varying vec3 vV; void main() { gl_FragColor = vec4(vV, 1.0); }",
+  }));
+  splat.frustumCulled = false; const gridScene = new THREE.Scene(); gridScene.add(splat);
+
+  // The bats themselves: a body and two wings that flap, about a metre across, enlarged as you pull back.
+  const S = [[0.05, 0.04], [0.07, 0.26], [-0.01, 0.5], [-0.1, 0.34], [-0.09, 0.04]], shape = [];
+  for (const sgn of [1, -1]) for (const [a, b, c] of [[0, 1, 3], [1, 2, 3], [0, 3, 4]]) for (const q of [a, b, c]) shape.push(S[q][0], 0, S[q][1] * sgn);
+  shape.push(0.15, 0, 0, 0.05, 0, 0.045, 0.05, 0, -0.045, 0.05, 0, 0.045, -0.13, 0, 0.03, 0.05, 0, -0.045, 0.05, 0, -0.045, -0.13, 0, 0.03, -0.13, 0, -0.03);
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(shape, 3));
+  geo.setAttribute("ref", new THREE.InstancedBufferAttribute(refs, 2)); geo.instanceCount = N;
+  const batMat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { tPos: { value: null }, tVel: { value: null }, uScale: { value: 1 }, uWall: { value: 0 }, uColour: { value: new THREE.Color("#2c2326") } },
+    vertexShader: `attribute vec2 ref; uniform sampler2D tPos, tVel; uniform float uScale, uWall; varying float vShade;
+      float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main() {
+        vec4 P = texture2D(tPos, ref);
+        if (P.w < 0.5) { gl_Position = vec4(9.0, 9.0, 9.0, 1.0); return; }
+        vec3 v = texture2D(tVel, ref).xyz; if (dot(v, v) < 0.01) v = vec3(1.0, 0.0, 0.0);
+        vec3 fwd = normalize(v), side = normalize(cross(vec3(0.0, 1.0, 0.0), fwd)), up = cross(fwd, side);
+        float r = h1(ref), flap = sin(uWall * (6.0 + 2.5 * r) + r * 6.283), span = abs(position.z);
+        vec3 lp = position;
+        lp.y += span * flap * 0.75 + max(0.0, span - 0.26) * flap * 0.6;   // the outer wing bends further
+        lp.z *= 1.0 - 0.18 * abs(flap);
+        vShade = 0.75 + 0.25 * flap;
+        gl_Position = projectionMatrix * viewMatrix * vec4(P.xyz + (fwd * lp.x + up * lp.y - side * lp.z) * uScale, 1.0);
+      }`,
+    fragmentShader: "uniform vec3 uColour; varying float vShade; void main() { gl_FragColor = vec4(uColour * vShade, 1.0); }",
+  });
+  const mesh = new THREE.Mesh(geo, batMat); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);
+  let cur = 0, primed = false;
+  const away = (a, b) => (a - b + 86400) % 86400;              // seconds from b forward to a
+  const out = t => away(t, dusk) < STAGGER + OUT || away(dawn, t) < STAGGER + OUT;
+  return {
+    mesh, roost, N, dusk, dawn,
+    get out() { return mesh.visible; },
+    // dt: clock seconds since the last frame. Draws the bats; returns whether any are out.
+    update(dt, t, wall, view, night) {
+      if (!out(t)) { mesh.visible = false; primed = false; return false; }
+      mesh.visible = true;
+      common.uClock.value = t;
+      if (dt > 0 || !primed) {
+        const step = primed ? Math.min(2, dt) : 0.05, oldTarget = renderer.getRenderTarget(), nxt = 1 - cur;
+        const run = (scene2, rt) => { renderer.setRenderTarget(rt); renderer.render(scene2, cam); };
+        const clear = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
+        renderer.setClearColor(0x000000, 0);
+        splat.material.uniforms.tPos.value = pos[cur].texture; splat.material.uniforms.tVel.value = vel[cur].texture;
+        run(gridScene, grid);
+        quad.material = velPass; velPass.uniforms.tPos.value = pos[cur].texture; velPass.uniforms.tVel.value = vel[cur].texture;
+        velPass.uniforms.uDt.value = step; velPass.uniforms.uWall.value = wall;
+        run(sim, vel[nxt]);
+        quad.material = posPass; posPass.uniforms.tPos.value = pos[cur].texture; posPass.uniforms.tVel.value = vel[nxt].texture; posPass.uniforms.uDt.value = step;
+        run(sim, pos[nxt]);
+        renderer.setClearColor(clear, alpha); renderer.setRenderTarget(oldTarget);
+        cur = nxt; primed = true;
+      }
+      batMat.uniforms.tPos.value = pos[cur].texture; batMat.uniforms.tVel.value = vel[cur].texture;
+      batMat.uniforms.uWall.value = wall; batMat.uniforms.uScale.value = Math.max(1, Math.min(45, view.dist / 160));
+      batMat.uniforms.uColour.value.set("#3a2a26").lerp(new THREE.Color("#b88a70"), Math.min(1, night * 1.4));   // dark against the day, pale against the dusk
+      return true;
+    },
+  };
+}
+
+// ---------- wakes ----------
+// A trail of foam behind each CityCat: a white wash just astern and the two arms of the V spreading out
+// behind, fading as they go. Built from where each boat has been over the last few seconds.
+function makeWakes(scene) {
+  const MAXB = 48, SEG = 30, nv = MAXB * SEG * 2;
+  const P = new Float32Array(nv * 3), UV = new Float32Array(nv * 2), FADE = new Float32Array(nv), idx = [];
+  for (let b = 0; b < MAXB; b++) for (let s = 0; s < SEG - 1; s++) { const a = (b * SEG + s) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute("uv", new THREE.BufferAttribute(UV, 2).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute("fade", new THREE.BufferAttribute(FADE, 1).setUsage(THREE.DynamicDrawUsage));
+  geo.setIndex(idx); geo.setDrawRange(0, 0);
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -30,
+    uniforms: { uLight: { value: 1 }, uTime: { value: 0 } },
+    vertexShader: "attribute float fade; varying float vFade; varying vec2 vUv; varying vec2 vW; void main() { vUv = uv; vW = position.xz; vFade = fade; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform float uLight, uTime; varying vec2 vUv; varying vec2 vW; varying float vFade;
+      float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main() {
+        float along = vUv.x, across = abs(vUv.y);
+        float arms = smoothstep(0.62, 0.9, across) * (1.0 - smoothstep(0.9, 1.0, across));
+        float wash = (1.0 - smoothstep(0.0, 0.45, across)) * (1.0 - smoothstep(0.0, 0.55, along));
+        float ripple = 0.5 + 0.5 * sin(vUv.y * 9.0 - along * 50.0);
+        float speck = mix(0.55, 1.0, h1(floor(vW * 0.7) + floor(uTime * 3.0)));
+        float a = (arms * 0.8 + wash * 0.7 + 0.15 * ripple * (1.0 - across)) * (1.0 - along) * speck * vFade;
+        float trough = smoothstep(0.4, 0.6, across) * (1.0 - smoothstep(0.6, 0.66, across)) * (1.0 - along) * vFade;   // the dark side of each wave
+        if (a < 0.02 && trough < 0.02) discard;
+        vec3 foam = vec3(0.97, 0.99, 1.0) * uLight, dark = vec3(0.22, 0.42, 0.55) * uLight;
+        float f = min(0.85, a);
+        gl_FragColor = vec4(mix(dark, foam, f / max(0.001, f + trough * 0.3)), max(f, trough * 0.3));
+      }`,
+  });
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 4; scene.add(mesh);
+  const trails = new Map();
+  return {
+    mesh,
+    update(live, night, wall) {
+      const step = 5 * TOY, seen = new Set();
+      for (const v of live) {
+        if (v.mode !== "ferry" || v.x === undefined) continue;
+        seen.add(v.id);
+        let tr = trails.get(v.id);
+        if (!tr) trails.set(v.id, tr = []);
+        if (tr.length && Math.hypot(v.x - tr[0][0], v.z - tr[0][1]) > 60 * TOY) tr.length = 0;   // jumped: the clock was moved
+        const moved = !tr.length || Math.hypot(v.x - tr[0][0], v.z - tr[0][1]) > 0.05;
+        if (!tr.length || Math.hypot(v.x - tr[Math.min(1, tr.length - 1)][0], v.z - tr[Math.min(1, tr.length - 1)][1]) > step) tr.unshift([v.x, v.z, wall, groundAt(v.x, v.z) + 1]);   // a metre up, clear of every painted layer
+        else tr[0] = [v.x, v.z, moved ? wall : tr[0][2], tr[0][3]];   // a boat at a wharf stops renewing its wash
+        if (tr.length > SEG) tr.length = SEG;
+      }
+      for (const id of trails.keys()) if (!seen.has(id)) trails.delete(id);
+      let b = 0;
+      for (const tr of trails.values()) {
+        if (b >= MAXB || tr.length < 3) continue;
+        let dist = 0;
+        for (let s = 0; s < SEG; s++) {
+          const i = Math.min(s, tr.length - 1), p = tr[i], q = tr[Math.min(i + 1, tr.length - 1)], o = tr[Math.max(i - 1, 0)];
+          if (s && s < tr.length) dist += Math.hypot(p[0] - tr[i - 1][0], p[1] - tr[i - 1][1]);
+          let dx = q[0] - o[0], dz = q[1] - o[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+          const half = (3 + 0.36 * dist) * (s < tr.length ? 1 : 0), k = (b * SEG + s) * 2, u = s / (SEG - 1);
+          P[k * 3] = p[0] - dz * half; P[k * 3 + 1] = p[3]; P[k * 3 + 2] = p[1] + dx * half;
+          P[k * 3 + 3] = p[0] + dz * half; P[k * 3 + 4] = p[3]; P[k * 3 + 5] = p[1] - dx * half;
+          UV[k * 2] = u; UV[k * 2 + 1] = -1; UV[k * 2 + 2] = u; UV[k * 2 + 3] = 1;
+          FADE[k] = FADE[k + 1] = Math.max(0, 1 - (wall - p[2]) / 6);   // foam fades over six seconds
+        }
+        b++;
+      }
+      geo.setDrawRange(0, b * (SEG - 1) * 6);
+      geo.attributes.position.needsUpdate = true; geo.attributes.uv.needsUpdate = true; geo.attributes.fade.needsUpdate = true;
+      mat.uniforms.uLight.value = 1 - 0.65 * night; mat.uniforms.uTime.value = wall;
+    },
+  };
+}
+
+// ---------- e-scooters, left where they fell ----------
+// Share scooters dumped beside footpaths and cycleways, thickest in the inner city: most on their side,
+// some still standing, the odd pile of two, and a handful in the river. Placed by rule, not from data.
+function makeLitter(map, scene, B, worldOf) {
+  const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U, cbd = worldOf(-27.4695, 153.0268);
+  const k = Kit(), lime = "#7ed321";
+  for (const x of [-1.15, 1.25]) k.add(new THREE.CylinderGeometry(0.42, 0.42, 0.26, 10).rotateX(Math.PI / 2).translate(x, 0.42, 0), "#1b1c1f");
+  k.box(0.05, 0.62, 0, 2.5, 0.16, 0.62, lime).limb(V(1.2, 0.6, 0), V(1.0, 3.6, 0), 0.12, 0.11, lime, 5).box(1.0, 3.62, 0, 0.14, 0.14, 1.4, "#2b2d31");
+  k.box(-1.2, 0.8, 0, 0.3, 0.3, 0.66, lime).box(-0.1, 0.72, 0, 0.7, 0.04, 0.5, "#2b2d31");
+  const geo = k.done(), SCALE = 0.38;
+  // How high to lift each pose so it rests on the ground.
+  const restOn = q => { const g = geo.clone().applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q)); g.computeBoundingBox(); return -g.boundingBox.min.y; };
+  const POSES = [
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(1.32, 0, 0)),     // on its side
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.32, 0, 0)),    // on its other side
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(0.14, 0, 0)),     // still standing, just
+  ].map(q => ({ q, lift: restOn(q) }));
+  const spots = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), yaw = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  let seed = 1;
+  const r = () => rnd(seed++);
+  for (const [, pts] of map.paths || []) {
+    if (pts.length < 4) continue;
+    const x0 = pts[0] * U - W / 2, z0 = H / 2 - pts[1] * U;
+    if (Math.hypot(x0 - cbd[0], z0 - cbd[1]) > 7000) continue;
+    const T = B.track(pts);
+    for (let d = r() * 200; d < T.length; d += 60 + r() * 220) {
+      const c = T.at(d), dist = Math.hypot(c[0] - cbd[0], c[1] - cbd[1]);
+      if (r() > Math.exp(-dist / 2200)) continue;
+      const a = T.at(d - 2), b = T.at(d + 2), tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1, side = r() < 0.5 ? -1 : 1;
+      const x = c[0] + tz / l * side * (2.6 + r() * 2.5), z = c[1] - tx / l * side * (2.6 + r() * 2.5);
+      const road = roadAt(x, z);
+      if (isBuilt(x, z) || isWater(x, z) || (road && road.d < road.half + 0.6)) continue;
+      const kind = r(), heading = Math.atan2(-tz, tx) + (r() - 0.5) * 1.6;
+      if (kind < 0.62) spots.push({ x, z, a: heading, pose: r() < 0.5 ? 0 : 1 });
+      else if (kind < 0.88) spots.push({ x, z, a: heading, pose: 2 });
+      else { spots.push({ x, z, a: heading, pose: 0 }); spots.push({ x: x + 0.3, z: z + 0.2, a: heading + 1.3, pose: 1, up: 0.25 }); }   // a pile of two
+    }
+  }
+  // A few in the river near the bank: just the handlebars and the stem showing.
+  for (let tries = 0, n = 0; tries < 4000 && n < 14; tries++) {
+    const a = r() * 6.283, rr = 300 + r() * 3200, x = cbd[0] + Math.cos(a) * rr, z = cbd[1] + Math.sin(a) * rr;
+    if (!isWater(x, z) || isWater(x + 22, z) && isWater(x - 22, z) && isWater(x, z + 22) && isWater(x, z - 22)) continue;
+    spots.push({ x, z, a: r() * 6.283, pose: 3 }); n++;
+  }
+  const sunk = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5, 0, -0.75));
+  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }), 900);
+  mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true; scene.add(mesh);
+  let at = null;
+  return {
+    mesh, count: spots.length,
+    update(view) {
+      if (view.dist > 2600) { mesh.visible = false; return; }
+      mesh.visible = true;
+      const R = Math.min(1600, Math.max(350, view.dist * 0.6));
+      if (at && Math.hypot(view.tx - at.x, view.tz - at.z) < R * 0.15 && at.toy === TOY) return;
+      at = { x: view.tx, z: view.tz, toy: TOY };
+      let n = 0;
+      for (const sp of spots) {
+        if (n >= 900 || (sp.x - view.tx) ** 2 + (sp.z - view.tz) ** 2 > R * R * 1.4) continue;
+        const sc = SCALE * TOY;
+        yaw.setFromAxisAngle(UP, sp.a);
+        if (sp.pose === 3) { q.copy(yaw).multiply(sunk); p.set(sp.x, -2.0 * sc, sp.z); }
+        else { const P = POSES[sp.pose]; q.copy(yaw).multiply(P.q); p.set(sp.x, groundAt(sp.x, sp.z) + (P.lift + (sp.up || 0)) * sc, sp.z); }
+        mesh.setMatrixAt(n++, m4.compose(p, q, s.setScalar(sc)));
+      }
+      mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+
+// ---------- sound ----------
+// Everything is synthesised in the browser; there are no recordings. Calls come from where the animals
+// are (or from somewhere plausible near the middle of the view) and are heard from the camera, so they
+// swell as you zoom in and pan across as you turn. Magpies carol at dawn, kookaburras laugh at dawn and
+// dusk, cicadas buzz through the heat of the day (and stop for the storm), bush stone-curlews wail in
+// the small hours, the flying foxes squabble as they leave the roost, and thunder follows the lightning
+// at the speed of sound.
+function makeSound(getState) {
+  let ctx = null, master = null, verb = null, noise = null, beds = null, timer = 0, on = false;
+  const next = { magpie: 0, kookaburra: 0, curlew: 0, bats: 0 };
+  const bell = (h, mid, wide) => Math.exp(-(((((h - mid + 36) % 24) - 12) / wide) ** 2));   // h and mid in hours, across midnight
+  function setup() {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = 0.9; master.connect(comp);
+    // A short outdoor reverb, made from decaying noise.
+    verb = ctx.createConvolver();
+    const len = Math.floor(ctx.sampleRate * 2.2), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+    verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = 0.35; verb.connect(wet); wet.connect(master);
+    noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    beds = { cicadas: cicadaBed(), rain: rainBed() };
+  }
+  const loopNoise = () => { const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.loopStart = Math.random(); s.start(); return s; };
+  // Cicadas: two shimmering bands of filtered noise, pulsing quickly and swelling slowly.
+  function cicadaBed() {
+    const out = ctx.createGain(); out.gain.value = 0; out.connect(master);
+    for (const [f, pan, rate] of [[4700, -0.6, 47], [5400, 0.6, 39]]) {
+      const src = loopNoise(), bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = 7;
+      const pulse = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
+      lfo.frequency.value = rate; depth.gain.value = 0.5; pulse.gain.value = 0.5; lfo.connect(depth); depth.connect(pulse.gain); lfo.start();
+      const swell = ctx.createGain(), slow = ctx.createOscillator(), sd = ctx.createGain();
+      slow.frequency.value = 0.07 + Math.random() * 0.05; sd.gain.value = 0.4; swell.gain.value = 0.6; slow.connect(sd); sd.connect(swell.gain); slow.start();
+      const p = ctx.createStereoPanner(); p.pan.value = pan;
+      src.connect(bp); bp.connect(pulse); pulse.connect(swell); swell.connect(p); p.connect(out);
+    }
+    return out;
+  }
+  // Rain: a hiss of broadband noise with a softer, lower patter under it.
+  function rainBed() {
+    const out = ctx.createGain(); out.gain.value = 0; out.connect(master);
+    const hiss = loopNoise(), hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1800;
+    const hg = ctx.createGain(); hg.gain.value = 0.35; hiss.connect(hp); hp.connect(hg); hg.connect(out);
+    const pat = loopNoise(), lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700;
+    const pg = ctx.createGain(); pg.gain.value = 0.6; pat.connect(lp); lp.connect(pg); pg.connect(out);
+    return out;
+  }
+  // A sound source somewhere in the world. Gain falls off with distance from the camera.
+  function placed(x, y, z, send) {
+    const p = ctx.createPanner();
+    p.panningModel = "equalpower"; p.distanceModel = "inverse"; p.refDistance = 220; p.rolloffFactor = 1.3; p.maxDistance = 30000;
+    if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z);
+    p.connect(master);
+    if (send) { const s = ctx.createGain(); s.gain.value = send; p.connect(s); s.connect(verb); }
+    return p;
+  }
+  // One note: an oscillator gliding through a list of [time, frequency] points under a quick envelope.
+  function note(dest, t0, glide, peak, type, len, vibrato) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(glide[0][1], t0);
+    for (const [dt, f] of glide.slice(1)) o.frequency.linearRampToValueAtTime(f, t0 + dt);
+    if (vibrato) { const v = ctx.createOscillator(), vg = ctx.createGain(); v.frequency.value = vibrato[0]; vg.gain.value = vibrato[1]; v.connect(vg); vg.connect(o.frequency); v.start(t0); v.stop(t0 + len + 0.05); }
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(peak, t0 + Math.min(0.03, len * 0.25));
+    g.gain.setValueAtTime(peak, t0 + len * 0.7); g.gain.linearRampToValueAtTime(0, t0 + len);
+    o.connect(g); g.connect(dest); o.start(t0); o.stop(t0 + len + 0.02);
+  }
+  // Magpie: a run of fluting, gliding notes with the odd gurgle.
+  function magpie(dest, t0) {
+    let t = t0;
+    for (let i = 0, n = 6 + Math.floor(Math.random() * 8); i < n; i++) {
+      const f = 650 + Math.random() * 1300, len = 0.06 + Math.random() * 0.2;
+      const glide = [[0, f], [len * 0.5, f * (0.8 + Math.random() * 0.6)], [len, f * (0.7 + Math.random() * 0.7)]];
+      note(dest, t, glide, 0.22, "sine", len, Math.random() < 0.3 ? [28, 90] : null);
+      note(dest, t, glide.map(([a, b]) => [a, b * 2]), 0.04, "triangle", len);
+      t += len + 0.02 + Math.random() * 0.09;
+    }
+  }
+  // Kookaburra: a few low chuckles, a rising, quickening "ha-ha-ha", then it winds down.
+  function kookaburra(dest, t0) {
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1100; bp.Q.value = 1.4; bp.connect(dest);
+    let t = t0;
+    const n = 22 + Math.floor(Math.random() * 12);
+    for (let i = 0; i < n; i++) {
+      const u = i / n, rise = Math.sin(Math.PI * Math.min(1, u * 1.25));
+      const f = 420 + 750 * rise + Math.random() * 60, len = 0.07 + 0.05 * (1 - rise);
+      note(bp, t, [[0, f * 1.15], [len, f * 0.82]], 0.5 * (0.4 + 0.6 * rise), "sawtooth", len);
+      t += len + 0.015 + 0.1 * (1 - rise) * Math.random();
+    }
+  }
+  // Bush stone-curlew: a drawn-out, rising and falling wail, two to four times, quickening.
+  function curlew(dest, t0) {
+    let t = t0;
+    for (let i = 0, n = 2 + Math.floor(Math.random() * 3); i < n; i++) {
+      const f = 1250 + Math.random() * 200, len = 1.05 - i * 0.12;
+      note(dest, t, [[0, f], [len * 0.4, f * 1.7], [len, f * 1.05]], 0.2, "sine", len, [6, 12]);
+      t += len + 0.25;
+    }
+  }
+  // Flying foxes: bursts of high, scratchy squabbling.
+  function bats(dest, t0) {
+    for (let i = 0, n = 5 + Math.floor(Math.random() * 10); i < n; i++) {
+      const f = 2600 + Math.random() * 2400, len = 0.03 + Math.random() * 0.06;
+      note(dest, t0 + Math.random() * 1.2, [[0, f], [len, f * (0.6 + Math.random() * 0.5)]], 0.12, "sawtooth", len);
+    }
+  }
+  // Thunder: a crack when it is close, then a long rolling rumble, duller the further away it is.
+  function thunder(x, z, cam) {
+    const dist = Math.hypot(x - cam.x, z - cam.z, cam.y), delay = Math.min(9, dist / 343), t0 = ctx.currentTime + delay;
+    const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass";
+    const near = Math.max(0, 1 - dist / 4000);
+    lp.frequency.setValueAtTime(400 + 2600 * near, t0); lp.frequency.exponentialRampToValueAtTime(90, t0 + 3.5);
+    const g = ctx.createGain(), loud = Math.min(1.1, 1600 / (dist + 600));
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(loud, t0 + 0.04 + 0.3 * (1 - near));
+    for (let k = 1; k <= 5; k++) g.gain.linearRampToValueAtTime(loud * (0.3 + 0.6 * Math.random()) * (1 - k / 6), t0 + 0.4 + k * (0.5 + Math.random() * 0.4));
+    g.gain.linearRampToValueAtTime(0, t0 + 4.5);
+    src.connect(lp); lp.connect(g); g.connect(master);
+    const s = ctx.createGain(); s.gain.value = 0.5; g.connect(s); s.connect(verb);
+    src.start(t0, Math.random()); src.stop(t0 + 4.6);
+  }
+  function tick() {
+    if (!on || !ctx) return;
+    const st = getState(); if (!st) return;
+    const { camera, view, t, rain, land, birds, bats: batsOut, roost } = st, h = t / 3600, now = ctx.currentTime, wall = performance.now() / 1000;
+    const L = ctx.listener, cp = camera.position, f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+    if (L.positionX) { L.positionX.value = cp.x; L.positionY.value = cp.y; L.positionZ.value = cp.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = u.x; L.upY.value = u.y; L.upZ.value = u.z; }
+    else { L.setPosition(cp.x, cp.y, cp.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
+    const close = 1 - Math.min(1, Math.max(0, (view.dist - 350) / 3500));   // ambient beds fade as you pull away
+    const heat = bell(h, 13.5, 3.2) * (1 - Math.min(1, rain * 4)) * land;
+    beds.cicadas.gain.setTargetAtTime(0.16 * heat * close, now, 0.8);
+    beds.rain.gain.setTargetAtTime(0.5 * Math.min(1, rain * 1.6) * (0.35 + 0.65 * close), now, 0.5);
+    const spot = name => {                                     // where the call comes from: a bird of that kind, or near the middle of the view
+      const b = birds && birds.some(name);
+      if (b) return [b.x, b.y + 2, b.z];
+      const a = Math.random() * 6.283, r = Math.min(1500, view.dist * 0.3) * Math.sqrt(Math.random());
+      const x = view.tx + Math.cos(a) * r, z = view.tz + Math.sin(a) * r; return [x, groundAt(x, z) + 8, z];
+    };
+    const call = (name, rate, fn, send) => {                  // rate: calls a second at full chorus
+      if (rate < 0.002 || wall < next[name]) return;
+      next[name] = wall + (0.4 + Math.random() * 1.2) / rate;
+      const [x, y, z] = spot(name); fn(placed(x, y, z, send), now + 0.05);
+    };
+    const dry = 1 - Math.min(1, rain * 5);
+    call("magpie", (0.9 * bell(h, 5.6, 0.9) + 0.06) * dry * land, magpie, 0.25);
+    call("kookaburra", (0.35 * bell(h, 5.3, 0.6) + 0.3 * bell(h, 18.2, 0.8)) * dry * land, (d, t0) => { kookaburra(d, t0); if (Math.random() < 0.6) kookaburra(d, t0 + 0.4 + Math.random()); }, 0.3);
+    call("curlew", 0.22 * bell(h, 2, 1.6) * land, curlew, 0.8);
+    if (batsOut && roost && Math.hypot(view.tx - roost[0], view.tz - roost[1]) < 3500) call("bats", 1.2, (d, t0) => bats(d, t0), 0.2);
+  }
+  return {
+    get on() { return on; },
+    toggle() {
+      on = !on;
+      if (on) {
+        if (!ctx) setup();
+        ctx.resume(); master.gain.setTargetAtTime(0.9, ctx.currentTime, 0.2);
+        timer = setInterval(tick, 120);
+      } else { clearInterval(timer); if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, 0.1); setTimeout(() => { if (!on) ctx.suspend(); }, 400); } }
+      return on;
+    },
+    thunder(x, z, cam) { if (on && ctx) thunder(x, z, cam); },
+  };
+}
+
 const VERT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
 const AMOUNT = "uniform float focus, band, fall; float amount(float y){ return smoothstep(band, band + fall, abs(y - focus)); }";
 const BLUR = `precision mediump float; varying vec2 vUv; uniform sampler2D tMap; uniform vec2 dir; ${AMOUNT}
@@ -3655,6 +4253,10 @@ function start(map, transit, flood) {
   try { useGrids(map); } catch (e) { console.warn("No water or building grids:", e); }
   const B = builders(map), { W, H } = B;
   const scene = new THREE.Scene();
+  const storm = makeStorm(scene, W);
+  // Things that show in the river's reflection are put on layer 1 as well.
+  const mirror = o => { if (o) o.traverse(c => c.layers.enable(1)); return o; };
+  mirror(storm.bolt);
   const lam = (color, extra) => new THREE.MeshLambertMaterial(Object.assign({ color }, extra));
   const add = (geometry, material, cast, receive) => {
     const m = new THREE.Mesh(geometry, material); m.castShadow = !!cast; m.receiveShadow = !!receive;
@@ -3717,6 +4319,55 @@ function start(map, transit, flood) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.86, 0.95), pane * 0.62 * (1.0 - 0.7 * uNight));`);
   };
   for (const [m, rank] of [[M.green, 1], [M.water, 6], [M.road, 8], [M.foot, 10], [M.busway, 11], [M.motorway, 12], [M.rail, 14]]) Object.assign(m, bias(rank));
+  // The river reflects: the city is drawn a second time, upside down below the water line, into a
+  // half-size picture, and the water shows that picture through a ripple. Only the buildings, bridges,
+  // boats, fireworks and lightning are drawn in the reflection; elsewhere it shows the sky's colour.
+  // ?reflect=off goes back to plain water.
+  const WATER = { on: DETAIL && QUERY.get("reflect") !== "off", y: LIFT(6), sky: new THREE.Color(),
+    rt: new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat }),
+    u: { tReflect: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uGlow: { value: new THREE.Color(0, 0, 0) } } };
+  WATER.u.tReflect.value = WATER.rt.texture;
+  if (WATER.on) M.water.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, WATER.u);
+    shader.vertexShader = "varying vec3 vWw;\n" + shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n vWw = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    shader.fragmentShader = "uniform sampler2D tReflect; uniform vec2 uRes; uniform float uTime; uniform vec3 uGlow; varying vec3 vWw;\n" + shader.fragmentShader.replace(
+      "gl_FragColor = vec4( outgoingLight, diffuseColor.a );", `
+        vec2 w = vWw.xz;
+        vec2 rip = vec2(sin(w.x * 0.05 + uTime * 1.3) + sin(w.y * 0.067 - uTime * 1.1) + 0.5 * sin((w.x - w.y) * 0.13 + uTime * 2.1),
+                        cos(w.y * 0.056 + uTime * 1.2) + sin((w.x + w.y) * 0.041 + uTime * 0.9) + 0.5 * cos((w.x + w.y) * 0.11 - uTime * 1.7));
+        vec3 eye = normalize(cameraPosition - vWw);
+        float fres = 0.16 + 0.62 * pow(1.0 - clamp(eye.y, 0.0, 1.0), 2.5);
+        vec3 refl = texture2D(tReflect, gl_FragCoord.xy / uRes + rip * 0.0022).rgb;
+        outgoingLight = mix(outgoingLight + uGlow * 0.35, refl, fres);
+        float glint = sin(w.x * 0.9 + rip.x * 2.0 + uTime * 2.3) * sin(w.y * 0.7 + rip.y * 2.0 - uTime * 1.9);
+        outgoingLight += uGlow * (0.08 + 0.12 * smoothstep(0.5, 0.95, glint));   // the sunset catching the ripples
+        gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
+  };
+  // Wet roads after the storm: darker, with the sky (or the street lights) shining in them, and puddles.
+  const ROADS_WET = { uSheen: { value: new THREE.Color() } };
+  const wetten = m => {
+    m.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, storm.shared, ROADS_WET);
+      shader.vertexShader = "varying vec3 vWr;\n" + shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n vWr = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      shader.fragmentShader = "uniform vec3 uSheen; varying vec3 vWr;\n" + storm.RAIN_GLSL + `
+        float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          float a = fract(sin(dot(i, vec2(12.9898, 78.233))) * 43758.5453), b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(12.9898, 78.233))) * 43758.5453);
+          float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453), d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453);
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }\n` + shader.fragmentShader.replace(
+        "gl_FragColor = vec4( outgoingLight, diffuseColor.a );", `
+          float wet = wetAt(vWr.x);
+          if (wet > 0.0) {
+            float puddle = smoothstep(0.55, 0.75, vn(vWr.xz / 5.0) * 0.7 + vn(vWr.xz / 1.3) * 0.3);
+            vec3 eye = normalize(cameraPosition - vWr);
+            float fres = 0.1 + 0.6 * pow(1.0 - clamp(eye.y, 0.0, 1.0), 3.0);
+            outgoingLight *= 1.0 - wet * (0.38 + 0.2 * puddle);
+            outgoingLight += uSheen * wet * (fres + 0.3 * puddle);
+          }
+          gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
+    };
+    m.customProgramCacheKey = () => "wet-road";
+  };
+  for (const m of [M.road, M.motorway, M.busway, M.foot]) wetten(m);
   addChunked(B.flatPolys(map.green || [], LIFT(1)), M.green, true);
   addChunked(B.flatPolys(map.bush || [], LIFT(2)), flatMat("#8fd08a", 2), true);       // woodland and reserves: a deeper green
   addChunked(B.ribbons((map.paths || []).filter(q => q[0] === 0).map(q => q[1]), 3.2, LIFT(4)), flatMat("#e6e8eb", 4), true);   // footpaths, paler than the roads
@@ -3755,23 +4406,23 @@ function start(map, transit, flood) {
   }
   M.concrete = lam("#cfc8b8"); M.steel = null;
   const BR = B.bridges();
-  for (const name in BR.topGeo) add(BR.topGeo[name], M[name], true, true);
-  add(BR.edgeGeo, M.concrete, true, true);
+  for (const name in BR.topGeo) mirror(add(BR.topGeo[name], M[name], true, true));
+  mirror(add(BR.edgeGeo, M.concrete, true, true));
   if (BR.piers.length) {
     const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.concrete, BR.piers.length / 5), mm = new THREE.Matrix4();
     for (let i = 0; i < BR.piers.length; i += 5) {
       const foot = BR.piers[i + 4] - 1, hgt = Math.max(1, BR.piers[i + 1] - foot), w = BR.piers[i + 3];
       mm.makeScale(w, hgt, w).setPosition(BR.piers[i], foot + hgt / 2, BR.piers[i + 2]); pm.setMatrixAt(i / 5, mm);
     }
-    pm.castShadow = true; pm.receiveShadow = true; scene.add(pm);
+    pm.castShadow = true; pm.receiveShadow = true; scene.add(mirror(pm));
   }
   const story = B.storyBridge(BR.decks);
-  if (story) { scene.add(story); M.steel = story.material; }
-  try { const famous = B.famousBridges(BR.decks); if (famous) { scene.add(famous); console.log("Bridges modelled: " + famous.userData.made.join(", ")); } } catch (e) { console.warn("Bridges left plain:", e); }
+  if (story) { scene.add(mirror(story)); M.steel = story.material; }
+  try { const famous = B.famousBridges(BR.decks); if (famous) { scene.add(mirror(famous)); console.log("Bridges modelled: " + famous.userData.made.join(", ")); } } catch (e) { console.warn("Bridges left plain:", e); }
   const BIG = Math.max(W, H) > 9000;                           // the Greater Brisbane map, not the old inner-city one
   // Houses and other small buildings can be switched off with ?houses=off, to compare speed on a phone.
   const HOUSES = QUERY.get("houses") !== "off";
-  for (const g of B.buildings(BIG ? 2200 : 3000)) add(g.geometry, M.building, true, true);
+  for (const g of B.buildings(BIG ? 2200 : 3000)) mirror(add(g.geometry, M.building, true, true));
   let houses = null;
   if (HOUSES) { try { houses = makeHouses(map, scene); } catch (e) { console.warn("No houses:", e); } }
   let forest = null, yards = null;
@@ -3784,23 +4435,25 @@ function start(map, transit, flood) {
     try { koalas = makeKoalas(spots, scene); } catch (e) { console.warn("No koalas:", e); }
   }
   let air = null, sights = null, markers = null, riverfire = null, leisure = null, origin = null, streets = null, eggs = null;
-  let traffic = null;
+  let traffic = null, bats = null;
   try { BR.heights.hide = B.tunnels(); BR.heights.hide.bus = BR.heights.hide.metro; } catch (e) { console.warn("No tunnel data:", e); }
   BR.heights.bus = BR.heights.metro;                           // buses ride the same road decks as Metro
   try { traffic = makeTraffic(map, scene, B, BR.heights); } catch (e) { console.warn("No traffic:", e); }
   let fleet = null;
-  if (transit) { try { fleet = makeFleet(transit, map, scene, BR.heights); } catch (e) { console.warn("Timetable not usable:", e); } }
+  if (transit) { try { fleet = makeFleet(transit, map, scene, BR.heights); for (const k in fleet.meshes) mirror(fleet.meshes[k]); } catch (e) { console.warn("Timetable not usable:", e); } }
+  let wakes = null, litter = null;
+  if (DETAIL) { try { wakes = makeWakes(scene); } catch (e) { console.warn("No wakes:", e); } }
 
-  // The sun follows its real path over Brisbane for today's date, so it sits in the northern sky
+  // The sun follows its real path over Brisbane for the model's day in early November, so it sits in the northern sky
   // and shadows fall to the south. Shadows are redrawn only when the sun has moved a little.
-  const hemi = new THREE.HemisphereLight(0xffffff, 0xe6d6b8, 0.76); scene.add(hemi);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xe6d6b8, 0.76); scene.add(mirror(hemi));
   const sun = new THREE.DirectionalLight(0xfff1d6, 0.62);
   sun.castShadow = true;
   const sc = sun.shadow.camera; sc.near = 500; sc.far = 22000;
   scene.add(sun.target);
   const smap = Math.min(4096, renderer.capabilities.maxTextureSize);
   sun.shadow.mapSize.set(smap, smap); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 1.5; sun.shadow.radius = 2;
-  scene.add(sun);
+  scene.add(mirror(sun)); sun.target.layers.enable(1);
 
   // The shadow map only covers the part of the city in view, and is redrawn when the view moves on.
   const shadowAt = { x: 1e9, z: 1e9, half: 1, time: 0 };
@@ -3819,7 +4472,7 @@ function start(map, transit, flood) {
     renderer.shadowMap.needsUpdate = true;
   }
   const RAD = Math.PI / 180, LAT = -27.47 * RAD;
-  const dayOfYear = (() => { const d = new Date(Date.now() + 10 * 3600e3); return Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5); })();
+  const dayOfYear = DAY.ofYear;
   const DECL = -23.44 * RAD * Math.cos(2 * Math.PI * (dayOfYear + 10) / 365);
   function sunAt(t) {                                          // t: seconds after midnight, Brisbane clock time
     const hour = (t / 3600 + 0.2 - 12) * 15 * RAD;             // Brisbane's clock runs about 12 minutes behind the sun
@@ -3833,16 +4486,18 @@ function start(map, transit, flood) {
                 groundDay: C("#cdbf9f"), groundNight: C("#141a30"), tableNight: C("#0a0e1c"), windows: C("#ffc56e"), lamps: C("#ffae52") };
   const skyCanvas = document.createElement("canvas"); skyCanvas.width = 2; skyCanvas.height = 128;
   const skyTex = new THREE.CanvasTexture(skyCanvas), skyTop = new THREE.Color(), skyLow = new THREE.Color();
-  function paintSky(night, gold) {                             // pale blue down to peach by day, deep blue at night
-    skyTop.set("#bfe4f8").lerp(C("#f6c9a8"), gold * 0.5).lerp(SKY.tableNight, night);
-    skyLow.set("#fdeedb").lerp(C("#fbb88a"), gold * 0.7).lerp(C("#18203a"), night);
+  function paintSky(night, gold, cloud) {                      // pale blue down to peach by day, deep blue at night, slate under a storm
+    skyTop.set("#bfe4f8").lerp(C("#f6c9a8"), gold * 0.5).lerp(C("#6f7a8a"), cloud * 0.75).lerp(SKY.tableNight, night);
+    skyLow.set("#fdeedb").lerp(C("#fbb88a"), gold * 0.7).lerp(C("#9aa3ad"), cloud * 0.7).lerp(C("#18203a"), night);
+    WATER.sky.copy(skyTop).lerp(skyLow, 0.4).lerp(C("#ff9a5c"), gold * 0.35 * (1 - cloud));   // the river takes the sunset's colour
     const g = skyCanvas.getContext("2d"), grad = g.createLinearGradient(0, 0, 0, 128);
     grad.addColorStop(0, "#" + skyTop.getHexString()); grad.addColorStop(1, "#" + skyLow.getHexString());
     g.fillStyle = grad; g.fillRect(0, 0, 2, 128); skyTex.needsUpdate = true; scene.background = skyTex;
   }
-  const weather = QUERY.has("rain") ? { cloud: 1, wet: 1 } : { cloud: 0, wet: 0 };   // ?rain forces a wet day, for testing
+  // The weather comes from the model's own afternoon storm. ?rain forces a wet day, for testing.
+  const weather = QUERY.has("rain") ? { cloud: 1, wet: 1, forced: true } : { cloud: 0, wet: 0 };
   const lastSun = new THREE.Vector3(), sunDir = new THREE.Vector3(), table = new THREE.Color();
-  let lightKey = "", night = 0;
+  let lightKey = "", night = 0, hemiBase = 0.76, flash = 0;
   function setDaylight(t) {
     const key = Math.floor(t / 20) + "|" + weather.cloud + "|" + weather.wet + "|" + DARK.matches;
     if (key === lightKey) return;
@@ -3853,12 +4508,11 @@ function start(map, transit, flood) {
     const e = day > 0.02 ? Math.max(el, 11 * RAD) : 52 * RAD, a = day > 0.02 ? az : -0.6;
     sunDir.set(Math.cos(e) * Math.sin(a), Math.sin(e), -Math.cos(e) * Math.cos(a));
     if (sunDir.angleTo(lastSun) > 1.2 * RAD) { lastSun.copy(sunDir); aimShadows(true); }
-    const dull = 1 - 0.5 * weather.cloud - 0.12 * weather.wet;
-    $("rain").style.display = weather.wet ? "block" : "none";
+    const dull = 1 - 0.62 * weather.cloud - 0.12 * weather.wet;
     sun.color.copy(SKY.sunDay).lerp(SKY.sunGold, gold); sun.color.lerpColors(SKY.moon, sun.color.clone(), day);
     sun.intensity = 0.13 + (0.5 * dull - 0.13) * day;
     hemi.color.lerpColors(SKY.hemiNight, SKY.hemiDay, day); hemi.groundColor.lerpColors(SKY.groundNight, SKY.groundDay, day);
-    hemi.intensity = 0.34 + (0.76 + 0.1 * weather.cloud - 0.34) * day - 0.1 * gold;
+    hemi.intensity = 0.34 + (0.76 - 0.2 * weather.cloud - 0.34) * day - 0.1 * gold;
     // After dark, windows and street lights glow.
     M.building.emissive.copy(SKY.windows).multiplyScalar(0.05 * night); nightU.value = night;
     LAMP.night.value = Math.min(1, Math.max(0, (night - 0.2) / 0.5));   // lamps come on through dusk
@@ -3869,26 +4523,21 @@ function start(map, transit, flood) {
     document.body.classList.toggle("night", night > 0.5);
     if (fleet) for (const mode in fleet.meshes) fleet.meshes[mode].material.emissive.setScalar(0.45 * night);
     if (M.steel) M.steel.emissive.set("#9a5cf0").multiplyScalar(0.75 * night);   // the bridge's night lights
-    paintSky(night, gold);
+    paintSky(night, gold, weather.cloud);
+    WATER.u.uGlow.value.set("#ff9a52").multiplyScalar(gold * (1 - weather.cloud));
+    ROADS_WET.uSheen.value.copy(skyLow).multiplyScalar(0.4 * day).add(SKY.lamps.clone().multiplyScalar(0.5 * night));
     final.uniforms.lift.value = 0.015 * day; final.uniforms.vignette.value = 0.4 + 0.6 * night;
     final.uniforms.sat.value = 1.2 - 0.22 * weather.wet - 0.08 * weather.cloud;
+    hemiBase = hemi.intensity;
   }
-  const WMO = [[0, "Clear"], [1, "Mostly clear"], [2, "Partly cloudy"], [3, "Overcast"], [48, "Fog"], [57, "Drizzle"], [67, "Rain"],
-               [77, "Snow"], [82, "Showers"], [86, "Snow"], [99, "Storms"]];
-  async function loadWeather() {
-    try {
-      const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=-27.47&longitude=153.03" +
-                            "&current=temperature_2m,weather_code,cloud_cover&timezone=Australia%2FBrisbane");
-      if (!r.ok) return;
-      const c = (await r.json()).current;
-      if (!c || typeof c.temperature_2m !== "number") return;
-      const code = c.weather_code, words = (WMO.find(w => code <= w[0]) || [0, ""])[1];
-      weather.cloud = Math.round(Math.min(100, Math.max(0, c.cloud_cover || 0)) / 10) / 10;
-      weather.wet = code >= 51 ? 1 : 0;
-      $("wx").textContent = "Now " + Math.round(c.temperature_2m) + "°" + (words ? " · " + words : "");
-      $("wx").style.display = "block";
-      invalidate();
-    } catch (e) { /* no weather is fine */ }
+  // The weather label: the model's weather, not today's.
+  let wxText = "";
+  function showWeather(h, rain, wet, cloud) {
+    const temp = Math.round(24 + 6 * Math.cos((h - 14.5) / 24 * 2 * Math.PI) - 6 * Math.max(Math.min(1, rain * 3), wet * 0.6));
+    const words = rain > 0.03 ? "Thunderstorm" : cloud > 0.55 && h > 14 && h < 17.5 ? "Storm coming" : wet > 0.3 ? "Steamy"
+      : h > 13.8 && h < 15.6 ? "Clouds building" : h > 5.6 && h < 18.2 ? "Sunny" : "Clear";
+    const text = temp + "° · " + words;
+    if (text !== wxText) { wxText = text; $("wx").textContent = text; $("wx").style.display = "block"; }
   }
 
   const camera = new THREE.PerspectiveCamera(22, 1, 50, 30000);
@@ -3922,6 +4571,7 @@ function start(map, transit, flood) {
     renderer.setPixelRatio(dpr);
     renderer.setSize(innerWidth, innerHeight, false);
     pw = Math.round(innerWidth * dpr); ph = Math.round(innerHeight * dpr);
+    WATER.rt.setSize(pw >> 1, ph >> 1); WATER.u.uRes.value.set(pw, ph);
     if (tiltShift) { rtScene.setSize(pw, ph); rtHalf.setSize(pw >> 1, ph >> 1); rtA.setSize(pw >> 2, ph >> 2); rtB.setSize(pw >> 2, ph >> 2); }   // the blur's buffers are only made when it is on
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     invalidate();
@@ -4014,7 +4664,19 @@ function start(map, transit, flood) {
       if (birds) birds.update(dtw, night, view);
       if (koalas) koalas.update(view);
     }
+    const wallNow = t0 / 1000, dtClock = render.clockT === undefined ? 0 : (clock.t - render.clockT + 86400) % 86400;
+    render.clockT = clock.t;
+    flash = storm.update(clock.t, wallNow, view, camera, clock.playing);
+    if (!weather.forced) {                                     // the storm, as seen from where you are looking
+      weather.cloud = Math.round(STORM.cloudAt(view.tx) * 20) / 20;
+      weather.wet = Math.round(Math.min(1, STORM.rainAt(view.tx) * 3) * 20) / 20;
+    }
     setDaylight(clock.t);
+    hemi.intensity = hemiBase + 0.42 * flash;                   // lightning lights up everything for a moment
+    showWeather(clock.t / 3600, STORM.rainAt(view.tx), STORM.wetAt(view.tx), weather.cloud);
+    if (bats) bats.update(dtClock < 600 ? dtClock : 0, clock.t, wallNow, view, night);
+    if (wakes && fleet) wakes.update(fleet.live, night, wallNow);
+    WATER.u.uTime.value = wallNow;
     if (FLOOD.step) FLOOD.step(t0);
     if (air) air.update(clock.t, night, LIVE.on);
     if (sights) sights.update(night, view, clock.t);
@@ -4024,6 +4686,7 @@ function start(map, transit, flood) {
     if (leisure) leisure.update(view, night);
     if (origin) origin.update(view, night);
     if (eggs) eggs.update(view, night, clock.t);
+    if (litter) litter.update(view);
     if (streets) streets.update(view, night);
     view.pitch = Math.min(1.38, Math.max(0.12, view.pitch));   // tilt almost to street level
     view.dist = Math.min(FAR, Math.max(45, view.dist));         // close enough to count a koala's ears
@@ -4045,6 +4708,14 @@ function start(map, transit, flood) {
     if (houses) { const [changed, more] = houses.update(camera, view.dist, view.tx, view.tz, clock.t); if (changed) shadowAt.x = 1e9; if (more) invalidate(); }
     aimShadows(false);
     placeLabels();
+    if (WATER.on && view.dist < 16000) {                       // the river's reflection: the scene mirrored in the water line
+      const bg = scene.background, shadowsDue = renderer.shadowMap.needsUpdate;
+      renderer.shadowMap.needsUpdate = false;
+      scene.scale.y = -1; scene.position.y = 2 * WATER.y; camera.layers.set(1); scene.background = WATER.sky;
+      renderer.setRenderTarget(WATER.rt); renderer.render(scene, camera);
+      scene.scale.y = 1; scene.position.y = 0; camera.layers.set(0); scene.background = bg;
+      renderer.shadowMap.needsUpdate = shadowsDue;
+    }
     if (!tiltShift) {
       renderer.setRenderTarget(null); renderer.render(scene, camera);
     } else {
@@ -4153,6 +4824,22 @@ function start(map, transit, flood) {
   if (DETAIL) { try { leisure = makeLeisure(map, scene, B, worldOf); } catch (e) { console.warn("No cricket or climbers:", e); } }
   if (DETAIL) { try { origin = makeOrigin(map, scene, worldOf); } catch (e) { console.warn("No State of Origin:", e); } }
   try { riverfire = makeRiverfire(map, scene, B, worldOf, () => invalidate()); } catch (e) { console.warn("No Riverfire:", e); }
+  if (riverfire) { mirror(riverfire.jet); mirror(riverfire.sparks); }
+  if (DETAIL) { try { litter = makeLitter(map, scene, B, worldOf); } catch (e) { console.warn("No scooters lying about:", e); } }
+  // The flying foxes leave the roost a little after sunset and are home again a little after first light.
+  try {
+    let sunset = 18 * 3600, light = 5 * 3600;
+    for (let t = 15 * 3600; t < 21 * 3600; t += 30) if (sunAt(t).el < -0.5 * RAD) { sunset = t; break; }
+    for (let t = 3 * 3600; t < 8 * 3600; t += 30) if (sunAt(t).el > -6 * RAD) { light = t; break; }
+    const roost = worldOf(-27.516, 152.99);
+    bats = makeBats(scene, renderer, roost, groundAt(roost[0], roost[1]) + 14, sunset + 360, light + 1200);
+    if (!bats) console.warn("No flying foxes: this browser cannot draw into floating-point textures.");
+  } catch (e) { console.warn("No flying foxes:", e); }
+  // Sound: off until asked for, as browsers insist.
+  const sound = makeSound(() => ({ camera, view, t: clock.t, rain: STORM.rainAt(view.tx), land: isWater(view.tx, view.tz) ? 0.5 : 1,
+                                   birds, bats: bats && bats.out, roost: bats && bats.roost }));
+  STORM.strike = (x, z) => sound.thunder(x, z, camera.position);
+  $("soundBtn").onclick = () => $("soundBtn").setAttribute("aria-pressed", sound.toggle());
   const setFire = on => {
     if (!riverfire) return;
     $("fireBtn").setAttribute("aria-pressed", on); $("fireCard").style.display = on ? "flex" : "none";
@@ -4324,12 +5011,11 @@ function start(map, transit, flood) {
   $("unfollow").onclick = () => setFollow(null);
   $("labelsBtn").onclick = () => { labelsOn = !labelsOn; $("labelsBtn").setAttribute("aria-pressed", labelsOn); invalidate(); };
   $("aboutBtn").onclick = () => { const d = $("about"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); };
-  loadWeather();
   addEventListener("resize", resize);
   DARK.addEventListener("change", setTable);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
   setTable(); resize();
-  window.tinyBrisbane = { eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, traffic, riverfire, view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
+  window.tinyBrisbane = { eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, traffic, bats, storm, STORM, wakes, litter, sound, WATER, riverfire, view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 

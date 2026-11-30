@@ -9,8 +9,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   Add `?stats` to the address to see the time per frame.
 - Phase 3 (done): ferries, trains and Brisbane Metro run to the Translink
   timetable for an ordinary Wednesday. Scrub the clock, pause it, or change its speed.
-- Phase 4 (done): the sun follows its real path, with night lights after dark; live weather
-  from Open-Meteo, with rain; tap a vehicle to follow it; place labels; raised bridges and a
+- Phase 4 (done): the sun follows its real path, with night lights after dark; tap a vehicle to follow it; place labels; raised bridges and a
   Story Bridge model; decorative cars and walkers.
 - Phase 5 (done): a Live button swaps the timetable for real vehicle positions.
 
@@ -54,6 +53,23 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   C-17 pass. Public art (OpenStreetMap, council data and Wikipedia's list) and heritage places
   (Wikipedia's Heritage of Brisbane category) are marked and labelled.
 
+- One day on a loop (done): the model lives the same day whatever the date, a Wednesday in early
+  November (sun path, bin calendar, jacarandas and poincianas in flower, magpies swooping). Live
+  weather is gone: instead an afternoon storm line crosses from the west at about 3:30 pm, with
+  rain streaks drawn on the graphics card, lightning, umbrellas up, and roads that stay wet and
+  shiny into the evening.
+- Flying foxes (done): tens of thousands leave the Indooroopilly Island roost after sunset and
+  stream out in six directions, returning before dawn. A GPU flocking simulation: each bat keeps to
+  its place in a stream, matches its neighbours' heading (from a grid every bat is splatted into each
+  frame) and spreads out of a crush. Needs WebGL 2 with float render targets.
+- Water (done): the river reflects the city, bridges, boats and fireworks (the scene drawn mirrored
+  into a half-size picture; `?reflect=off` turns it off), takes the sunset's colour, and CityCats
+  leave foam wakes.
+- Sound (done, off until the Sound button): magpies at dawn, kookaburras at dawn and dusk, cicadas
+  in the heat of the day, bush stone-curlews in the small hours, flying foxes at the roost, rain, and
+  thunder delayed by distance. All synthesised with the Web Audio API and placed in 3D, so it swells
+  as you zoom in.
+- Share e-scooters lie on their sides beside inner-city footpaths, and a few are in the river.
 - Emergency vehicles: police cars, ambulances and fire engines among the traffic, lights flashing;
   they run red lights and drive faster. Generic liveries, no badges or lettering.
 - Streets and services (done): grey roads with white lines, street lights and timber power poles
@@ -141,7 +157,6 @@ GitHub's servers. It is set up for a public repository.
 
 Map data (c) OpenStreetMap contributors, licensed under the ODbL. Regional extract by BBBike.org.
 Timetable data (c) State of Queensland (Translink), licensed under CC BY 4.0.
-Weather data by Open-Meteo.com, licensed under CC BY 4.0.
 Flood outlines (c) Brisbane City Council, licensed under CC BY 4.0. Peak heights from the Bureau of Meteorology.
 Extra building outlines from Overture Maps Foundation (Microsoft, Esri Community Maps), ODbL.
 Public art and heritage details from Wikipedia, CC BY-SA 4.0.
