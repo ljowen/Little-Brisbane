@@ -91,6 +91,18 @@
   #floodText small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
   #follow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #follow b { font-weight: 700; }
+  /* A brass plaque: what you tapped, or something you have just spotted. */
+  #plaque { display: none; pointer-events: auto; padding: 8px 14px 9px; border-radius: 12px; color: #3b2a10; font-size: 12.5px;
+            background: linear-gradient(#efd99f, #c9a256); border: 1px solid #8c6a2c; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 3px 10px rgba(0,0,0,.2); }
+  #plaque.on { display: block; animation: rise .35s ease; }
+  #plaque b { display: block; font: 700 14.5px/1.25 Georgia, "Times New Roman", serif; letter-spacing: .01em; }
+  #plaque small { display: block; margin-top: 2px; color: #5a4420; }
+  @keyframes rise { from { transform: translateY(6px); } }   /* no fade: the card must show even if the page is too busy to animate */
+  #spotList { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  #spotList li { margin: 0; display: grid; grid-template-columns: 1.4em 1fr; gap: 2px 6px; }
+  #spotList li span { grid-column: 2; color: var(--muted); font-size: 12px; }
+  #spotList li.got { font-weight: 600; } #spotList li.got::before { content: "✓"; color: var(--jacaranda); }
+  #spotList li:not(.got)::before { content: "○"; color: var(--muted); }
   #follow .chip { min-height: 34px; padding: 4px 12px; background: transparent; }
   dialog { border: 1px solid var(--line); border-radius: 18px; padding: 20px; max-width: min(92vw, 420px);
            background: var(--table); color: var(--ink); font: inherit; -webkit-user-select: text; user-select: text; }
@@ -130,6 +142,7 @@
 <div id="bar">
   <div id="floodCard"><div class="row" id="floodChips"></div><div id="floodText"></div></div>
   <div id="fireCard"><span><b>Riverfire.</b> Fireworks from barges on the river, and a low pass by an Air Force C-17 Globemaster. A re-creation, not live.</span><button class="chip" id="fireStop">Stop</button></div>
+  <div id="plaque" role="status" aria-live="polite"></div>
   <div id="follow"><span id="followText"></span><button class="chip" id="unfollow">Stop following</button></div>
   <div id="clock">
     <button class="chip" id="play" aria-label="Pause the clock">Pause</button>
@@ -144,11 +157,18 @@
     <button class="chip" id="fireBtn" aria-pressed="false">Riverfire</button>
     <button class="chip" id="labelsBtn" aria-pressed="true">Labels</button>
     <button class="chip" id="soundBtn" aria-pressed="false">Sound</button>
+    <button class="chip" id="spotBtn">Spotted 0</button>
     <button class="chip" id="reset">Reset</button>
     <button class="chip" id="aboutBtn">About</button>
     <span id="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://translink.com.au/about-translink/open-data">Translink</a></span>
   </div>
 </div>
+<dialog id="spotter">
+  <h2>Spotter's guide</h2>
+  <p>Things to find in the model. Zoom in on one to tick it off; tap anything for its plaque. Your ticks are kept on this device.</p>
+  <ul id="spotList"></ul>
+  <form method="dialog"><button class="chip">Close</button></form>
+</dialog>
 <dialog id="about">
   <h2>Tiny Brisbane</h2>
   <p>A pocket model of Greater Brisbane in a soft storybook style.</p>
@@ -289,6 +309,7 @@ let TOY = 1;
 // in bits 3-4 (1 a character-house area, 2 a pre-1911 site, 3 a commercial character building), and bit 7 set on
 // a wing of the building listed just before it. i is an offset into the rects (a multiple of 6).
 let KINDS = null;
+const RAIDS = new Map();                                       // house → where its bin has gone over with an ibis in it (for the spotter's guide)
 const kindAt = i => KINDS ? KINDS[i / 6] : 0;
 const isWing = i => (kindAt(i) & 128) !== 0;
 const ownerOf = i => { while (i > 0 && isWing(i)) i -= 6; return i; };   // the main block a wing belongs to
@@ -3087,7 +3108,7 @@ function makeHouses(map, scene) {
         if (!raided || k) { spots.push(x, z, a, lid); return; }
         const fall = Math.atan2(tx, tz) + (rnd(i + 59) < 0.5 ? 0 : Math.PI) + (rnd(i + 61) - 0.5) * 0.5;   // lying along the verge
         const fx = Math.sin(fall), fz = Math.cos(fall), ox = x - fx * 0.55, oz = z - fz * 0.55;
-        tipped.push(ox, oz, fall, lid);
+        tipped.push(ox, oz, fall, lid); RAIDS.set(i, [ox, oz, slot]);
         birds.push(ox + fx * 1.45, oz + fz * 1.45, Math.atan2(fz, -fx));   // at the open end, bill in
       });
     }
@@ -3231,6 +3252,16 @@ function makeHouses(map, scene) {
   let built = 0, lastSlot = null;
   return {
     count: R.length / 6, material: mat,
+    // What stands at a spot, for the plaque: the main block's offset into the rects and the model it gets close up.
+    at(x, z) {
+      const gx = Math.floor(x / CELL), gz = Math.floor(z / CELL);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of (cells.get((gx + a) + "," + (gz + b)) || { list: [] }).list) {
+        const [w, d, ang] = houseFrame(R, i, U, W, H), dx = x - (R[i] * U - W / 2), dz = z - (H / 2 - R[i + 1] * U), ca = Math.cos(ang), sa = Math.sin(ang);
+        if (Math.abs(ca * dx - sa * dz) <= w / 2 + 0.4 && Math.abs(sa * dx + ca * dz) <= d / 2 + 0.4) { const o = ownerOf(i); return { i: o, model: modelFor(o, true), h: R[i + 5] }; }
+      }
+      return null;
+    },
+    suburbAt: (x, z) => BINS ? suburbAt(x, z) || null : null,
     update(camera, dist, tx, tz, t) {                          // returns [changed, more still to build]
       pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);
       let changed = false, made = 0, pending = false;
@@ -7866,7 +7897,7 @@ async function start(map, transit, flood) {
       const d = Math.hypot((v3.x + 1) / 2 * innerWidth - px, (1 - v3.y) / 2 * innerHeight - py);
       if (v3.z < 1 && d < bestD) { bestD = d; best = v; }
     }
-    if (best) setFollow(best);
+    if (best) setFollow(best); else plaqueAt(px, py);
   }
 
   // Place names, shown only when zoomed in.
@@ -8321,6 +8352,128 @@ async function start(map, transit, flood) {
     else if (k === "q") view.yaw -= 0.1; else if (k === "e") view.yaw += 0.1; else return;
     invalidate();
   });
+
+
+  // ---------- plaques and the spotter's guide ----------
+  // Tap anything that is not a vehicle for a small brass plaque saying what it is. Spotting: zoom in on one of the
+  // things in the guide to tick it off; the ticks are kept on this device.
+  let plaqueTimer = 0;
+  function showPlaque(title, text, ms) {
+    const el = $("plaque"); el.innerHTML = "<b></b><small></small>"; el.firstChild.textContent = title; el.lastChild.textContent = text || "";
+    el.classList.remove("on"); void el.offsetWidth; el.classList.add("on");
+    clearTimeout(plaqueTimer); plaqueTimer = setTimeout(() => el.classList.remove("on"), ms || 7000);
+  }
+  $("plaque").onclick = () => $("plaque").classList.remove("on");
+  const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const KIND_WORDS = { heritage: "Heritage place", sight: "A sight", bridge: "A bridge", ferry: "A ferry stop", egg: "A local legend", art: "Public art", airport: "The airport" };
+  const MODEL_WORDS = { queenslander: "A Queenslander on stumps", qwing: "A Queenslander on stumps", brick: "A brick and tile house", brickWing: "A brick and tile house",
+    shop: "A shop", works: "A warehouse or works", church: "A church", shed: "A shed or garage", pitched: "A house", flat: "A building" };
+  const USE_WORDS = ["A building", "A house", "Flats", "Shops or offices", "A warehouse or works", "A church", "A school or hall", "A shed or garage"];
+  const TREE_WORDS = ["A tree", "A eucalypt", "A jacaranda", "A poinciana", "A fig", "A palm", "A pine", "Mangroves"];
+  let treeGrid = null;
+  const mappedTree = (x, z) => {                               // the nearest individually mapped tree, within a canopy's reach
+    const T = map.trees || [], U = map.meta.unit, G = 40;
+    if (!treeGrid) { treeGrid = new Map(); for (let i = 0; i < T.length; i += 3) { const k = Math.floor((T[i] * U - W / 2) / G) + "," + Math.floor((H / 2 - T[i + 1] * U) / G); (treeGrid.get(k) || treeGrid.set(k, []).get(k)).push(i); } }
+    let best = 7 * 7, hit = -1;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of treeGrid.get((Math.floor(x / G) + a) + "," + (Math.floor(z / G) + b)) || []) {
+      const d2 = (T[i] * U - W / 2 - x) ** 2 + (H / 2 - T[i + 1] * U - z) ** 2; if (d2 < best) { best = d2; hit = T[i + 2]; }
+    }
+    return hit;
+  };
+  const nearRiver = (x, z) => {
+    for (const pts of map.river || []) for (let i = 0; i + 3 < pts.length; i += 2) {
+      const U = map.meta.unit, ax = pts[i] * U - W / 2, az = H / 2 - pts[i + 1] * U, bx = pts[i + 2] * U - W / 2, bz = H / 2 - pts[i + 3] * U;
+      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l2));
+      if (Math.hypot(x - ax - dx * t, z - az - dz * t) < 500) return true;
+    }
+    return false;
+  };
+  const tapRay = new THREE.Raycaster(), tapNdc = new THREE.Vector2(), lp = new THREE.Vector3();
+  function plaqueAt(px, py) {
+    // A named place close to the finger wins.
+    let best = null, bestD = 44;
+    for (const L of labs) {
+      if (!L.on) continue;                                      // only the labels on screen
+      const d = Math.hypot(L.sx - px, L.sy - py); if (d < bestD) { bestD = d; best = L; }
+    }
+    if (best) { const kind = best.el.className.replace("lab ", ""), [name, more] = best.el.textContent.split(" · "); showPlaque(name, more || KIND_WORDS[kind] || ""); return; }
+    // Otherwise follow the finger down into the model until it meets a building or the ground.
+    tapNdc.set(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1); tapRay.setFromCamera(tapNdc, camera);
+    const o = tapRay.ray.origin, d = tapRay.ray.direction, step = Math.max(0.5, view.dist * 0.003);
+    let hit = null;
+    for (let t = camera.near; t < view.dist * 5; t += step) {
+      const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t, g = groundAt(x, z), roof = roofNear(x, z, 0.01);
+      if (roof > -1e8 && y < roof) { hit = { x, z, tall: roof - g }; break; }
+      if (y < g + 6 && isBuilt(x, z)) { hit = { x, z, small: true }; break; }
+      if (y <= g) { hit = { x, z }; break; }
+    }
+    if (!hit) return;
+    const sub = houses && houses.suburbAt(hit.x, hit.z), where = sub ? sub[0] + " · bin day " + DAYS[sub[1]] : "";
+    if (hit.tall) { const m = Math.round(hit.tall / 5) * 5; showPlaque("A building about " + m + " m tall", "About " + Math.max(2, Math.round(m / 3.4)) + " storeys (most heights are estimates)" + (sub ? " · " + sub[0] : "")); return; }
+    const b = houses && houses.at(hit.x, hit.z);
+    if (b) {
+      const k = kindAt(b.i), use = k & 7, ch = (k >> 3) & 3;
+      const what = use >= 2 ? USE_WORDS[use] : MODEL_WORDS[b.model] || USE_WORDS[use];
+      const area = ch === 1 ? "In a traditional character area" : ch === 2 ? "On a pre-1911 site" : ch === 3 ? "A commercial character building" : "";
+      showPlaque(what, [area, where].filter(Boolean).join(" · ")); return;
+    }
+    if (hit.small) { showPlaque("A building", where); return; }
+    if (isWater(hit.x, hit.z)) { showPlaque(nearRiver(hit.x, hit.z) ? "The Brisbane River" : "Water", nearRiver(hit.x, hit.z) ? "Tidal, muddy and much loved. Known as Maiwar to its Traditional Owners." : ""); return; }
+    const tree = mappedTree(hit.x, hit.z);
+    if (tree >= 0) { showPlaque(TREE_WORDS[tree] || "A tree", "Mapped tree, from OpenStreetMap or council records" + (sub ? " · " + sub[0] : "")); return; }
+    const r = roadAt(hit.x, hit.z);
+    if (r && r.d < r.half) { showPlaque(["A motorway", "A main road", "A road", "A local street", "A busway"][[8, 6.5, 5, 3.5, 4.5].indexOf(r.half)] || "A road", where); return; }
+    if (sub) showPlaque(sub[0], "Bin day " + DAYS[sub[1]]);
+  }
+
+  // The guide: where each thing is (or a test for the ones that move), how close you need to be, and a hint.
+  const SPOTS = [];
+  const spot = (id, name, hint, at, close, when) => SPOTS.push({ id, name, hint, at: typeof at === "function" ? at : () => at, close: close || 900, when: when || (() => true) });
+  const ll = (lat, lon) => { const w = worldOf(lat, lon); return Math.abs(w[0]) < W / 2 && Math.abs(w[1]) < H / 2 ? w : null; };
+  const hr = () => clock.t / 3600;
+  spot("wheel", "The Wheel of Brisbane", "South Bank, by the river", ll(-27.47525, 153.02095));
+  spot("beach", "Swimmers at Streets Beach", "A beach in the middle of the city", ll(-27.47865, 153.02255), 700);
+  spot("needle", "The Skyneedle", "Left over from Expo 88", ll(-27.4767, 153.0144));
+  spot("climb", "The Story Bridge climb", "A line of grey overalls, up high", ll(-27.4636, 153.0358));
+  spot("cliffs", "Climbers on the Kangaroo Point cliffs", "Ropes on the rock face across from the city", ll(-27.4772, 153.0345), 700);
+  spot("giant", "A Nephilim", "Under UQ's Great Court, in the small hours", ll(-27.4975, 153.0131), 700, () => hr() < 4.5 || hr() > 23);
+  spot("meal", "A succulent Chinese meal", "Duncan Street, Fortitude Valley", eggs && eggs.meal, 600);
+  spot("sundae", "A strawberry sundae", "At the Showgrounds", ll(-27.4500, 153.0335), 700);
+  spot("masts", "The masts on Mt Coot-tha", "Red and white, on the hill to the west", ll(-27.4653, 152.9463), 2500);
+  spot("xxxx", "The XXXX brewery", "Milton, with its old chimney", ll(-27.46905, 152.9983));
+  spot("origin", "State of Origin", "Maroon against blue, at Lang Park", ll(-27.4648, 153.0096), 1200);
+  spot("gabba", "The Lions at the Gabba", "Woolloongabba", ll(-27.4858, 153.0381), 1200);
+  spot("sign", "The BRISBANE sign", "Beside QPAC", ll(-27.47387, 153.0203), 600);
+  spot("marker", "The flood marker", "By the Powerhouse at New Farm", ll(-27.4688, 153.0552), 600);
+  spot("regatta", "The Regatta Hotel", "Toowong, on Coronation Drive", ll(-27.4838, 152.9966), 700);
+  spot("ferry", "A ferry on the river", "Any CityCat or ferry, close up", () => { if (!fleet) return null; let best = null, bd = 1e12; for (const v of fleet.live) if (v.p && v.p.mode === "ferry") { const d2 = (v.x - view.tx) ** 2 + (v.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [v.x, v.z]; } } return best; }, 600);
+  spot("ibis", "A bin chicken", "On bin day, an ibis with its head in a bin", () => { const slot = clock.t < 12 * 3600 ? "am" : clock.t >= 15 * 3600 ? "pm" : ""; let best = null, bd = 1e12; for (const [x, z, sl] of RAIDS.values()) if (sl === slot) { const d2 = (x - view.tx) ** 2 + (z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [x, z]; } } return best; }, 250);
+  spot("mower", "Someone mowing, tinnie in hand", "Back yards, through the day", () => { let best = null, bd = 1e12; for (const m of MOWING.values()) { const d2 = (m.x - view.tx) ** 2 + (m.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [m.x, m.z]; } } return best; }, 300, () => hr() > 8 && hr() < 15);
+  spot("bats", "Flying foxes heading out", "A little after sunset", () => bats && bats.out ? [view.tx, view.tz] : null, 9000);
+  spot("fire", "Riverfire", "Press Riverfire, then look at the river", () => riverfire && riverfire.active ? [view.tx, view.tz] : null, 6000);
+  const got = new Set(); try { for (const id of JSON.parse(localStorage.getItem("tinyBrisbaneSpotted") || "[]")) got.add(id); } catch (e) { /* nothing kept */ }
+  const total = SPOTS.filter(s => s.at() || s.id === "ferry" || s.id === "ibis" || s.id === "mower" || s.id === "bats" || s.id === "fire").length;
+  const showCount = () => { $("spotBtn").textContent = "Spotted " + got.size + "/" + total; };
+  function drawGuide() {
+    const ul = $("spotList"); ul.innerHTML = "";
+    for (const sp of SPOTS) { const li = document.createElement("li"); li.className = got.has(sp.id) ? "got" : ""; li.append(sp.name); const h = document.createElement("span"); h.textContent = got.has(sp.id) ? "Spotted" : sp.hint; li.append(h); ul.append(li); }
+  }
+  $("spotBtn").onclick = () => { drawGuide(); const d = $("spotter"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); };
+  showCount();
+  setInterval(() => {
+    if (document.hidden) return;
+    for (const sp of SPOTS) {
+      if (got.has(sp.id) || view.dist > sp.close || !sp.when()) continue;
+      const at = sp.at(); if (!at) continue;
+      lp.set(at[0], groundAt(at[0], at[1]) + 4, at[1]).project(camera);
+      if (lp.z > 1 || Math.abs(lp.x) > 0.6 || Math.abs(lp.y) > 0.6) continue;   // near the middle of the screen
+      if (Math.hypot(at[0] - view.tx, at[1] - view.tz) > sp.close * 1.2) continue;
+      got.add(sp.id); showCount();
+      try { localStorage.setItem("tinyBrisbaneSpotted", JSON.stringify([...got])); } catch (e) { /* not kept */ }
+      showPlaque("Spotted: " + sp.name, got.size + " of " + total + (got.size === total ? ". That's the lot. Good on you." : ""), 5000);
+      break;
+    }
+  }, 600);
 
   $("reset").onclick = () => { setFollow(null); Object.assign(view, HOME); invalidate(); };
   $("unfollow").onclick = () => setFollow(null);
