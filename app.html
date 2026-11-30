@@ -1156,7 +1156,16 @@ function fleetModels() {
     for (const z of [-0.3, 0.3]) k.box(0.503, -0.18, z, 0.01, 0.08, 0.14, "#fff3c4");
     return k.done();
   };
-  return { ferry, rail: car(0.4, 0.14, "#c5ccd2"), metro: car(0.42, 0.1, "#f4f6f7"), bus };
+  // The same CityCat painted all over in one colour: everything but the glass takes the boat's colour.
+  const ferryAll = ferry.clone(), C = ferryAll.attributes.color.array, Tn = ferryAll.attributes.tint.array;
+  for (let i = 0; i < Tn.length; i++) {
+    const r = C[3 * i], g = C[3 * i + 1], b = C[3 * i + 2];
+    const hull = b - r > 0.18;                                 // the navy hulls (glass is a greyer blue)
+    if (!hull && r + g + b < 0.9) continue;                    // glass and dark trim stay as they are
+    const shade = hull ? 0.72 : 1;                             // the hulls a touch darker than the cabin
+    C[3 * i] = C[3 * i + 1] = C[3 * i + 2] = shade; Tn[i] = 1;
+  }
+  return { ferry, ferryAll, rail: car(0.4, 0.14, "#c5ccd2"), metro: car(0.42, 0.1, "#f4f6f7"), bus };
 }
 function makeFleet(transit, map, scene, heights) {
   const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
@@ -1189,6 +1198,10 @@ function makeFleet(transit, map, scene, heights) {
     m.setColorAt(0, new THREE.Color());                        // creates the colour buffer at full size
     m.count = 0; m.frustumCulled = false; scene.add(m); meshes[mode] = m;
   }
+  if (shapes) {                                                // the specially painted CityCats
+    const m = new THREE.InstancedMesh(shapes.ferryAll, fleetMat, 8); m.castShadow = true; m.setColorAt(0, new THREE.Color());
+    m.count = 0; m.frustumCulled = false; scene.add(m); meshes.ferryAll = m;
+  }
   const mat = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3();
   const UP = new THREE.Vector3(0, 1, 0), body = {};
   for (const mode in KIND) body[mode] = new THREE.Color(KIND[mode].body);
@@ -1200,7 +1213,8 @@ function makeFleet(transit, map, scene, heights) {
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (path.cum[mid] <= d) lo = mid; else hi = mid; }
     const span = path.cum[lo + 1] - path.cum[lo], t = span ? (d - path.cum[lo]) / span : 0;
     const dx = path.x[lo + 1] - path.x[lo], dz = path.z[lo + 1] - path.z[lo];
-    const m = meshes[mode], i = used[mode];
+    const painted = mode === "ferry" && colour.special && meshes.ferryAll, slot = painted ? "ferryAll" : mode;
+    const m = meshes[slot], i = used[slot] || 0;
     if (i >= m.instanceMatrix.count) return false;
     const cx = path.x[lo] + dx * t, cz = path.z[lo] + dz * t, seg = side ? Math.hypot(dx, dz) || 1 : 1;
     if (heights && heights.hide && heights.hide[mode] && heights.hide[mode](cx, cz)) return false;   // underground here
@@ -1208,7 +1222,7 @@ function makeFleet(transit, map, scene, heights) {
     const px = side ? cx + dz / seg * side : cx, pz = side ? cz - dx / seg * side : cz;
     pos.set(px, y + lift + high / 2, pz);
     quat.setFromAxisAngle(UP, Math.atan2(-dz, dx)); scl.set(len, high, wide);
-    m.setMatrixAt(i, mat.compose(pos, quat, scl)); m.setColorAt(i, colour); used[mode] = i + 1;
+    m.setMatrixAt(i, mat.compose(pos, quat, scl)); m.setColorAt(i, colour); used[slot] = i + 1;
     return true;
   }
   function placeFree(mode, px, pz, dx, dz, len, high, wide, y, colour) {
@@ -1319,11 +1333,12 @@ function makeFleet(transit, map, scene, heights) {
     for (const key of [...state.keys()]) if (!seen.has(key)) state.delete(key);
   }
   const ferryBlue = new THREE.Color(KIND.ferry.colour);
-  // Two CityCats wear special colours of this model's own: jacaranda purple and poinciana red.
-  const SPECIAL = [new THREE.Color("#8a5fd0"), new THREE.Color("#e2513f")];
+  // Two CityCats are painted all over: one all blue, one all orange.
+  const SPECIAL = [new THREE.Color("#3f7fd6"), new THREE.Color("#f08a3c")];
+  for (const c of SPECIAL) c.special = true;
   const special = key => { let h = 0; for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) | 0; h = Math.abs(h) % 9; return h < 2 ? SPECIAL[h] : null; };
   function updateLive(now) {
-    for (const mode in KIND) { used[mode] = 0; counts[mode] = 0; }
+    for (const mode in KIND) { used[mode] = 0; counts[mode] = 0; } used.ferryAll = 0;
     let n = 0; const free = [];
     for (const v of state.values()) {
       const kind = KIND[v.mode], f = Math.min(1, (now - v.t0) / v.glide), e = f * f * (3 - 2 * f);
@@ -1345,8 +1360,8 @@ function makeFleet(transit, map, scene, heights) {
                   c === 0 || v.mode === "metro" ? v.colour : body[v.mode]);
       live[nLive++] = v;
     }
-    for (const mode in KIND) {
-      const m = meshes[mode]; m.count = used[mode];
+    for (const mode of Object.keys(KIND).concat(meshes.ferryAll ? ["ferryAll"] : [])) {
+      const m = meshes[mode]; m.count = used[mode] || 0;
       m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }
     live.length = nLive;
@@ -1358,7 +1373,7 @@ function makeFleet(transit, map, scene, heights) {
 
   const pool = [];
   function update(T) {
-    for (const mode in KIND) { used[mode] = 0; counts[mode] = 0; }
+    for (const mode in KIND) { used[mode] = 0; counts[mode] = 0; } used.ferryAll = 0;
     let n = 0;
     for (const p of patterns) {
       for (let day = 0; day <= 86400; day += 86400) {          // trips that began before midnight still run after it
@@ -1376,8 +1391,8 @@ function makeFleet(transit, map, scene, heights) {
       }
     }
     drawQueue(n);
-    for (const mode in KIND) {
-      const m = meshes[mode]; m.count = used[mode];
+    for (const mode of Object.keys(KIND).concat(meshes.ferryAll ? ["ferryAll"] : [])) {
+      const m = meshes[mode]; m.count = used[mode] || 0;
       m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }
     live.length = nLive;
