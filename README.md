@@ -67,7 +67,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   leave foam wakes.
 - Sound (done, off until the Sound button): magpies at dawn, kookaburras at dawn and dusk, cicadas
   in the heat of the day, flying foxes at the roost, a mower in whichever backyard is being mown, rain, and thunder delayed by distance. Real
-  recordings from Wikimedia Commons, fetched and prepared by `fetch_sounds.py` during the bake
+  recordings from Wikimedia Commons (the flying foxes from xeno-canto), fetched and prepared by `fetch_sounds.py` during the bake
   (cached; credits in `sounds/CREDITS.md` on the site), placed in 3D with the Web Audio API so they
   swell as you zoom in. The club music is synthesised in the browser.
   Add `?mixer` to the address for a slider per kind of sound; Copy gives the levels to paste into `MIX` in `app.html`.
@@ -182,7 +182,7 @@ GitHub's servers. It is set up for a public repository.
 
 Map data (c) OpenStreetMap contributors, licensed under the ODbL. Regional extract by BBBike.org.
 Timetable data (c) State of Queensland (Translink), licensed under CC BY 4.0.
-Sound recordings from Wikimedia Commons (public domain, CC BY 3.0, CC BY-SA 3.0 and 4.0); see `fetch_sounds.py` for each file and author.
+Sound recordings from Wikimedia Commons (public domain, CC BY 3.0, CC BY-SA 3.0 and 4.0) and xeno-canto (the flying foxes: XC1072072 by Romuald Mikusek, CC BY-NC-SA 4.0); see `fetch_sounds.py` for each file and author.
 City Plan 2014 character overlays (c) Brisbane City Council, licensed under CC BY 4.0.
 Flood outlines (c) Brisbane City Council, licensed under CC BY 4.0. Peak heights from the Bureau of Meteorology.
 Extra building outlines from Overture Maps Foundation (Microsoft, Esri Community Maps), ODbL.
