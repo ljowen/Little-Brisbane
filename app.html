@@ -147,7 +147,7 @@
     <li>Live swaps the timetable for where ferries, trains, Metro and buses really are. Without a relay of your own it is a snapshot a few minutes old.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The map, the timetable and the sun's path are real. People, animals and vehicles are their real size when you zoom in close, and grow as you pull back so you can still see them. Most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. Public artworks are named by a label where OpenStreetMap or the council places them, with artists and years from Wikipedia's list where the names match; the works themselves are not modelled. Backyard trees, clotheslines and pools are placed by rule behind real houses. A handful of local legends are tucked around the map for you to find. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
+  <p>The map, the timetable and the sun's path are real. People, animals and vehicles are their real size when you zoom in close, and grow as you pull back so you can still see them. Most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. The William Jolly, Eleanor Schonell, Goodwill, Kurilpa, Merivale, Walter Taylor, Indooroopilly railway, Albert, Kangaroo Point and Neville Bonner bridges are each given the shape of their real structure, stylised and sized from the map. Backyard trees, clotheslines and pools are placed by rule behind real houses. A handful of local legends are tucked around the map for you to find. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>Riverfire is a re-creation of the fireworks night, with a C-17 Globemaster flying low along the river as the Air Force has done at the real event. It is not live and not a schedule.</p>
   <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
@@ -910,6 +910,116 @@ function builders(map) {
     mesh.userData.climb = [0, 1, 2, 3, 4, 5, 6].map(i => node(-SPAN - bay * 2.4 + i * bay * 0.42, 1, true));   // up the top chord toward a peak
     return mesh;
   }
+  // Brisbane's other named bridges, each given the shape of its real structure over its mapped deck:
+  // arches, cable stays, trusses, a suspension span and Kurilpa's masts. Stylised from the real form;
+  // spans and heights are set from the deck's stretch over the water, not surveyed.
+  function famousBridges(decks) {
+    const beams = [], col = [];
+    const beam = (a, b, thick, colour) => { beams.push([a, b, thick]); col.push(colour); };
+    const RECIPES = [
+      [/william jolly/i, "road", "jolly"], [/eleanor schonell/i, "road", "stayed2"], [/goodwill/i, "foot", "arch"],
+      [/kurilpa/i, "foot", "kurilpa"], [/merivale/i, "rail", "tiedArch"], [/walter taylor/i, "road", "suspension"],
+      [/indooroopilly railway/i, "rail", "truss"], [/^albert bridge/i, "rail", "bowstring"], [/kangaroo point bridge/i, "foot", "stayed1"],
+      [/neville bonner/i, "foot", "stayed1"],
+    ];
+    const made = [];
+    for (const label of (map.labels || []).filter(l => l[2] === "bridge")) {
+      const recipe = RECIPES.find(r => r[0].test(label[3])); if (!recipe) continue;
+      const px = X(label[0]), pz = Z(label[1]);
+      let best = null;
+      for (const D of decks) {
+        if (D.T.length < 60) continue;
+        for (let d = 0; d <= D.T.length; d += 10) {
+          const c = D.T.at(d), dist = Math.hypot(c[0] - px, c[1] - pz) + (D.kind === recipe[1] ? 0 : 120);
+          if (dist < 260 && (!best || dist < best.dist)) best = { D, dist };
+        }
+      }
+      if (!best) continue;
+      const D = best.D; let run = null, cur = null;
+      for (let d = 0; d <= D.T.length; d += 5) {                 // the longest stretch over water
+        const c = D.T.at(d), wet = inWater((c[0] + W / 2) / U, (H / 2 - c[1]) / U);
+        if (wet) { cur = cur || { a: d, b: d }; cur.b = d; if (!run || cur.b - cur.a > run.b - run.a) run = cur; } else cur = null;
+      }
+      if (!run || run.b - run.a < 60) run = { a: D.T.length * 0.15, b: D.T.length * 0.85 };
+      const A = run.a, L = run.b - run.a, side = D.width / 2 + 0.6;
+      const at = (d, sg, up) => {                                // a point beside the deck: sg -1 left, 1 right, 0 middle
+        const a = D.T.at(d - 3), b = D.T.at(d + 3), c = D.T.at(d);
+        let tx = b[0] - a[0], tz = b[1] - a[1]; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
+        return new THREE.Vector3(c[0] + tz * side * sg, D.heightAt(Math.min(D.T.length, Math.max(0, d))) + up, c[1] - tx * side * sg);
+      };
+      const ground = d => { const c = D.T.at(d); return groundAt(c[0], c[1]); };
+      const arch = (a, b, rise, colour, thick, hang, brace) => {  // two ribs over [a, b], with hangers down to the deck
+        const n = Math.max(8, Math.round((b - a) / 7));
+        for (const sg of [-1, 1]) for (let i = 0; i < n; i++) {
+          const t0 = i / n, t1 = (i + 1) / n;
+          beam(at(a + (b - a) * t0, sg, rise * 4 * t0 * (1 - t0)), at(a + (b - a) * t1, sg, rise * 4 * t1 * (1 - t1)), thick, colour);
+          if (hang && i) beam(at(a + (b - a) * t0, sg, 0.3), at(a + (b - a) * t0, sg, rise * 4 * t0 * (1 - t0)), 0.25, colour);
+        }
+        if (brace) for (let i = 2; i < n - 1; i += 3) { const t = i / n; beam(at(a + (b - a) * t, -1, rise * 4 * t * (1 - t)), at(a + (b - a) * t, 1, rise * 4 * t * (1 - t)), thick * 0.6, colour); }
+      };
+      const pylon = (d, tall, colour, w) => { for (const sg of [-1, 1]) beam(at(d, sg, -(at(d, 0, 0).y - ground(d))), at(d, sg * 0.35, tall), w, colour); beam(at(d, -0.6, tall * 0.55), at(d, 0.6, tall * 0.55), w * 0.7, colour); };
+      const stays = (d, tall, from, to, colour) => { for (let x = from; x <= to + 0.1; x += 9) if (Math.abs(x - d) > 6) for (const sg of [-1, 1]) beam(at(d, sg * 0.35, tall - 2), at(x, sg, 0.4), 0.22, colour); };
+      const kind = recipe[2];
+      if (kind === "jolly") {                                    // William Jolly, 1932: three concrete arches and two Art Deco pylons
+        const parts = [[0, 0.3, 0.15], [0.3, 0.7, 0.19], [0.7, 1, 0.15]];
+        for (const [f0, f1, r] of parts) arch(A + L * f0, A + L * f1, L * (f1 - f0) * r * 1.8, "#e9dfc9", 1.6, true, true);
+        for (const d of [A - 6, A + L + 6]) for (const sg of [-1, 1]) { const p = at(d, sg * 1.25, 0), g = ground(d); beam(new THREE.Vector3(p.x, g, p.z), new THREE.Vector3(p.x, p.y + 17, p.z), 5, "#e2d6bc"); }
+      } else if (kind === "stayed2") {                           // Eleanor Schonell, 2006: two white pylons, fans of stays
+        const d1 = A + L * 0.18, d2 = A + L * 0.82, tall = 48;
+        pylon(d1, tall, "#f4f6f7", 2.2); pylon(d2, tall, "#f4f6f7", 2.2);
+        stays(d1, tall, Math.max(4, d1 - L * 0.22), (d1 + d2) / 2, "#c9cfd4"); stays(d2, tall, (d1 + d2) / 2 + 4, Math.min(D.T.length - 4, d2 + L * 0.22), "#c9cfd4");
+      } else if (kind === "stayed1") {                           // the new green bridges: one tall mast and a fan of stays
+        const d1 = A + L * 0.16, tall = 62;
+        pylon(d1, tall, "#f1f3f4", 2.0); stays(d1, tall, Math.max(4, d1 - L * 0.16), A + L * 0.92, "#c9cfd4");
+      } else if (kind === "arch") {                              // Goodwill, 2001: a steel arch over the navigation span
+        arch(A + L * 0.28, A + L * 0.72, L * 0.44 * 0.24, "#e8eaec", 1.0, true, false);
+      } else if (kind === "tiedArch") {                          // Merivale, 1978: a tied steel arch carrying the railway
+        arch(A + L * 0.18, A + L * 0.82, L * 0.64 * 0.17, "#7d8a99", 1.8, true, true);
+      } else if (kind === "suspension") {                        // Walter Taylor, 1936: towers with rooms in them, and main cables
+        const d1 = A + L * 0.02, d2 = A + L * 0.98, tall = 24;
+        for (const d of [d1, d2]) for (const sg of [-1, 1]) { const p = at(d, sg, 0), g = ground(d); beam(new THREE.Vector3(p.x, g, p.z), new THREE.Vector3(p.x, p.y + tall, p.z), 4.2, "#e7dcc3"); }
+        for (const d of [d1, d2]) beam(at(d, -1, tall * 0.62), at(d, 1, tall * 0.62), 3.4, "#e7dcc3");
+        for (const sg of [-1, 1]) {
+          const n = 24; let prev = at(d1, sg, tall);
+          for (let i = 1; i <= n; i++) { const t = i / n, d = d1 + (d2 - d1) * t, y = 2.5 + (tall - 2.5) * (2 * t - 1) ** 2, p = at(d, sg, y); beam(prev, p, 0.5, "#4d5560"); if (i < n) beam(at(d, sg, 0.3), p, 0.15, "#4d5560"); prev = p; }
+          beam(at(d1, sg, tall), at(Math.max(2, d1 - 40), sg, 0.5), 0.5, "#4d5560"); beam(at(d2, sg, tall), at(Math.min(D.T.length - 2, d2 + 40), sg, 0.5), 0.5, "#4d5560");
+        }
+      } else if (kind === "truss" || kind === "bowstring") {     // steel trusses the trains run through
+        const spans = Math.max(1, Math.round(L / 75)), sl = L / spans;
+        for (let k = 0; k < spans; k++) {
+          const a = A + k * sl, panels = 8, top = t => kind === "truss" ? 9 : 2 + 9 * Math.sin(Math.PI * t) ** 0.6;
+          for (const sg of [-1, 1]) for (let i = 0; i < panels; i++) {
+            const t0 = i / panels, t1 = (i + 1) / panels, d0 = a + sl * t0, d1 = a + sl * t1;
+            beam(at(d0, sg, 0.3), at(d1, sg, 0.3), 0.8, "#8f979f"); beam(at(d0, sg, top(t0)), at(d1, sg, top(t1)), 0.9, "#8f979f");
+            beam(at(d0, sg, 0.3), at(d0, sg, top(t0)), 0.5, "#8f979f"); beam(i < panels / 2 ? at(d0, sg, top(t0)) : at(d0, sg, 0.3), i < panels / 2 ? at(d1, sg, 0.3) : at(d1, sg, top(t1)), 0.45, "#8f979f");
+            if (i && top(t0) > 6) beam(at(d0, -1, top(t0)), at(d0, 1, top(t0)), 0.4, "#8f979f");
+          }
+        }
+      } else if (kind === "kurilpa") {                           // Kurilpa, 2009: tilted masts and spars in a tensegrity web
+        const masts = 9;
+        for (let i = 0; i < masts; i++) {
+          const d = A - L * 0.05 + L * 1.1 * i / (masts - 1);
+          for (const sg of [-1, 1]) {
+            const lean = 0.5 + rnd(i * 7 + (sg + 1)) * 0.9, tall = 18 + rnd(i * 13 + sg + 3) * 18, foot = at(d, sg, -2), tip = at(d + (rnd(i + 40 + sg) - 0.5) * 14, sg * (1 + lean), tall);
+            beam(foot, tip, 0.7, "#eef0f2");
+            beam(tip, at(d + 8, sg, 0.4), 0.12, "#b8bec4"); beam(tip, at(d - 8, sg, 0.4), 0.12, "#b8bec4");
+            if (i % 2 === 0) beam(at(d, sg * 1.6, 9 + rnd(i + sg) * 5), at(d + 12, sg * 1.8, 7), 0.35, "#eef0f2");
+          }
+        }
+      }
+      made.push(label[3]);
+    }
+    if (!beams.length) return null;
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), beams.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), ax = new THREE.Vector3(1, 0, 0), dir = new THREE.Vector3(), c = new THREE.Vector3(), sc = new THREE.Vector3(), tint = new THREE.Color();
+    beams.forEach(([a, b, thick], i) => {
+      dir.subVectors(b, a); const len = dir.length() || 0.01; q.setFromUnitVectors(ax, dir.normalize());
+      mesh.setMatrixAt(i, m.compose(c.addVectors(a, b).multiplyScalar(0.5), q, sc.set(len + thick * 0.4, thick, thick)));
+      mesh.setColorAt(i, tint.set(col[i]));
+    });
+    mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.made = made;
+    return mesh;
+  }
   // Where the line runs underground or under a roof, so trains and Metro can vanish there.
   function tunnels() {
     const cell = 30, make = lines => {
@@ -951,7 +1061,7 @@ function builders(map) {
     }
     return laid(tris, y);
   }
-  return { W, H, flatPolys, ribbons, land, buildings, treeSpots, yardSpots, bridges, storyBridge, track, tunnels, paint };
+  return { W, H, flatPolys, ribbons, land, buildings, treeSpots, yardSpots, bridges, storyBridge, famousBridges, track, tunnels, paint };
 }
 
 // Minimal GTFS-realtime reader: just the vehicle positions.
@@ -2948,6 +3058,7 @@ function start(map, transit, flood) {
   }
   const story = B.storyBridge(BR.decks);
   if (story) { scene.add(story); M.steel = story.material; }
+  try { const famous = B.famousBridges(BR.decks); if (famous) { scene.add(famous); console.log("Bridges modelled: " + famous.userData.made.join(", ")); } } catch (e) { console.warn("Bridges left plain:", e); }
   const BIG = Math.max(W, H) > 9000;                           // the Greater Brisbane map, not the old inner-city one
   // Houses and other small buildings can be switched off with ?houses=off, to compare speed on a phone.
   const HOUSES = QUERY.get("houses") !== "off";
@@ -3147,8 +3258,7 @@ function start(map, transit, flood) {
     const w = worldOf(lat, lon);
     if (Math.abs(w[0]) < W / 2 && Math.abs(w[1]) < H / 2) (map.labels = map.labels || []).push([(w[0] + W / 2) / map.meta.unit, (H / 2 - w[1]) / map.meta.unit, "sight", name]);
   }
-  const extraLabels = (map.art || []).map(([x, y, kind, name, artist, year]) => [x, y, "art", name + (artist ? " · " + artist : "") + (year ? (artist ? ", " : " · ") + year : "")])
-    .concat((map.heritage || []).map(([x, y, name]) => [x, y, "heritage", name]));
+  const extraLabels = (map.heritage || []).map(([x, y, name]) => [x, y, "heritage", name]);   // public artworks are no longer labelled
   if (DETAIL) { try { eggs = makeEggs(map, scene, B, worldOf, story); } catch (e) { console.warn("No local legends:", e); } }
   const eggLabels = eggs ? eggs.labels.map(([at, name]) => [(at[0] + W / 2) / map.meta.unit, (H / 2 - at[1]) / map.meta.unit, "egg", name]) : [];
   const labs = (map.labels || []).concat(extraLabels, eggLabels).map(([x, y, kind, name]) => {
