@@ -649,8 +649,8 @@ def boxes(poly):
             for cut in [("x", v) for v in xs] + [("y", v) for v in ys]:
                 a, b = (clip_by_rect(worst, x0, y0, cut[1], y1), clip_by_rect(worst, cut[1], y0, x1, y1)) if cut[0] == "x" else \
                        (clip_by_rect(worst, x0, y0, x1, cut[1]), clip_by_rect(worst, x0, cut[1], x1, y1))
-                if a.is_empty or b.is_empty or a.area < 12 or b.area < 12:
-                    continue
+                if a.geom_type != "Polygon" or b.geom_type != "Polygon" or a.area < 12 or b.area < 12:
+                    continue                                    # only clean cuts: one piece each side
                 err = fit(a) - a.area + fit(b) - b.area
                 if err < best_err * 0.6:
                     best, best_err = (a, b), err
@@ -976,7 +976,10 @@ def building_layer(elements, extra=()):
     for (p, h, use), ch in zip(items, chars):
         if p.area < config.RECT_MAX_AREA and h < config.RECT_MAX_HEIGHT:
             # kinds: use (bits 0-2), character (bits 3-4), and bit 7 set on a wing of the building before it
-            parts = boxes(p) if use in (0, 1, 3, 5) else None
+            try:
+                parts = boxes(p) if use in (0, 1, 3, 5) and p.geom_type == "Polygon" else None
+            except Exception:                                  # noqa: BLE001  an odd outline: keep it as one block
+                parts = None
             if parts:
                 split += 1
                 for n, r in enumerate(parts):
