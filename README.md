@@ -14,7 +14,9 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - Phase 5 (done): a Live button swaps the timetable for real vehicle positions.
 
 - Flood button (done): fills Brisbane City Council's mapped outlines of the 1974, 2011 and 2022
-  floods, rising lowest ground first. A picture of what happened, not a flood model.
+  floods, rising lowest ground first. A picture of what happened, not a flood model. While a flood
+  is showing, every person and animal wears a red and white flotation ring and tinnies and stand-up
+  paddleboards wander the floodwater, turning at its edges (invented, for fun).
 
 - Greater Brisbane (done): the map now runs from Mt Coot-tha to the Port of Brisbane and from the
   airport to Toohey Forest, about 29 km by 27 km. Every building is kept in the centre; outside it
@@ -64,7 +66,9 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   frame) and spreads out of a crush. Needs WebGL 2 with float render targets.
 - Water (done): the river reflects the city, bridges, boats and fireworks (the scene drawn mirrored
   into a half-size picture; `?reflect=off` turns it off), takes the sunset's colour, and CityCats
-  leave foam wakes.
+  leave foam wakes. It is a muddy brown-green, as the real river is. Kayakers and people in tinnies
+  work up and down the river through the day, and stand-up paddleboarders circle on Enoggera
+  Reservoir and the other water bodies over six hectares. Invented.
 - Sound (done, off until the Sound button): magpies at dawn, kookaburras at dawn and dusk, cicadas
   in the heat of the day, flying foxes at the roost, a mower in whichever backyard is being mown, rain, and thunder delayed by distance. Real
   recordings from Wikimedia Commons (the flying foxes from xeno-canto), fetched and prepared by `fetch_sounds.py` during the bake
