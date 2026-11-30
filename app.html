@@ -312,7 +312,8 @@ function refineCliffs(lines) {
   const flagged = new Set();
   for (const P of lines) {
     const n = P.length; if (n < 2) continue;
-    let T = [], F = [], R = [];
+    let T = [], F = [], R = [], cum = [0];
+    for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
     for (let i = 0; i < n; i++) {
       const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
       const rx = -tz, rz = tx; let top = -1e9, foot = 1e9;
@@ -322,9 +323,10 @@ function refineCliffs(lines) {
     }
     const smooth = A => A.map((v, i) => { let sum = 0, k = 0; for (let j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) { sum += A[j]; k++; } return sum / k; });
     T = smooth(T); F = smooth(F);
-    const pit = T.reduce((sum, t, i) => sum + t - F[i], 0) / n < 6;
+    const pit = T.reduce((sum, t, i) => sum + t - F[i], 0) / n < 6, total = cum[n - 1];
     for (let i = 0; i + 1 < n; i++) {
-      const id = segs.push({ ax: P[i][0], az: P[i][1], bx: P[i + 1][0], bz: P[i + 1][1], T0: T[i], T1: T[i + 1], F0: F[i], F1: F[i + 1], pit, first: i === 0, last: i === n - 2 }) - 1;
+      const id = segs.push({ ax: P[i][0], az: P[i][1], bx: P[i + 1][0], bz: P[i + 1][1], T0: T[i], T1: T[i + 1], F0: F[i], F1: F[i + 1], pit,
+                             first: i === 0, last: i === n - 2, c0: cum[i], c1: cum[i + 1], total }) - 1;
       const x0 = Math.min(P[i][0], P[i + 1][0]) - 66, x1 = Math.max(P[i][0], P[i + 1][0]) + 66, z0 = Math.min(P[i][1], P[i + 1][1]) - 66, z1 = Math.max(P[i][1], P[i + 1][1]) + 66;
       for (let a = Math.floor(x0 / SC); a <= Math.floor(x1 / SC); a++) for (let b = Math.floor(z0 / SC); b <= Math.floor(z1 / SC); b++) { const k = a + "," + b; (segGrid.get(k) || segGrid.set(k, []).get(k)).push(id); }
       for (let ci = Math.max(0, Math.floor((x0 + W / 2) / G)); ci <= Math.min(cols - 2, Math.floor((x1 + W / 2) / G)); ci++)
@@ -332,44 +334,67 @@ function refineCliffs(lines) {
       if (!pit) faces.push({ x: P[i][0], z: P[i][1], rx: R[i][0], rz: R[i][1], top: T[i], foot: F[i] });
     }
   }
-  const shaped = (x, z, h0) => {
-    let best = 62 * 62, hit = null, ht = 0, hq = null;
+  // The nearest cliff line to a spot: which segment, how far along it, how far from it, and which side.
+  const near = (x, z) => {
+    let best = 62 * 62, hit = null, ht = 0;
     for (const id of segGrid.get(Math.floor(x / SC) + "," + Math.floor(z / SC)) || []) {
       const g = segs[id], dx = g.bx - g.ax, dz = g.bz - g.az, len2 = dx * dx + dz * dz || 1;
       const raw = ((x - g.ax) * dx + (z - g.az) * dz) / len2;
-      if ((g.first && raw < 0) || (g.last && raw > 1)) continue;         // past the end of the cliff: leave the ground alone
-      const t = Math.min(1, Math.max(0, raw)), qx = g.ax + dx * t, qz = g.az + dz * t, d2 = (x - qx) ** 2 + (z - qz) ** 2;
-      if (d2 < best) { best = d2; hit = g; ht = t; hq = [qx, qz, dx, dz]; }
+      if ((g.first && raw < 0) || (g.last && raw > 1)) continue;
+      const t = Math.min(1, Math.max(0, raw)), d2 = (x - g.ax - dx * t) ** 2 + (z - g.az - dz * t) ** 2;
+      if (d2 < best) { best = d2; hit = g; ht = t; }
     }
-    if (!hit) return h0;
-    const d = Math.sqrt(best), low = (x - hq[0]) * -hq[3] + (z - hq[1]) * hq[2] > 0;   // right of the line is the low side
-    const top = hit.T0 + (hit.T1 - hit.T0) * ht, foot = hit.F0 + (hit.F1 - hit.F0) * ht;
-    // The height each side would have, then a short ramp between them across the line itself:
-    // a grid cannot hold a sheer step, and a ramp three or four metres wide follows the line cleanly.
-    const dl = low ? d : 0, dh = low ? 0 : d;
-    const lowH = hit.pit ? (dl < 40 ? h0 + (Math.min(top, foot, h0) - 9 - h0) * (dl < 26 ? 1 : 1 - (dl - 26) / 14) : h0) : dl < 40 ? Math.min(h0, foot + (h0 - foot) * (dl / 40) ** 2) : h0;
-    const highH = hit.pit ? h0 : dh < 60 ? Math.max(h0, top + (h0 - top) * (dh / 60) ** 2) : h0;
-    const w = Math.min(1, Math.max(0, ((low ? d : -d) + 3.5) / 7));
-    return highH + (lowH - highH) * w;
+    return hit ? { g: hit, t: ht, d: Math.sqrt(best) } : null;
+  };
+  // Signed distance from a segment's own line: positive on the low (right-hand) side.
+  const side = (g, x, z) => { const dx = g.bx - g.ax, dz = g.bz - g.az, len = Math.hypot(dx, dz) || 1; return ((x - g.ax) * -dz + (z - g.az) * dx) / len; };
+  // Each side's ground, with no ramp between: the step happens exactly on the line. Near the ends of a
+  // cliff both sides ease back to the natural ground, so the step fades out rather than stopping dead.
+  const heights = (x, z, h0) => {
+    const n = near(x, z); if (!n) return [h0, h0];
+    const g = n.g, top = g.T0 + (g.T1 - g.T0) * n.t, foot = g.F0 + (g.F1 - g.F0) * n.t, along = g.c0 + (g.c1 - g.c0) * n.t;
+    const fade = Math.min(1, along / 25, (g.total - along) / 25), d = n.d;
+    let low, high;
+    if (g.pit) { low = d < 40 ? h0 + (Math.min(top, foot, h0) - 9 - h0) * (d < 26 ? 1 : 1 - (d - 26) / 14) : h0; high = h0; }
+    else { low = d < 40 ? Math.min(h0, foot + (h0 - foot) * (d / 40) ** 2) : h0; high = d < 60 ? Math.max(h0, top + (h0 - top) * (d / 60) ** 2) : h0; }
+    return [h0 + (high - h0) * fade, h0 + (low - h0) * fade];
   };
   const fine = new Map();
   for (const key of flagged) {
-    const i = key % cols, j = Math.floor(key / cols), f = new Float32Array((N + 1) * (N + 1));
+    const i = key % cols, j = Math.floor(key / cols), hi = new Float32Array((N + 1) * (N + 1)), lo = new Float32Array((N + 1) * (N + 1));
     for (let b = 0; b <= N; b++) for (let a = 0; a <= N; a++) {
-      const x = Math.min(W, (i + a / N) * G) - W / 2, z = H / 2 - Math.min(H, (j + b / N) * G);
-      f[b * (N + 1) + a] = shaped(x, z, base(x, z));
+      const x = Math.min(W, (i + a / N) * G) - W / 2, z = H / 2 - Math.min(H, (j + b / N) * G), [h, l] = heights(x, z, base(x, z));
+      hi[b * (N + 1) + a] = h; lo[b * (N + 1) + a] = l;
     }
-    fine.set(key, f);
+    fine.set(key, [hi, lo]);
   }
-  Object.assign(TERRAIN, { fine, N, faces });
-  groundAt = (x, z) => {
+  // Height on a chosen side (1 high, -1 low), or on whichever side the spot is (0).
+  const heightAt = (x, z, which) => {
     const gx = Math.min(cols - 1.0001, Math.max(0, (x + W / 2) / G)), gy = Math.min(rows - 1.0001, Math.max(0, (H / 2 - z) / G));
     const i = Math.floor(gx), j = Math.floor(gy), f = fine.get(j * cols + i);
     if (!f) return base(x, z);
+    if (!which) { const n = near(x, z); which = n && side(n.g, x, z) > 0 ? -1 : 1; }
+    const A0 = f[which > 0 ? 0 : 1];
     const su = (gx - i) * N, sv = (gy - j) * N, a = Math.min(N - 1, Math.floor(su)), b = Math.min(N - 1, Math.floor(sv)), u = su - a, v = sv - b, k = b * (N + 1) + a;
-    const A = f[k], B = f[k + 1], C = f[k + N + 1], D = f[k + N + 2];
+    const A = A0[k], B = A0[k + 1], C = A0[k + N + 1], D = A0[k + N + 2];
     return u + v <= 1 ? A + (B - A) * u + (C - A) * v : D + (C - D) * (1 - u) + (B - D) * (1 - v);
   };
+  // Split a small convex polygon (grid coordinates) at the cliff line. Returns [[poly, which], ...] and the cut.
+  const split = (poly, clip) => {
+    let cx = 0, cz = 0; for (const q of poly) { cx += q[0] * G - W / 2; cz += H / 2 - q[1] * G; } cx /= poly.length; cz /= poly.length;
+    const n = near(cx, cz); if (!n) return { parts: [[poly, 0]], cut: null };
+    const f = q => side(n.g, q[0] * G - W / 2, H / 2 - q[1] * G);
+    let pos = false, neg = false; for (const q of poly) { const v = f(q); if (v > 1e-6) pos = true; if (v < -1e-6) neg = true; }
+    if (!(pos && neg)) return { parts: [[poly, pos ? -1 : 1]], cut: null };
+    const low = clip(poly, f), high = clip(poly, q => -f(q)), cut = [];
+    for (let k = 0; k < poly.length; k++) {                     // where the line crosses the polygon's edges
+      const a = poly[k], b = poly[(k + 1) % poly.length], fa = f(a), fb = f(b);
+      if ((fa > 0) !== (fb > 0)) { const t = fa / (fa - fb); cut.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+    }
+    return { parts: [[high, 1], [low, -1]].filter(p => p[0].length >= 3), cut: cut.length === 2 ? cut : null };
+  };
+  Object.assign(TERRAIN, { fine, N, faces, heightAt, split });
+  groundAt = (x, z) => heightAt(x, z, 0);
 }
 // Cut flat triangles along the surface's own edges and lift each piece onto it, so parks and water
 // lie exactly on the land with nothing buried or floating. tris: flat [x, z, x, z, x, z, ...].
@@ -386,12 +411,13 @@ function drape(tris, lift) {
     }
     return out;
   };
-  const emit = poly => {
+  const emit = (poly, which) => {
     for (let k = 1; k + 1 < poly.length; k++) for (const q of [poly[0], poly[k], poly[k + 1]]) {
       const x = q[0] * G - W / 2, z = H / 2 - q[1] * G;
-      pos.push(x, groundAt(x, z) + lift, z);
+      pos.push(x, (which ? TERRAIN.heightAt(x, z, which) : groundAt(x, z)) + lift, z);
     }
   };
+  const emitSplit = poly => { for (const [part, which] of TERRAIN.split(poly, clip).parts) emit(part, which); };   // the two sides of a cliff, each on its own ground
   for (let t = 0; t < tris.length; t += 6) {
     const tri = [0, 2, 4].map(o => [(tris[t + o] + W / 2) / G, (H / 2 - tris[t + o + 1]) / G]);
     const i0 = Math.max(0, Math.floor(Math.min(tri[0][0], tri[1][0], tri[2][0]))), i1 = Math.min(cols - 2, Math.floor(Math.max(tri[0][0], tri[1][0], tri[2][0])));
@@ -415,8 +441,8 @@ function drape(tris, lift) {
               const x0 = i + a * w, sq = clip(clip(strip, q => q[0] - x0), q => x0 + w - q[0]);
               if (sq.length < 3) continue;
               const lo = clip(sq, q => w - (q[0] - x0) - (q[1] - y0)), up = clip(sq, q => (q[0] - x0) + (q[1] - y0) - w);
-              if (lo.length >= 3) emit(lo);
-              if (up.length >= 3) emit(up);
+              if (lo.length >= 3) emitSplit(lo);
+              if (up.length >= 3) emitSplit(up);
             }
           }
           continue;
@@ -503,22 +529,48 @@ function builders(map) {
     }
     let fine = null;
     if (!coarse && TERRAIN.fine && TERRAIN.fine.size) {
-      const N = TERRAIN.N, fp = [], fc = [], rp = [], soil = rgb(PAL.land), rock = rgb("#dcb594");
-      for (const [key, f] of TERRAIN.fine) {
-        const i = key % cols, j = Math.floor(key / cols);
-        const at = (a, b) => [Math.min(W, (i + a / N) * G) - W / 2, f[b * (N + 1) + a] + lift, H / 2 - Math.min(H, (j + b / N) * G)];
+      const N = TERRAIN.N, fp = [], fc = [], rp = [], rc = [], soil = rgb(PAL.land).map(v => v / 255);
+      const ROCK = ["#e6c3a0", "#dcb592", "#efd0b0"].map(h => rgb(h).map(v => v / 255));
+      const clip = (poly, f) => {
+        const out = [];
+        for (let i = 0; i < poly.length; i++) {
+          const a = poly[i], b = poly[(i + 1) % poly.length], fa = f(a), fb = f(b);
+          if (fa >= 0) out.push(a);
+          if ((fa > 0 && fb < 0) || (fa < 0 && fb > 0)) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+        }
+        return out;
+      };
+      const P = (q, which) => { const x = Math.min(W, q[0] * G) - W / 2, z = H / 2 - Math.min(H, q[1] * G); return [x, TERRAIN.heightAt(x, z, which) + lift, z]; };
+      let w = 0;
+      for (const key of TERRAIN.fine.keys()) {
+        const i = key % cols, j = Math.floor(key / cols), s1 = 1 / N;
         for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
-          const A = at(a, b), B = at(a + 1, b), C = at(a, b + 1), D = at(a + 1, b + 1);
+          const x0 = i + a * s1, y0 = j + b * s1, A = [x0, y0], B = [x0 + s1, y0], C = [x0, y0 + s1], D = [x0 + s1, y0 + s1];
           for (const tri of [[A, B, C], [B, D, C]]) {
-            const steep = Math.max(tri[0][1], tri[1][1], tri[2][1]) - Math.min(tri[0][1], tri[1][1], tri[2][1]) > 2.4, col = steep ? rock : soil;
-            for (const v of tri) { fp.push(v[0], v[1], v[2]); fc.push(col[0] / 255, col[1] / 255, col[2] / 255); if (steep) rp.push(v[0], v[1] + 1.1, v[2]); }
+            const { parts, cut } = TERRAIN.split(tri, clip);
+            for (const [poly, which] of parts) {
+              const v = poly.map(q => P(q, which));
+              for (let k = 1; k + 1 < v.length; k++) for (const p of [v[0], v[k], v[k + 1]]) { fp.push(p[0], p[1], p[2]); fc.push(soil[0], soil[1], soil[2]); }
+            }
+            if (cut) {                                          // the cliff face: from the top edge down to the foot, exactly on the line
+              const [p, q] = cut, pt = P(p, 1), qt = P(q, 1), pb = P(p, -1), qb = P(q, -1);
+              if (Math.max(pt[1] - pb[1], qt[1] - qb[1]) < 0.3) continue;
+              const tone = Math.floor(rnd(Math.floor((pt[0] + pt[2]) / 9) + 7919) * 3), rock = ROCK[tone], band = ROCK[(tone + 1) % 3];   // tones change every few metres, not every sliver
+              const mid = (u, l) => [u[0], l[1] + (u[1] - l[1]) * 0.55, u[2]];   // a band of darker strata halfway down
+              const pm = mid(pt, pb), qm = mid(qt, qb);
+              for (const [quad, c] of [[[pt, qt, qm, pm], rock], [[pm, qm, qb, pb], band]])
+                for (const p of [quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]]) { rp.push(p[0], p[1], p[2]); rc.push(c[0], c[1], c[2]); }
+            }
           }
         }
       }
       fine = new THREE.BufferGeometry();
       fine.setAttribute("position", new THREE.Float32BufferAttribute(fp, 3)); fine.setAttribute("color", new THREE.Float32BufferAttribute(fc, 3));
       fine.computeVertexNormals();
-      if (rp.length) { fine.userData.rock = new THREE.BufferGeometry(); fine.userData.rock.setAttribute("position", new THREE.Float32BufferAttribute(rp, 3)); fine.userData.rock.computeVertexNormals(); }
+      if (rp.length) {
+        const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(rp, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(rc, 3));
+        g.computeVertexNormals(); fine.userData.rock = g;
+      }
     }
     const top = new THREE.BufferGeometry();
     top.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -3021,8 +3073,8 @@ function start(map, transit, flood) {
   addChunked(ground.top, lam(PAL.land), true);
   if (ground.skirt) add(ground.skirt, lam(PAL.board), false, false);
   if (ground.fine) add(ground.fine, new THREE.MeshLambertMaterial({ vertexColors: true }), true, true);   // the land around cliffs and pits
-  if (ground.fine && ground.fine.userData.rock)                // bare rock on the faces, over any park or path painted across them
-    add(ground.fine.userData.rock, lam("#dcb594", { polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -32 }), false, true);
+  if (ground.fine && ground.fine.userData.rock)                // the cliff faces themselves
+    add(ground.fine.userData.rock, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), true, true);
   // Things painted on the ground are nudged toward the camera so they never flicker against the land.
   // rank: what is painted over what. Higher ranks win where layers overlap.
   const bias = rank => ({ polygonOffset: true, polygonOffsetFactor: -1 - rank * 0.5, polygonOffsetUnits: -4 - rank * 4 });
