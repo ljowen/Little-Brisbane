@@ -25,6 +25,11 @@
 - `window.tinyBrisbane` exposes `view`, `clock`, `worldOf`, `birds`, `origin` and more, so a test can move
   the camera (`view.tx`, `view.tz`, `view.dist`) and set the time (`clock.t`, in seconds after midnight).
 
+## What it is
+- A work of art, not a digital twin: a snapshot of Brisbane from open data, downloaded once and kept.
+  Don't add work to keep the data current (no scheduled re-downloads, no freshness checks); the bake
+  reuses what it has, and a manual run of the workflow with "refresh" ticked downloads it all again.
+
 ## The model's day
 - The model runs one fixed day on a loop (`DAY` in `app.html`: a Wednesday in early November). Nothing on screen
   should depend on today's date; scheduled events (the afternoon storm, the flying foxes) hang off `clock.t` only.

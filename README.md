@@ -1,6 +1,11 @@
 # Tiny Brisbane
 
 A pocket-sized storybook model of Greater Brisbane that runs on a phone.
+
+It is a work of art, not a digital twin: a snapshot of the city taken once from open data (the map,
+the timetable, council records) and then kept, living the same day over and over. Nothing needs to
+stay current. The data is only downloaded again when someone asks for it (a manual run of the bake
+workflow with "refresh" ticked); the Live button is an extra on top.
 Live at https://ljowen.github.io/Tiny-Brisbane-/
 
 - Phase 1 (done): bake OpenStreetMap data into one small JSON file, with a 2D preview.
@@ -14,7 +19,9 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - Phase 5 (done): a Live button swaps the timetable for real vehicle positions.
 
 - Flood button (done): fills Brisbane City Council's mapped outlines of the 1974, 2011 and 2022
-  floods, rising lowest ground first. A picture of what happened, not a flood model.
+  floods, rising lowest ground first. A picture of what happened, not a flood model. While a flood
+  is showing, every person and animal wears a red and white flotation ring and tinnies and stand-up
+  paddleboards wander the floodwater, turning at its edges (invented, for fun).
 
 - Greater Brisbane (done): the map now runs from Mt Coot-tha to the Port of Brisbane and from the
   airport to Toohey Forest, about 29 km by 27 km. Every building is kept in the centre; outside it
@@ -64,7 +71,14 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   frame) and spreads out of a crush. Needs WebGL 2 with float render targets.
 - Water (done): the river reflects the city, bridges, boats and fireworks (the scene drawn mirrored
   into a half-size picture; `?reflect=off` turns it off), takes the sunset's colour, and CityCats
-  leave foam wakes.
+  leave foam wakes. It is a muddy brown-green, as the real river is. Kayakers and people in tinnies
+  work up and down the river through the day, and stand-up paddleboarders circle on Enoggera
+  Reservoir and the other water bodies over six hectares. Invented.
+- Tide (trial): the river and its creeks rise and fall twice a day. As the tide goes out, a strip of
+  wet mud shows along the banks (wider where the land behind is low, narrow under steep banks) and
+  is covered again as it comes in. The water itself stays put; the mud is drawn over its edge. The
+  tide times and heights are a stand-in for now, not the real predictions for the model's day, and
+  the width of the mud is invented.
 - Sound (done, off until the Sound button): magpies at dawn, kookaburras at dawn and dusk, cicadas
   in the heat of the day, flying foxes at the roost, a mower in whichever backyard is being mown, rain, and thunder delayed by distance. Real
   recordings from Wikimedia Commons (the flying foxes from xeno-canto), fetched and prepared by `fetch_sounds.py` during the bake
@@ -81,6 +95,13 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   buildings). L- and T-shaped footprints become a main block and up to two wings. Queenslanders on
   stumps only in the character areas, brick and tile elsewhere, shopfronts with awnings, warehouses,
   churches and sheds, each facing the nearest street, in pastel versions of real-world colours.
+- Sport and the river (done): the Brisbane Lions against Collingwood at the Gabba (an AFL game with
+  kicks, marks, goals and behinds, and a board in goals and behinds), the State of Origin board fixed
+  on legs at the end of Suncorp Stadium, dinghy regattas off three sailing clubs (South Brisbane,
+  Bulimba, Chelmer) through the day, and rowing eights with coaches' tinnies at dawn between Toowong
+  and St Lucia. Invented games and races at real places.
+- Cranes (done): tower cranes at hand-picked building sites (Cross River Rail, Queen's Wharf, the
+  Olympic venues, the inner suburbs), slewing, trolleying and lifting, with red lights on top.
 - Backyard lawns (done): a striped lawn behind each house whose yard has room (stepped back until it
   meets a neighbour, a road or water), and someone mowing about one in twelve through the day, one
   hand on the mower and a tinnie in the other.
