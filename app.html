@@ -3063,7 +3063,7 @@ function makeHouses(map, scene) {
     return c >= 0 && r >= 0 && c < BINS.cols && r < BINS.rows ? BINS.suburbs[BINS.grid[r * BINS.cols + c]] : null;
   };
   function binsFor(list, dayOffset, slot) {
-    const spots = [];
+    const spots = [], tipped = [], birds = [];
     for (const i of list) {
       if (isWing(i) || (kindAt(i) & 7) > 1) continue;             // one set of bins per house
       const hx = R[i] * U - W / 2, hz = H / 2 - R[i + 1] * U, lids = lidsOut(suburbAt(hx, hz), dayOffset);
@@ -3080,18 +3080,52 @@ function makeHouses(map, scene) {
         if (isBuilt(x, z) || isWater(x, z) || (q2 && q2.d < q2.half + 0.9)) clear = false;
       }
       if (!clear) continue;
-      lids.forEach((lid, k) => spots.push(cx + tx * (k * 1.3 - 1.3), cz + tz * (k * 1.3 - 1.3), face + (rnd(i + 53 + k) - 0.5) * 0.4, lid));
+      // About one house in thirty: the red-lid bin has gone over along the verge, and an ibis has its head in it.
+      const raided = rnd(i + 57) < 0.034;
+      lids.forEach((lid, k) => {
+        const x = cx + tx * (k * 1.3 - 1.3), z = cz + tz * (k * 1.3 - 1.3), a = face + (rnd(i + 53 + k) - 0.5) * 0.4;
+        if (!raided || k) { spots.push(x, z, a, lid); return; }
+        const fall = Math.atan2(tx, tz) + (rnd(i + 59) < 0.5 ? 0 : Math.PI) + (rnd(i + 61) - 0.5) * 0.5;   // lying along the verge
+        const fx = Math.sin(fall), fz = Math.cos(fall), ox = x - fx * 0.55, oz = z - fz * 0.55;
+        tipped.push(ox, oz, fall, lid);
+        birds.push(ox + fx * 1.45, oz + fz * 1.45, Math.atan2(fz, -fx));   // at the open end, bill in
+      });
     }
-    if (!spots.length) return null;
-    const mesh = new THREE.InstancedMesh(binShape, binMat, spots.length / 4);
-    for (let n = 0; n < spots.length / 4; n++) {
-      const x = spots[n * 4], z = spots[n * 4 + 1];
-      q.setFromAxisAngle(UP, spots[n * 4 + 2]); p.set(x, groundAt(x, z) + 0.03, z); sc.set(0.6, 1.1, 0.6);          // a wheelie bin is about 1.1 m tall
-      mesh.setMatrixAt(n, m4.compose(p, q, sc)); mesh.setColorAt(n, spots[n * 4 + 3]);
+    const out = [];
+    for (const [list, tip] of [[spots, false], [tipped, true]]) {
+      if (!list.length) continue;
+      const mesh = new THREE.InstancedMesh(binShape, binMat, list.length / 4);
+      for (let n = 0; n < list.length / 4; n++) {
+        const x = list[n * 4], z = list[n * 4 + 1];
+        q.setFromAxisAngle(UP, list[n * 4 + 2]); sc.set(0.6, 1.1, 0.6);   // a wheelie bin is about 1.1 m tall
+        if (tip) { q.multiply(OVER); p.set(x, groundAt(x, z) + 0.33, z); } else p.set(x, groundAt(x, z) + 0.03, z);
+        mesh.setMatrixAt(n, m4.compose(p, q, sc)); mesh.setColorAt(n, list[n * 4 + 3]);
+      }
+      out.push(mesh);
     }
-    mesh.castShadow = true; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.userData.bin = slot;
-    scene.add(mesh); return mesh;
+    if (birds.length) {
+      const mesh = new THREE.InstancedMesh(ibisShape, binMat, birds.length / 3);
+      for (let n = 0; n < birds.length / 3; n++) {
+        const x = birds[n * 3], z = birds[n * 3 + 1];
+        q.setFromAxisAngle(UP, birds[n * 3 + 2]); sc.setScalar(BIRD * 1.25);
+        mesh.setMatrixAt(n, m4.compose(p.set(x, groundAt(x, z) + 0.03, z), q, sc)); mesh.setColorAt(n, WHITE);
+      }
+      out.push(mesh);
+    }
+    for (const mesh of out) { mesh.castShadow = true; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.userData.bin = slot; scene.add(mesh); }
+    return out;
   }
+  // A bin chicken: an Australian white ibis, head down in a bin. Bird units, as the wildlife uses; facing +x.
+  const ibisShape = (() => {
+    const k = Kit();
+    for (const z of [-0.22, 0.22]) k.limb(V(0, 1.0, z), V(0.05, 0, z), 0.07, 0.06, "#2a2726", 4);
+    k.blob(0, 1.6, 0, 0.75, 0.75, "#f4f2ea", 1);
+    k.blob(-0.85, 1.65, 0, 0.42, 0.6, "#22201f", 0);
+    k.limb(V(0.7, 1.75, 0), V(1.45, 0.9, 0), 0.2, 0.13, "#2a2726", 5).blob(1.5, 0.82, 0, 0.23, 1, "#1d1b1a", 0);
+    k.limb(V(1.5, 0.82, 0), V(1.95, 0.55, 0), 0.08, 0.05, "#1d1b1a", 4).limb(V(1.95, 0.55, 0), V(2.15, 0.2, 0), 0.05, 0.03, "#1d1b1a", 4);
+    return k.done();
+  })();
+  const OVER = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2), WHITE = new THREE.Color("#ffffff");
   const copyOf = (geo, n) => {                                 // the same shape, with room for each copy's wall colour
     const g = new THREE.BufferGeometry();
     for (const name of ["position", "normal", "color", "tint"]) g.setAttribute(name, geo.attributes[name]);
@@ -3174,7 +3208,7 @@ function makeHouses(map, scene) {
   function build(ch, fancy) {
     const low = ch.list.filter(i => R[i + 5] < 9), groups = new Map();
     for (const i of ch.list) { const m = modelFor(i, fancy); (groups.get(m) || groups.set(m, []).get(m)).push(i); }
-    const extras = (fancy && BINS ? [binsFor(low, 0, "am"), binsFor(low, 1, "pm")].filter(Boolean) : []).concat(fancy ? yardThings(low) : []);
+    const extras = (fancy && BINS ? binsFor(low, 0, "am").concat(binsFor(low, 1, "pm")) : []).concat(fancy ? yardThings(low) : []);
     return extras.concat([...groups].map(([model, list]) => {
       const g = copyOf(MODELS[model], list.length), wall = g.attributes.wallColor.array, mesh = new THREE.InstancedMesh(g, mat, list.length);
       list.forEach((i, n) => {
