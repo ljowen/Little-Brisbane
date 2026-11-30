@@ -64,8 +64,8 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - More local life (done): soccer, tennis and lawn bowls on the real pitches, courts and greens
   (OpenStreetMap; juniors after school, tennis early and late, bowls in whites by day and barefoot
   in the evening), kids on the real playgrounds and sausage sizzles at the real park barbecues;
-  the BRISBANE sign where OpenStreetMap has it beside QPAC, lit in colour at night; a flood marker
-  by the Brisbane Powerhouse with the 1893, 1974, 2011 and 2022 peaks at the city gauge; an
+  the BRISBANE sign where OpenStreetMap has it beside QPAC, lit in colour at night; Watermark
+  (Richard Tipping, 2000), the word FLOOD in red letters half sunk in the ground by the Brisbane Powerhouse; an
   evening gig at the Riverstage, a lunchtime rally in King George Square (invented slogans) and the
   Ekka at the Showgrounds (rides, stalls and crowds; really held in August). Overhead, a rescue
   helicopter to the Royal Brisbane and Women's Hospital, a police helicopter (with a searchlight
