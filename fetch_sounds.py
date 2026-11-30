@@ -36,6 +36,9 @@ SOUNDS = [
 DENOISE = {"flying-foxes": 18}
 HIGHPASS = {"flying-foxes": 300}                               # Hz; below this in a call is wind and traffic
 START = {"mower": 15}                                          # seconds to skip first (the mower starting up)
+# Filters run on a loop before it is levelled. The cicada recording is mostly wind below 200 Hz; the
+# cicadas themselves sing at about 2.5-8 kHz, so keep only that band (steeply, 36 dB/octave).
+BAND = {"cicadas": "highpass=f=2000:poles=2,highpass=f=2000:poles=2,highpass=f=2000:poles=2,lowpass=f=10000:poles=2"}
 OUT, RAW = "sounds", "sounds_src"                             # originals can be committed to sounds_src/ by hand
 RATE = 44100
 
@@ -106,11 +109,11 @@ def clean_call(src, dst, name):
         write_wav(dst, gate(read_wav(w), DENOISE.get(name, 30), 2.0 if name in DENOISE else 3.0))
 
 
-def loop(src, dst, seconds, start=0):
+def loop(src, dst, seconds, start=0, name=""):
     """A seamless loop: the last two seconds are crossfaded into the first two."""
     with tempfile.TemporaryDirectory() as tmp:
         w = os.path.join(tmp, "a.wav")
-        ffmpeg("-ss", str(start), "-i", src, "-ac", "1", "-ar", str(RATE), "-af", "loudnorm=I=-18:TP=-2", "-t", str(seconds + 2), "-sample_fmt", "s16", w)
+        ffmpeg("-ss", str(start), "-i", src, "-ac", "1", "-ar", str(RATE), "-af", ",".join(filter(None, [BAND.get(name), "loudnorm=I=-18:TP=-2"])), "-t", str(seconds + 2), "-sample_fmt", "s16", w)
         with wave.open(w) as f:
             x = np.frombuffer(f.readframes(f.getnframes()), dtype=np.int16).astype(np.float32)
         n = 2 * RATE
@@ -140,7 +143,7 @@ def main():
         elif kind == "thunder":                                 # start at the crack, fade the rumble out
             to_mp3(raw, dst, f"silenceremove=start_periods=1:start_threshold=-40dB,loudnorm=I=-14:TP=-1,atrim=0:{most},areverse,afade=t=in:d=2,areverse")
         else:
-            loop(raw, dst, most, START.get(name, 0))
+            loop(raw, dst, most, START.get(name, 0), name)
         print(f"{dst}: {os.path.getsize(dst) // 1024} KB")
         credits.append(f"- `{name}.mp3`: [{title}](https://commons.wikimedia.org/wiki/File:{title.replace(' ', '_')}) by {author}, {licence}")
         time.sleep(4)
