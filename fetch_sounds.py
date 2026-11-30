@@ -26,8 +26,10 @@ SOUNDS = [
     ("rain", "loop", 28, C + "e/e4/RAIN-1.ogg", "RAIN-1.ogg", "CC BY-SA 4.0", "Shirleen.Kay"),
     ("thunder-1", "thunder", 9, C + "f/fa/Thunder_01.ogg", "Thunder 01.ogg", "CC BY-SA 4.0", "Amuzujoe"),
     ("thunder-2", "thunder", 12, C + "7/75/Thunder_crack_2B.ogg", "Thunder crack 2B.ogg", "CC BY-SA 4.0", "Jud McCranie"),
+    ("mower", "loop", 20, C + "8/81/WWS_Lawnmower.ogg", "WWS Lawnmower.ogg", "CC BY 4.0", "Leena Ahonen (Work With Sounds)"),
     ("thunder-3", "thunder", 12, C + "1/13/Booming_Thunder_2023-10-09_2-07-34_am.ogg", "Booming Thunder 2023-10-09 2-07-34 am.ogg", "CC BY-SA 4.0", "KTerPalmers"),
 ]
+START = {"mower": 15}                                          # seconds to skip first (the mower starting up)
 OUT, RAW = "sounds", "sounds_src"                             # originals can be committed to sounds_src/ by hand
 RATE = 44100
 
@@ -54,11 +56,11 @@ def to_mp3(src, dst, filters, kbps=80):
     ffmpeg("-i", src, "-ac", "1", "-ar", str(RATE), "-af", filters, "-b:a", f"{kbps}k", dst)
 
 
-def loop(src, dst, seconds):
+def loop(src, dst, seconds, start=0):
     """A seamless loop: the last two seconds are crossfaded into the first two."""
     with tempfile.TemporaryDirectory() as tmp:
         w = os.path.join(tmp, "a.wav")
-        ffmpeg("-i", src, "-ac", "1", "-ar", str(RATE), "-af", "loudnorm=I=-18:TP=-2", "-t", str(seconds + 2), "-sample_fmt", "s16", w)
+        ffmpeg("-ss", str(start), "-i", src, "-ac", "1", "-ar", str(RATE), "-af", "loudnorm=I=-18:TP=-2", "-t", str(seconds + 2), "-sample_fmt", "s16", w)
         with wave.open(w) as f:
             x = np.frombuffer(f.readframes(f.getnframes()), dtype=np.int16).astype(np.float32)
         n = 2 * RATE
@@ -85,7 +87,7 @@ def main():
         elif kind == "thunder":                                 # start at the crack, fade the rumble out
             to_mp3(raw, dst, f"silenceremove=start_periods=1:start_threshold=-40dB,loudnorm=I=-14:TP=-1,atrim=0:{most},areverse,afade=t=in:d=2,areverse")
         else:
-            loop(raw, dst, most)
+            loop(raw, dst, most, START.get(name, 0))
         print(f"{dst}: {os.path.getsize(dst) // 1024} KB")
         credits.append(f"- `{name}.mp3`: [{title}](https://commons.wikimedia.org/wiki/File:{title.replace(' ', '_')}) by {author}, {licence}")
         time.sleep(4)

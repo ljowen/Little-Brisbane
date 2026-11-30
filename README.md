@@ -66,7 +66,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   into a half-size picture; `?reflect=off` turns it off), takes the sunset's colour, and CityCats
   leave foam wakes.
 - Sound (done, off until the Sound button): magpies at dawn, kookaburras at dawn and dusk, cicadas
-  in the heat of the day, flying foxes at the roost, rain, and thunder delayed by distance. Real
+  in the heat of the day, flying foxes at the roost, a mower in whichever backyard is being mown, rain, and thunder delayed by distance. Real
   recordings from Wikimedia Commons, fetched and prepared by `fetch_sounds.py` during the bake
   (cached; credits in `sounds/CREDITS.md` on the site), placed in 3D with the Web Audio API so they
   swell as you zoom in. The club music is synthesised in the browser.

@@ -140,10 +140,10 @@
     <li>Drag the clock to see another time of day.</li>
     <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b>, <b>?trees=off</b>, <b>?yards=off</b>, <b>?terrain=off</b>, <b>?reflect=off</b> or <b>?detail=low</b> if it runs slowly.</li>
     <li>Live swaps the timetable for where ferries, trains, Metro and buses really are. Without a relay of your own it is a snapshot a few minutes old.</li>
-    <li>Sound turns on the birds, the cicadas, the rain, the thunder and, after 7 pm, the music in the Valley, West End and Paddington. Zoom in to hear more; each sound comes from where it is on the map.</li>
+    <li>Sound turns on the birds, the cicadas, the rain, the thunder, the mowers and, after 7 pm, the music in the Valley, West End and Paddington. Zoom in to hear more; each sound comes from where it is on the map.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The model lives the same day over and over, whatever today's date: a Wednesday in early November, with the jacarandas and poincianas out and the magpies still swooping. Every afternoon at about half past three a storm line comes in from the west: the sky darkens ahead of it, the rain sweeps across, lightning strikes near its leading edge (thunder follows at the speed of sound), walkers put up umbrellas, and the roads stay wet and shiny into the evening. The storm and the weather label are the model's own, not a forecast. A little after sunset a flock of about fifty flying foxes leaves the roost on Indooroopilly Island and heads off over the city, and before dawn it comes home; each bat is steered on the graphics card to keep its place in the flock, fly with its neighbours and avoid a crush. The colony is real (or was: it has come and gone over the years), but the flock and its route here are invented. The river reflects the city, the bridges, the boats and the sunset, and CityCats leave wakes. The birds, flying foxes, cicadas, rain and thunder are real recordings from Wikimedia Commons (see the credits below; the flying foxes were recorded at Perrin Park in Toowong), played at invented times and places; the dance music is made in the browser. From 7 pm the Brunswick Street Mall in Fortitude Valley, Boundary Street in West End and Caxton Street in Paddington fill with people dancing, the odd pair throwing punches and, later on, a few laid out on the footpath, under coloured lights; the venues are real streets, the crowds are invented. Walkers caught in the storm hold an umbrella in one hand and keep the tinnie in the other, and the cyclists and scooter riders stop for a sip too. Share e-scooters lie where they fell beside footpaths in the inner city, and a few are in the river; they are placed by rule.</p>
+  <p>The model lives the same day over and over, whatever today's date: a Wednesday in early November, with the jacarandas and poincianas out and the magpies still swooping. Every afternoon at about half past three a storm line comes in from the west: the sky darkens ahead of it, the rain sweeps across, lightning strikes near its leading edge (thunder follows at the speed of sound), walkers put up umbrellas, and the roads stay wet and shiny into the evening. The storm and the weather label are the model's own, not a forecast. A little after sunset a flock of about fifty flying foxes leaves the roost on Indooroopilly Island and heads off over the city, and before dawn it comes home; each bat is steered on the graphics card to keep its place in the flock, fly with its neighbours and avoid a crush. The colony is real (or was: it has come and gone over the years), but the flock and its route here are invented. The river reflects the city, the bridges, the boats and the sunset, and CityCats leave wakes. The birds, flying foxes, cicadas, rain, thunder and lawn mower are real recordings from Wikimedia Commons (see the credits below; the flying foxes were recorded at Perrin Park in Toowong), played at invented times and places; the dance music is made in the browser. From 7 pm the Brunswick Street Mall in Fortitude Valley, Boundary Street in West End and Caxton Street in Paddington fill with people dancing, the odd pair throwing punches and, later on, a few laid out on the footpath, under coloured lights; the venues are real streets, the crowds are invented. Walkers caught in the storm hold an umbrella in one hand and keep the tinnie in the other, and the cyclists and scooter riders stop for a sip too. Share e-scooters lie where they fell beside footpaths in the inner city, and a few are in the river; they are placed by rule.</p>
   <p>The map, the timetable and the sun's path (for early November) are real. People, animals and vehicles are their real size when you zoom in close, and grow as you pull back so you can still see them. Most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census, though their skin tones are mixed roughly in line with the 2021 Census ancestry figures; so are the cyclists and the pairs doubling on lime-green scooters, tinnies in hand. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the police cars, ambulances and fire engines, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the magpies, the kookaburras, the possums, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds and a State of Origin match, Queensland against New South Wales, is always on at Suncorp Stadium (the score is invented), anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. The William Jolly, Eleanor Schonell, Goodwill, Kurilpa, Merivale, Walter Taylor, Indooroopilly railway, Albert, Kangaroo Point and Neville Bonner bridges are each given the shape of their real structure, stylised and sized from the map. Backyard lawns (where the yard has room), trees, clotheslines and pools are placed by rule behind real houses, and through the day someone is out mowing about one lawn in twelve, tinnie in hand; they pack it in when it rains. A handful of local legends are tucked around the map for you to find. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar for the model's Wednesday: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>Riverfire is a re-creation of the fireworks night, with a C-17 Globemaster flying low along the river as the Air Force has done at the real event. It is not live and not a schedule.</p>
@@ -4170,8 +4170,10 @@ function makeMowers(scene) {
   const SHIRTS = ["#ffffff", "#2b2a26", "#3d7fc4", "#e8574a", "#49a36b", "#f2c230"].map(c => new THREE.Color(c));
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   return {
+    nearest: null,                                             // where the nearest mower is, for the sound
     update(view, clockT, wall) {
       const used = [0, 0, 0, 0], h = clockT / 3600;
+      let best = 1e18; this.nearest = null;
       if (view.dist < 1500 && h > 7.5 && h < 17.5) {
         const R = Math.min(900, Math.max(250, view.dist * 0.7)), sc = PERSON * TOY, SPEED = 0.8, LANE = 0.6;
         for (const [i, m] of MOWING) {
@@ -4187,6 +4189,8 @@ function makeMowers(scene) {
           // The person walks behind the mower: shift back by the mower's reach so the deck is on the lane.
           const reach = 3.1 * sc, dirx = back ? -ca : ca, dirz = back ? sa : -sa;
           p.set(x - dirx * reach, groundAt(x, z) + 0.1, z - dirz * reach);
+          const d2 = (x - view.tx) ** 2 + (z - view.tz) ** 2;
+          if (d2 < best) { best = d2; this.nearest = { x, y: p.y + 0.5, z }; }
           const mesh = meshes[k], n = used[k]++;
           mesh.setMatrixAt(n, m4.compose(p, q, s.setScalar(sc))); mesh.setColorAt(n, SHIRTS[i % SHIRTS.length]);
           const wc = mesh.geometry.attributes.wallColor.array, skin = skinOf(i); wc[n * 3] = skin.r; wc[n * 3 + 1] = skin.g; wc[n * 3 + 2] = skin.b;
@@ -4344,14 +4348,14 @@ function makeNightlife(map, scene, worldOf) {
 // and are heard from the camera, so they swell as you zoom in and pan across as you turn. Magpies carol at
 // dawn, kookaburras laugh at dawn and dusk, cicadas buzz through the heat of the day (and stop for the storm),
 // the flying foxes squabble as they leave the roost, and thunder
-// follows the lightning at the speed of sound. The dance music thumping out of the Valley, West End and
+// follows the lightning at the speed of sound; a mower drones from the nearest backyard being mown. The dance music thumping out of the Valley, West End and
 // Paddington after 7 pm is made in the browser.
 const SOUNDS = {
   magpie: ["sounds/magpie-1.mp3", "sounds/magpie-2.mp3"],
   kookaburra: ["sounds/kookaburra-1.mp3", "sounds/kookaburra-2.mp3", "sounds/kookaburra-3.mp3"],
   bats: ["sounds/flying-foxes.mp3"],
   thunder: ["sounds/thunder-1.mp3", "sounds/thunder-2.mp3", "sounds/thunder-3.mp3"],
-  cicadas: "sounds/cicadas.mp3", rain: "sounds/rain.mp3",
+  cicadas: "sounds/cicadas.mp3", rain: "sounds/rain.mp3", mower: "sounds/mower.mp3",
 };
 function makeSound(getState) {
   let ctx = null, master = null, verb = null, noise = null, beds = null, club = null, timer = 0, on = false;
@@ -4373,6 +4377,10 @@ function makeSound(getState) {
     noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     beds = { cicadas: bed(SOUNDS.cicadas), rain: bed(SOUNDS.rain) };
+    // The mower: one loop, moved to whichever mower is nearest the middle of the view.
+    beds.mowerAt = placed(0, 0, 0, 0.1, 60); beds.mower = ctx.createGain(); beds.mower.gain.value = 0; beds.mower.connect(beds.mowerAt);
+    (function start() { const b = buf[SOUNDS.mower]; if (!b) return setTimeout(start, 500);
+      const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.connect(beds.mower); s.start(0, Math.random() * b.duration); })();
     for (const k in SOUNDS) for (const url of [].concat(SOUNDS[k])) if (!buf[url]) load(url);
     club = clubSetup();
   }
@@ -4457,13 +4465,15 @@ function makeSound(getState) {
   function tick() {
     if (!on || !ctx) return;
     const st = getState(); if (!st) return;
-    const { camera, view, t, rain, land, birds, bats: batsOut, roost, crowd } = st, h = t / 3600, now = ctx.currentTime, wall = performance.now() / 1000;
+    const { camera, view, t, rain, land, birds, bats: batsOut, roost, crowd, mower } = st, h = t / 3600, now = ctx.currentTime, wall = performance.now() / 1000;
     const L = ctx.listener, cp = camera.position, f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
     if (L.positionX) { L.positionX.value = cp.x; L.positionY.value = cp.y; L.positionZ.value = cp.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = u.x; L.upY.value = u.y; L.upZ.value = u.z; }
     else { L.setPosition(cp.x, cp.y, cp.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
     const close = 1 - Math.min(1, Math.max(0, (view.dist - 350) / 3500));   // the beds fade as you pull away
     const heat = bell(h, 13.5, 3.2) * (1 - Math.min(1, rain * 4)) * land;
     beds.cicadas.gain.setTargetAtTime(0.5 * heat * close, now, 0.8);
+    if (mower) { const P = beds.mowerAt; if (P.positionX) { P.positionX.value = mower.x; P.positionY.value = mower.y; P.positionZ.value = mower.z; } else P.setPosition(mower.x, mower.y, mower.z); }
+    beds.mower.gain.setTargetAtTime(mower ? 0.8 : 0, now, 0.4);
     beds.rain.gain.setTargetAtTime(0.9 * Math.min(1, rain * 1.6) * (0.35 + 0.65 * close), now, 0.5);
     const spot = name => {                                     // where a call comes from: a bird of that kind, or near the middle of the view
       const b = birds && birds.some(name);
@@ -5148,7 +5158,7 @@ function start(map, transit, flood) {
   } catch (e) { console.warn("No flying foxes:", e); }
   // Sound: off until asked for, as browsers insist.
   const sound = makeSound(() => ({ camera, view, t: clock.t, rain: STORM.rainAt(view.tx), land: isWater(view.tx, view.tz) ? 0.5 : 1, worldOf,
-                                   birds, bats: bats && bats.out, roost: bats && bats.roost, crowd: nightlife ? nightlife.crowd(clock.t / 3600) : 0 }));
+                                   birds, bats: bats && bats.out, roost: bats && bats.roost, crowd: nightlife ? nightlife.crowd(clock.t / 3600) : 0, mower: mowers && mowers.nearest }));
   STORM.strike = (x, z) => sound.thunder(x, z, camera.position);
   $("soundBtn").onclick = () => $("soundBtn").setAttribute("aria-pressed", sound.toggle());
   const setFire = on => {
