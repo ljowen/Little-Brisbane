@@ -1,6 +1,11 @@
 # Tiny Brisbane
 
 A pocket-sized storybook model of Greater Brisbane that runs on a phone.
+
+It is a work of art, not a digital twin: a snapshot of the city taken once from open data (the map,
+the timetable, council records) and then kept, living the same day over and over. Nothing needs to
+stay current. The data is only downloaded again when someone asks for it (a manual run of the bake
+workflow with "refresh" ticked); the Live button is an extra on top.
 Live at https://ljowen.github.io/Tiny-Brisbane-/
 
 - Phase 1 (done): bake OpenStreetMap data into one small JSON file, with a 2D preview.

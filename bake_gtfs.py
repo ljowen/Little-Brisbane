@@ -75,11 +75,14 @@ def mode_of(route):
 
 
 def pick_date(zf):
-    """The next Wednesday the feed covers, as an ordinary weekday."""
+    """A Wednesday the feed covers, as an ordinary weekday: the next one if the feed still runs,
+    otherwise the first in it (the bake keeps one downloaded feed, so it may be long out of date)."""
     lo, hi = "99999999", "00000000"
     for r in table(zf, "calendar.txt"):
         lo, hi = min(lo, r["start_date"]), max(hi, r["end_date"])
     d = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=10))).date()   # Brisbane time
+    if lo != "99999999" and not (lo <= d.strftime("%Y%m%d") <= hi):
+        d = datetime.datetime.strptime(lo, "%Y%m%d").date()
     for _ in range(60):
         stamp = d.strftime("%Y%m%d")
         if d.weekday() == 2 and (lo == "99999999" or lo <= stamp <= hi):
@@ -192,14 +195,18 @@ def main():
     else:
         src = os.path.join("data", "gtfs", "SEQ_GTFS.zip")
         os.makedirs(os.path.dirname(src), exist_ok=True)
+    if len(sys.argv) <= 1 and os.path.exists(src):
+        print(f"Using the feed already downloaded, {src} (delete it to download a fresh one)", flush=True)
+    elif len(sys.argv) <= 1:
         print(f"Downloading {GTFS_URL} ...", flush=True)
         req = urllib.request.Request(GTFS_URL, headers={"User-Agent": "tiny-brisbane-bake/0.1"})
-        with urllib.request.urlopen(req, timeout=180) as r, open(src, "wb") as f:
+        with urllib.request.urlopen(req, timeout=180) as r, open(src + ".part", "wb") as f:
             while True:
                 chunk = r.read(1 << 20)
                 if not chunk:
                     break
                 f.write(chunk)
+        os.replace(src + ".part", src)                         # only a whole download is kept
         print(f"  {os.path.getsize(src)/1e6:.1f} MB", flush=True)
     zf = zipfile.ZipFile(src)
 
