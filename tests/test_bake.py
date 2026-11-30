@@ -87,6 +87,8 @@ def fixture(folder):
     buildings.append(way(9000, [(4000, 1000), (4060, 1000), (4060, 1030), (4030, 1030),
                                 (4030, 1060), (4000, 1060), (4000, 1000)],
                          {"building": "office", "height": "150"}))             # L-shaped tower
+    buildings.append(way(9002, [(4400, 1000), (4420, 1000), (4420, 1008), (4408, 1008), (4408, 1018), (4400, 1018),
+                                (4400, 1000)], {"building": "house"}))           # an L-shaped house
     buildings.append(way(9001, [(4200, 1000), (4220, 1000), (4220, 1020), (4200, 1020),
                                 (4200, 1000)], {"building": "yes", "layer": "-1"}))
     write(folder, "buildings", buildings)
@@ -154,6 +156,10 @@ def main():
     check("underground building skipped",
           not any(abs(rects[i] * u - 4210) < 2 and abs(rects[i+1] * u - 1010) < 2
                   for i in range(0, len(rects), 6)))
+    kinds = d["buildings"]["kinds"]
+    check("one kind per rect", len(kinds) == len(rects) // 6)
+    wing = [i for i in range(len(kinds)) if kinds[i] & 128 and abs(rects[i * 6] * u - 4410) < 12 and abs(rects[i * 6 + 1] * u - 1009) < 12]
+    check("L-shaped house drawn as a block and a wing, marked as a house", len(wing) == 1 and kinds[wing[0] - 1] & 7 == 1 and not kinds[wing[0] - 1] & 128)
     check("all numbers are integers", all(isinstance(v, int) for v in rects)
           and all(isinstance(v, int) for p in d["water"] for r in p for v in r))
     print(f"\n{sum(checks)}/{len(checks)} checks passed")

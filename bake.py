@@ -588,6 +588,110 @@ def building_height(tags):
     return config.DEFAULT_HEIGHTS.get(tags.get("building"), config.FALLBACK_HEIGHT), "guess"
 
 
+# What a building is for, as a number the app draws by: 0 not known, 1 house, 2 flats, 3 shop or office,
+# 4 warehouse or works, 5 church, 6 school, hall or hospital, 7 shed or garage.
+USE = {}
+for code, names in ((1, "house detached semidetached_house semi bungalow terrace hut cabin static_caravan"),
+                    (2, "apartments dormitory hotel"),
+                    (3, "retail commercial shop office supermarket kiosk mall"),
+                    (4, "industrial warehouse factory manufacture hangar service agricultural barn farm_auxiliary storage_tank"),
+                    (5, "church cathedral chapel mosque temple synagogue religious shrine monastery"),
+                    (6, "school university college kindergarten education civic public government hospital medical "
+                        "train_station transportation fire_station sports_hall"),
+                    (7, "garage garages shed carport roof outbuilding greenhouse boathouse")):
+    for n in names.split():
+        USE[n] = code
+
+
+def use_class(tags, area, h):
+    b = str(tags.get("building", "yes")).lower()
+    if b in USE:
+        return USE[b]
+    if tags.get("amenity") == "place_of_worship":
+        return 5
+    if tags.get("shop") or tags.get("office"):
+        return 3
+    if b == "residential":
+        return 1 if area < 380 else 2
+    if area < 40 and h < 4.5:                                  # untagged: guess from size
+        return 7
+    if area < 380 and h < 10:
+        return 1
+    if area > 1500 and h < 16:
+        return 4
+    return 0
+
+
+def boxes(poly):
+    """A small footprint as one to three oriented rectangles [cx, cy, w, d, angle]: a main block and its wings,
+    so an L- or T-shaped house keeps its shape. Cuts are tried along the footprint's own corners."""
+    from shapely import affinity, clip_by_rect
+    pts = list(poly.exterior.coords)
+    walls = [(math.degrees(math.atan2(y1 - y0, x1 - x0)) % 90, math.hypot(x1 - x0, y1 - y0)) for (x0, y0), (x1, y1) in zip(pts, pts[1:])]
+    near = lambda a, b: min(abs(a - b), 90 - abs(a - b)) < 3
+    ang = max((a for a, _ in walls), key=lambda a: sum(n for b, n in walls if near(a, b)))   # the way most of the wall runs
+    o = poly.centroid
+    local = affinity.rotate(poly, -ang, origin=o)               # now its sides run along the axes
+    def fit(g):
+        x0, y0, x1, y1 = g.bounds
+        return (x1 - x0) * (y1 - y0)
+    whole = fit(local)
+    parts = [local]
+    if poly.area >= 60 and poly.area / whole < 0.86:
+        for _ in range(2):                                      # up to two cuts: three pieces
+            worst = max(parts, key=lambda g: fit(g) - g.area)
+            if fit(worst) - worst.area < 0.1 * worst.area:
+                break
+            x0, y0, x1, y1 = worst.bounds
+            best, best_err = None, fit(worst) - worst.area
+            xs = sorted({round(x, 1) for x, _ in worst.exterior.coords if x0 + 2 < x < x1 - 2})
+            ys = sorted({round(y, 1) for _, y in worst.exterior.coords if y0 + 2 < y < y1 - 2})
+            for cut in [("x", v) for v in xs] + [("y", v) for v in ys]:
+                a, b = (clip_by_rect(worst, x0, y0, cut[1], y1), clip_by_rect(worst, cut[1], y0, x1, y1)) if cut[0] == "x" else \
+                       (clip_by_rect(worst, x0, y0, x1, cut[1]), clip_by_rect(worst, x0, cut[1], x1, y1))
+                if a.geom_type != "Polygon" or b.geom_type != "Polygon" or a.area < 12 or b.area < 12:
+                    continue                                    # only clean cuts: one piece each side
+                err = fit(a) - a.area + fit(b) - b.area
+                if err < best_err * 0.6:
+                    best, best_err = (a, b), err
+            if best is None:
+                break
+            parts.remove(worst); parts += list(best)
+    if len(parts) == 1:
+        return None                                             # one block: as_rect does it, keeping the area
+    out, ca, sa = [], math.cos(math.radians(ang)), math.sin(math.radians(ang))
+    for g in sorted(parts, key=lambda g: -g.area):               # the biggest piece first: it is the house proper
+        x0, y0, x1, y1 = g.bounds
+        lx, ly = (x0 + x1) / 2 - o.x, (y0 + y1) / 2 - o.y
+        cx, cy = o.x + lx * ca - ly * sa, o.y + lx * sa + ly * ca
+        out.append([q(cx), q(cy), max(1, q(x1 - x0)), max(1, q(y1 - y0)), round(ang) % 180])
+    return out
+
+
+def character_codes(items):
+    """For each building, the City Plan character overlay it stands in: 0 none, 1 a character-house area,
+    2 a pre-1911 site, 3 a commercial character building."""
+    from shapely import STRtree, points as make_points
+    shapes, codes = [], []
+    for el in load("character"):
+        ring = [proj(lat, lon) for lon, lat in el.get("ring", [])]
+        if len(ring) >= 4:
+            g = make_valid(Polygon(ring))
+            if not g.is_empty:
+                shapes.append(g); codes.append(int(el.get("kind", 1)))
+    out = [0] * len(items)
+    if not shapes or not items:
+        return out
+    tree = STRtree(shapes)
+    pts = make_points([(it[0].centroid.x, it[0].centroid.y) for it in items])
+    which, hit = tree.query(pts, predicate="within")
+    for i, j in zip(which.tolist(), hit.tolist()):
+        out[i] = max(out[i], codes[j])
+    print(f"  character: {sum(1 for c in out if c == 1)} in character-house areas, {sum(1 for c in out if c == 2)} pre-1911, "
+          f"{sum(1 for c in out if c == 3)} commercial character buildings")
+    return out
+
+
 def as_rect(poly):
     """Oriented rectangle with the same area as the footprint."""
     c = list(poly.minimum_rotated_rectangle.exterior.coords)
@@ -858,7 +962,7 @@ def building_layer(elements, extra=()):
                     continue
             if narrow > 14:                                    # a mid-rise: a lift overrun or plant room on the roof
                 pieces.append((inset(p, narrow * 0.34), h - 0.5, h + 3.2, "#cdd0d4", "#c1c5ca", 0))
-            items.append((p, h))
+            items.append((p, h, use_class(tags, p.area, h)))
     print(f"  building pieces: {len(mapped)} mapped in OpenStreetMap, replacing {covered} outlines; {heroes} landmark recipes; {stepped} towers given setbacks")
     print("  landmark recipes used for: " + "; ".join(matched))
     tall = sorted(((building_height(el.get("tags", {}))[0], el["tags"]["name"]) for el in elements if el.get("tags", {}).get("name")), reverse=True)[:45]
@@ -867,12 +971,23 @@ def building_layer(elements, extra=()):
     print("  names worth knowing: " + "; ".join(sorted({el["tags"]["name"] for el in elements if el.get("tags", {}).get("name") and wanted.search(el["tags"]["name"].lower())})[:40]))
     # Sort along a coarse grid so neighbours sit together (compresses better).
     items.sort(key=lambda it: (int(it[0].centroid.y // 250), it[0].centroid.x))
-    rects, polys = [], []
-    for p, h in items:
+    rects, polys, kinds = [], [], []
+    chars, split = character_codes(items), 0
+    for (p, h, use), ch in zip(items, chars):
         if p.area < config.RECT_MAX_AREA and h < config.RECT_MAX_HEIGHT:
+            # kinds: use (bits 0-2), character (bits 3-4), and bit 7 set on a wing of the building before it
+            try:
+                parts = boxes(p) if use in (0, 1, 3, 5) and p.geom_type == "Polygon" else None
+            except Exception:                                  # noqa: BLE001  an odd outline: keep it as one block
+                parts = None
+            if parts:
+                split += 1
+                for n, r in enumerate(parts):
+                    rects += r + [h]; kinds.append(use | ch << 3 | (128 if n else 0))
+                continue
             r = as_rect(p)
             if r:
-                rects += r + [h]
+                rects += r + [h]; kinds.append(use | ch << 3)
                 continue
         ring = flat(orient(Polygon(p.exterior)).simplify(config.TOL_BUILDING)
                     .exterior.coords, closed=True)
@@ -887,7 +1002,9 @@ def building_layer(elements, extra=()):
             ring = flat(orient(Polygon(p.exterior)).simplify(config.TOL_BUILDING).exterior.coords, closed=True)
             if len(ring) >= 6:
                 polys.append([round(top, 1), ring, round(max(0, low), 1), wall, roof, win])
-    out = {"rects": rects, "polys": polys, "extra": added}
+    print(f"  {split} footprints drawn as a main block and wings; uses: " +
+          ", ".join(f"{n} {sum(1 for k in kinds if k & 7 == c)}" for c, n in enumerate("unknown house flats shop works church school shed".split())))
+    out = {"rects": rects, "kinds": kinds, "polys": polys, "extra": added}
     if len(rects) // 6 > getattr(config, "PACK_RECTS_OVER", 30000):
         # Too many to list as text: eight bytes each (x, y as 16-bit; width, depth, angle, height as 8-bit).
         buf = bytearray(len(rects) // 6 * 8)
@@ -895,7 +1012,8 @@ def building_layer(elements, extra=()):
             x, y, w, d, a, h = rects[i:i + 6]
             struct.pack_into("<HHBBBB", buf, i // 6 * 8, min(65535, max(0, x)), min(65535, max(0, y)),
                              min(255, w), min(255, d), min(255, a), min(255, h))
-        out = {"rects": [], "packed": base64.b64encode(bytes(buf)).decode(), "count": len(rects) // 6, "polys": polys, "extra": added}
+        out = {"rects": [], "packed": base64.b64encode(bytes(buf)).decode(), "kinds": base64.b64encode(bytes(kinds)).decode(),
+               "count": len(rects) // 6, "polys": polys, "extra": added}
     return out, how
 
 
