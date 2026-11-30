@@ -4829,6 +4829,9 @@ function makeTraffic(map, scene, B) {
   // Police, ambulances and fire engines, lights flashing. Under lights and sirens they run red lights and go faster.
   const sirens = group(roads, 14, [11, 3.6, 4.6], [24, 36], ["#ffffff"], DETAIL && emergencyModels());
   if (sirens) { sirens.real = CAR; sirens.siren = true; for (const it of sirens.items) it.kind = Math.floor(Math.random() * 4) * 2; }   // even: the first flash phase of each kind
+  // Half the length of each vehicle, in model units: cars and police cars 5, ambulances 6.5, fire engines 9.5.
+  if (cars) for (const it of cars.items) it.half = 5;
+  if (sirens) for (const it of sirens.items) it.half = [5, 5, 5, 5, 6.5, 6.5, 9.5, 9.5][it.kind] || 5;
   cars.real = CAR; people.real = PERSON; riders.real = 0.4; scooters.real = 0.38;   // model units to metres
   for (const g of [riders, scooters]) if (g && g.model) {     // cyclists and scooter pairs too (a pair shares a tone)
     g.sips = true;                                             // models come in pairs: riding, then the same mid-sip
@@ -4890,12 +4893,42 @@ function makeTraffic(map, scene, B) {
       const list = g.grid.get(Math.floor((cx + Math.cos(a) * r) / CELL) + "," + Math.floor((cz + Math.sin(a) * r) / CELL));
       if (!list) continue;
       it.line = g.lines[list[Math.floor(Math.random() * list.length)]];
-      it.d = Math.random() * it.line.T.length; it.dir = Math.random() < 0.5 ? 1 : -1;
+      it.d = Math.random() * it.line.T.length; it.dir = Math.random() < 0.5 ? 1 : -1; it.wx = undefined; it.from = null; it.hold = it.wait = 0;
       return true;
     }
     it.line = null; return false;
   }
-  const GAP = 15, rows = new Map(), active = [];
+  // --- keeping vehicles apart ---
+  // Every car and emergency vehicle drawn last frame goes in a fine grid. Before moving, a vehicle looks
+  // along its own lane for anything heading roughly the same way, on any road, and waits while it is too
+  // close. This catches what queueing along one road cannot: a junction, where roads are cut into separate
+  // lines, and an emergency vehicle among the cars. Oncoming and crossing traffic is not looked at.
+  const VCELL = 40, near = new Map(), seen = [];
+  function fileVehicles() {
+    near.clear();
+    for (const it of seen) { const k = Math.floor(it.wx / VCELL) + "," + Math.floor(it.wz / VCELL); (near.get(k) || near.set(k, []).get(k)).push(it); }
+    seen.length = 0;
+  }
+  function blocked(it, dt) {
+    if (it.wx === undefined) return false;
+    const gx = Math.floor(it.wx / VCELL), gz = Math.floor(it.wz / VCELL), wide = 1.6 * TOY, clear = 1.5 * TOY;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of near.get((gx + a) + "," + (gz + b)) || []) {
+      if (o === it || o.hx * it.hx + o.hz * it.hz < 0.5 || Math.abs(o.wy - it.wy) > 3) continue;   // oncoming, crossing, or on a bridge overhead
+      if (o.hold > 0 && o.line !== it.line) continue;          // waiting at a corner to turn in behind this one
+      const rx = o.wx - it.wx, rz = o.wz - it.wz, along = rx * it.hx + rz * it.hz;
+      if (along <= 0 || Math.abs(rx * it.hz - rz * it.hx) > wide) continue;                           // behind, or in another lane
+      if (along < it.r + o.r + clear + it.v * dt) return true;
+    }
+    return false;
+  }
+  // Is the start of a road taken? A car turning into it waits at the corner while one is still pulling away.
+  function entryTaken(it, L, dir, d0) {
+    const c = L.T.at(d0), gx = Math.floor(c[0] / VCELL), gz = Math.floor(c[1] / VCELL);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of near.get((gx + a) + "," + (gz + b)) || [])
+      if (o !== it && o.line === L && o.dir === dir && (o.d - d0) * dir < (it.r || 5) + o.r + 1.5 * TOY) return true;
+    return false;
+  }
+  const rows = new Map(), active = [];
   function step(g, dt, share, turnAtEnds, cx, cz, R) {
     if (!g) return;
     if (g === riders) CYCLISTS.length = 0;
@@ -4909,6 +4942,8 @@ function makeTraffic(map, scene, B) {
       let L = it.line;
       const was = it.d;
       if (it.panic > 0) it.panic -= dt;                        // swooped by a magpie: pedal like mad
+      if (!turnAtEnds && blocked(it, dt) && (it.wait = (it.wait || 0) + dt) < 12) { active.push(it); continue; }   // wait (but never jam for good)
+      it.wait = 0;
       it.d += it.dir * it.v * (it.panic > 0 ? 1.6 : 1) * dt;
       if (!turnAtEnds && !g.siren && L.stops) for (const st of L.stops) {  // wait at a red or amber light
         const line = st.d - it.dir * 17;                       // the stop line, a little short of the crossing
@@ -4921,7 +4956,10 @@ function makeTraffic(map, scene, B) {
         else {
           const next = (joins.get(it.d < 0 ? L.ka : L.kb) || []).filter(j => roads[j.i] !== L), main = next.filter(j => roads[j.i].main);
           const pick = main.length && (Math.random() < 0.95 || main.length === next.length) ? main : next;   // mostly stay on main roads
-          if (pick.length) { const j = pick[Math.floor(Math.random() * pick.length)]; L = it.line = roads[j.i]; it.dir = j.atStart ? 1 : -1; it.d = j.atStart ? 0 : L.T.length; }
+          const j = pick.length ? pick[Math.floor(Math.random() * pick.length)] : null, into = j && roads[j.i];
+          if (j && entryTaken(it, into, j.atStart ? 1 : -1, j.atStart ? 0 : into.T.length) && (it.hold = (it.hold || 0) + dt) < 12)
+            it.d = Math.min(L.T.length, Math.max(0, it.d));    // wait at the corner (but never jam for good)
+          else if (j) { it.hold = 0; it.from = L; it.fromDir = it.dir; L = it.line = into; it.dir = j.atStart ? 1 : -1; it.d = j.atStart ? 0 : L.T.length; }
           else { it.dir = -it.dir; it.d = Math.min(L.T.length, Math.max(0, it.d)); }   // a dead end: turn around
         }
       }
@@ -4937,13 +4975,19 @@ function makeTraffic(map, scene, B) {
         row.sort((p, q) => (q.d - p.d) * p.dir);               // front car first
         for (let i = 1; i < row.length; i++) {
           const ahead = row[i - 1], it = row[i];
-          if ((ahead.d - it.d) * it.dir < GAP) it.d = ahead.d - it.dir * GAP;
+          const gap = (ahead.r || 5) + (it.r || 5) + 1.5 * TOY;
+          if ((ahead.d - it.d) * it.dir < gap) it.d = ahead.d - it.dir * gap;
         }
       }
     }
     for (const it of active) {
+      const end = it.line.T.length;
+      if ((it.d < 0 || it.d > end) && it.from && (it.d < 0) === (it.dir > 0)) {   // pushed back off the start of its road: back round the corner
+        const over = it.d < 0 ? -it.d : it.d - end;
+        it.line = it.from; it.dir = it.fromDir; it.from = null; it.d = it.dir > 0 ? it.line.T.length - over : over;
+      }
       const L = it.line;
-      if (it.d < 0 || it.d > L.T.length) it.d = Math.min(L.T.length, Math.max(0, it.d));   // pushed back off the start of its road: wait there
+      if (it.d < 0 || it.d > L.T.length) it.d = Math.min(L.T.length, Math.max(0, it.d));   // or, with nowhere to go back to, wait there
       const a = L.T.at(it.d - 2), b = L.T.at(it.d + 2), c = L.T.at(it.d);
       let tx = (b[0] - a[0]) * it.dir, tz = (b[1] - a[1]) * it.dir; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
       const off = turnAtEnds ? L.lane * (L.deck ? it.side : it.side * it.dir) : L.lane;   // cars keep left; people pick a side
@@ -4959,6 +5003,7 @@ function makeTraffic(map, scene, B) {
       }
       pos.set(x, (L.prof ? L.prof.at(it.d) - (L.deck ? 0.2 : 0.18) : 0) + L.base + lift + (L.prof ? 0 : groundAt(x, z)) + (g.model ? 0 : g.size[1] / 2), z);
       quat.setFromAxisAngle(UP, Math.atan2(-tz, tx) + (it.panic > 0 ? Math.sin(wall * 15 + it.seed) * 0.2 : 0));   // a wobble while ducking a magpie
+      if (!turnAtEnds) { it.wx = x; it.wz = z; it.wy = pos.y; it.hx = tx; it.hz = tz; it.r = it.half * g.real * it.grow * TOY; seen.push(it); }
       if (g === riders) { it.px = x; it.pz = z; it.hx = tx; it.hz = tz; it.top = pos.y + 4.9 * g.real * it.grow * TOY; CYCLISTS.push(it); }
       if (g.model) scl.setScalar(it.grow * g.real * TOY); else scl.set(g.size[0] * 0.5 * TOY, g.size[1] * 0.5 * TOY, g.size[2] * 0.5 * TOY);
       if (g.poses && HOOKS.dog) {                              // about one walker in six has a dog trotting ahead
@@ -4995,6 +5040,7 @@ function makeTraffic(map, scene, B) {
       const thin = (R, full) => Math.min(1, Math.max(0.14, (R / full) ** 2));
       const Rc = Math.min(2600, Math.max(500, view.dist * 0.55)), Rp = Math.min(900, Math.max(260, view.dist * 0.3)), Rr = Math.min(1400, Math.max(350, view.dist * 0.45));
       beamsOn = night > 0.3; beams.material.opacity = 0.5 * Math.min(1, (night - 0.3) / 0.4);
+      fileVehicles();
       step(cars, dt, view.dist > 9000 ? 0 : busy * thin(Rc, 1700), false, view.tx, view.tz, Rc);
       step(sirens, dt, view.dist > 9000 ? 0 : thin(Rc, 1700), false, view.tx, view.tz, Rc);
       step(people, dt, view.dist > 3200 ? 0 : Math.min(1, 0.04 + bell(h, 12.5, 4.5) + 0.25 * bell(h, 19, 2)) * thin(Rp, 750), true, view.tx, view.tz, Rp);
