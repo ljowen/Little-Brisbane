@@ -70,6 +70,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   recordings from Wikimedia Commons, fetched and prepared by `fetch_sounds.py` during the bake
   (cached; credits in `sounds/CREDITS.md` on the site), placed in 3D with the Web Audio API so they
   swell as you zoom in. The club music is synthesised in the browser.
+  Add `?mixer` to the address for a slider per kind of sound; Copy gives the levels to paste into `MIX` in `app.html`.
 - Nightlife (done): from 7 pm the Brunswick Street Mall, Boundary Street in West End and Caxton
   Street in Paddington fill with dancers, a few fights and, later, people lying on the footpath,
   under coloured lights, with music thumping out of each. Invented crowds on real streets.
