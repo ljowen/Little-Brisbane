@@ -267,6 +267,14 @@ const fail = html => { clearInterval(LOADING.timer); $("msg").classList.remove("
 const DARK = matchMedia("(prefers-color-scheme: dark)");
 const QUERY = new URLSearchParams(location.search);
 const SHOW_STATS = QUERY.has("stats");
+// Every part of the model is built inside a guard, so one that fails leaves the rest working. broke() logs the failure and
+// records it for tinyBrisbane.health(); with ?strict in the address it stops the page instead, so a test cannot miss it.
+const HEALTH = { broken: {} }, STRICT = QUERY.has("strict");
+function broke(what, e) {
+  HEALTH.broken[what] = String((e && e.stack) || e).slice(0, 800);
+  console.warn(what + ":", e);
+  if (STRICT) throw e;
+}
 
 // ---------- data ----------
 async function loadMap() {
@@ -285,7 +293,7 @@ async function loadTransit() {
     for (const url of ["data/tiny_transit.json", "data/test_transit.json"]) {
       try { const r = await fetch(url, { cache: "no-cache" }); if (r.ok) return await readJSON(r); } catch (e) { /* next */ }   // no-cache: ask whether it changed, reuse it if not
     }
-  } catch (e) { console.warn("Timetable not usable:", e); }
+  } catch (e) { broke("Timetable not usable", e); }
   return null;                                                // the model still works without vehicles
 }
 
@@ -296,7 +304,7 @@ async function loadFlood() {
     for (const url of ["data/tiny_flood.json", "data/test_flood.json"]) {
       try { const r = await fetch(url, { cache: "no-cache" }); if (r.ok) return await readJSON(r); } catch (e) { /* next */ }   // no-cache: ask whether it changed, reuse it if not
     }
-  } catch (e) { console.warn("Flood data not usable:", e); }
+  } catch (e) { broke("Flood data not usable", e); }
   return null;
 }
 
@@ -4108,7 +4116,7 @@ function makeOrigin(map, scene, worldOf) {
   if (!F) return null;
   const field = { cx: F.cx, cz: F.cz }, { a, top, at, turnOf } = F;
   let crowd = null;                                            // a sea of maroon, with a few in blue
-  try { crowd = makeCrowd(map, scene, F, (u, v) => (Math.abs(u) > 64 || Math.abs(v) > 40) && Math.abs(u) < 125 && Math.abs(v) < 100, ["#7a1f3d", "#8e2a4b", "#6cb4ea"].map(c => new THREE.Color(c)), [0.5, 0.28, 0.22], 2); } catch (e) { console.warn("No Origin crowd:", e); }
+  try { crowd = makeCrowd(map, scene, F, (u, v) => (Math.abs(u) > 64 || Math.abs(v) > 40) && Math.abs(u) < 125 && Math.abs(v) < 100, ["#7a1f3d", "#8e2a4b", "#6cb4ea"].map(c => new THREE.Color(c)), [0.5, 0.28, 0.22], 2); } catch (e) { broke("No Origin crowd", e); }
 
   // Lines and posts: try lines at 50 m each way, dead-ball lines at 58, touchlines 34 out.
   const lines = Kit(), white = "#fbfbf6";
@@ -4271,7 +4279,7 @@ function makeAfl(map, scene, worldOf) {
   const { at, turnOf, top } = F;
   const RU = Math.min(85, F.reachU * 0.94), RV = Math.min(70, F.reachV * 0.94);   // the boundary: an oval inside the grass
   let crowd = null;                                            // Lions maroon, blue and gold; Collingwood black and white
-  try { crowd = makeCrowd(map, scene, F, (u, v) => (u / (RU + 7)) ** 2 + (v / (RV + 7)) ** 2 > 1 && (u / (RU + 62)) ** 2 + (v / (RV + 58)) ** 2 < 1, ["#7b1e3c", "#1e4f9c", "#f2c230", "#26262b", "#f2f2f2"].map(c => new THREE.Color(c)), [0.32, 0.22, 0.16, 0.15, 0.15], 3); } catch (e) { console.warn("No Gabba crowd:", e); }
+  try { crowd = makeCrowd(map, scene, F, (u, v) => (u / (RU + 7)) ** 2 + (v / (RV + 7)) ** 2 > 1 && (u / (RU + 62)) ** 2 + (v / (RV + 58)) ** 2 < 1, ["#7b1e3c", "#1e4f9c", "#f2c230", "#26262b", "#f2f2f2"].map(c => new THREE.Color(c)), [0.32, 0.22, 0.16, 0.15, 0.15], 3); } catch (e) { broke("No Gabba crowd", e); }
   const inside = (u, v) => (u / RU) ** 2 + (v / RV) ** 2 < 0.86;
   // Markings: the boundary, the centre square and circle, the 50-metre arcs, the goal squares, and the posts.
   const lines = Kit(), white = "#fbfbf6";
@@ -7314,8 +7322,9 @@ function makeBinTrucks(map, scene, B) {
     }
     it.line = null; return false;
   };
+  const first = streets[grid.values().next().value[0]].T, somewhere = first.at(first.length / 2);   // a street on today's round
   return {
-    streets: grid.size, items,
+    streets: grid.size, items, somewhere,
     update(view, t, night) {
       const now = performance.now(), dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
       const h = t / 3600, R = Math.min(1500, Math.max(400, view.dist * 0.5));
@@ -7615,14 +7624,14 @@ async function start(map, transit, flood) {
   renderer.shadowMap.autoUpdate = false;                       // the map never moves: one shadow pass only
 
   if (flood && flood.terrain && QUERY.get("terrain") !== "off") {
-    try { useTerrain(flood.terrain, map.meta.size[0] * map.meta.unit, map.meta.size[1] * map.meta.unit); } catch (e) { console.warn("No terrain:", e); }
+    try { useTerrain(flood.terrain, map.meta.size[0] * map.meta.unit, map.meta.size[1] * map.meta.unit); } catch (e) { broke("No terrain", e); }
     try {
       const u = map.meta.unit, w = map.meta.size[0] * u, h = map.meta.size[1] * u;
       refineCliffs(((map.play || {}).cliffs || []).map(pts => { const P = []; for (let i = 0; i < pts.length; i += 2) P.push([pts[i] * u - w / 2, h / 2 - pts[i + 1] * u]); return P; }));
-    } catch (e) { console.warn("Cliffs left smooth:", e); }
+    } catch (e) { broke("Cliffs left smooth", e); }
   }
-  try { useGrids(map); } catch (e) { console.warn("No water or building grids:", e); }
-  try { const t0 = performance.now(), got = solveDecks(map); console.log("Bridges and ramps:", got, Math.round(performance.now() - t0) + " ms"); } catch (e) { console.warn("Bridges not raised:", e); DECKS.clear(); }
+  try { useGrids(map); } catch (e) { broke("No water or building grids", e); }
+  try { const t0 = performance.now(), got = solveDecks(map); console.log("Bridges and ramps:", got, Math.round(performance.now() - t0) + " ms"); } catch (e) { broke("Bridges not raised", e); DECKS.clear(); }
   const B = builders(map), { W, H } = B;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xfdeedb, 6000, 25000);            // set to the sky's colour and the view's distance as they change
@@ -7822,34 +7831,34 @@ async function start(map, transit, flood) {
   }
   const story = B.storyBridge(BR.decks);
   if (story) { scene.add(mirror(story)); M.steel = story.material; }
-  try { const famous = B.famousBridges(BR.decks); if (famous) { scene.add(mirror(famous)); console.log("Bridges modelled: " + famous.userData.made.join(", ")); } } catch (e) { console.warn("Bridges left plain:", e); }
+  try { const famous = B.famousBridges(BR.decks); if (famous) { scene.add(mirror(famous)); console.log("Bridges modelled: " + famous.userData.made.join(", ")); } } catch (e) { broke("Bridges left plain", e); }
   await loadStep("Raising the city…");
   const BIG = Math.max(W, H) > 9000;                           // the Greater Brisbane map, not the old inner-city one
   // Houses and other small buildings can be switched off with ?houses=off, to compare speed on a phone.
   const HOUSES = QUERY.get("houses") !== "off";
   for (const g of B.buildings(BIG ? 2200 : 3000)) mirror(add(g.geometry, M.building, true, true));
   let houses = null;
-  if (HOUSES) { try { houses = makeHouses(map, scene); } catch (e) { console.warn("No houses:", e); } }
+  if (HOUSES) { try { houses = makeHouses(map, scene); } catch (e) { broke("No houses", e); } }
   await loadStep("Planting the trees…");
   let forest = null, yards = null;
   let birds = null, koalas = null;
   if (QUERY.get("trees") !== "off") {
     const spots = B.treeSpots(BIG);
-    try { forest = makeTrees(spots, scene); } catch (e) { console.warn("No trees:", e); }
+    try { forest = makeTrees(spots, scene); } catch (e) { broke("No trees", e); }
     let yardSpots = null;
-    if (QUERY.get("yards") !== "off") { try { yardSpots = B.yardSpots(); yards = makeTrees(yardSpots, scene, 5200, 260, 500); } catch (e) { yardSpots = null; console.warn("No backyard trees:", e); } }
-    try { birds = makeBirds(spots, scene, yardSpots); } catch (e) { console.warn("No birds:", e); }
-    try { koalas = makeKoalas(spots, scene); } catch (e) { console.warn("No koalas:", e); }
+    if (QUERY.get("yards") !== "off") { try { yardSpots = B.yardSpots(); yards = makeTrees(yardSpots, scene, 5200, 260, 500); } catch (e) { yardSpots = null; broke("No backyard trees", e); } }
+    try { birds = makeBirds(spots, scene, yardSpots); } catch (e) { broke("No birds", e); }
+    try { koalas = makeKoalas(spots, scene); } catch (e) { broke("No koalas", e); }
   }
   await loadStep("Waking everyone up…");
   let air = null, sights = null, markers = null, riverfire = null, leisure = null, origin = null, streets = null, eggs = null;
   let traffic = null, bats = null;
-  try { traffic = makeTraffic(map, scene, B); } catch (e) { console.warn("No traffic:", e); }
+  try { traffic = makeTraffic(map, scene, B); } catch (e) { broke("No traffic", e); }
   let fleet = null;
-  if (transit) { try { fleet = makeFleet(transit, map, scene, rideHeights(map)); for (const k in fleet.meshes) if (!/^ferry/.test(k)) mirror(fleet.meshes[k]); } catch (e) { console.warn("Timetable not usable:", e); } }   // ferries are left out of the reflection
+  if (transit) { try { fleet = makeFleet(transit, map, scene, rideHeights(map)); for (const k in fleet.meshes) if (!/^ferry/.test(k)) mirror(fleet.meshes[k]); } catch (e) { broke("Timetable not usable", e); } }   // ferries are left out of the reflection
   let wakes = null, litter = null, nightlife = null, mowers = null, boats = null, afl = null, cranes = null, regattas = null;
   let clubs = null, events = null, sky = null, trucks = null, landmarks = null;
-  if (DETAIL) { try { wakes = makeWakes(scene); } catch (e) { console.warn("No wakes:", e); } }
+  if (DETAIL) { try { wakes = makeWakes(scene); } catch (e) { broke("No wakes", e); } }
 
   // The sun follows its real path over Brisbane for the model's day in early November, so it sits in the northern sky
   // and shadows fall to the south. Shadows are redrawn only when the sun has moved a little.
@@ -8051,7 +8060,7 @@ async function start(map, transit, flood) {
     if (Math.abs(w[0]) < W / 2 && Math.abs(w[1]) < H / 2) (map.labels = map.labels || []).push([(w[0] + W / 2) / map.meta.unit, (H / 2 - w[1]) / map.meta.unit, "sight", name]);
   }
   const extraLabels = (map.heritage || []).map(([x, y, name]) => [x, y, "heritage", name]);   // public artworks are no longer labelled
-  if (DETAIL) { try { eggs = makeEggs(map, scene, B, worldOf, story); } catch (e) { console.warn("No local legends:", e); } }
+  if (DETAIL) { try { eggs = makeEggs(map, scene, B, worldOf, story); } catch (e) { broke("No local legends", e); } }
   const eggLabels = eggs ? eggs.labels.map(([at, name]) => [(at[0] + W / 2) / map.meta.unit, (H / 2 - at[1]) / map.meta.unit, "egg", name]) : [];
   const labs = (map.labels || []).concat(extraLabels, eggLabels).map(([x, y, kind, name]) => {
     const el = document.createElement("div"); el.className = "lab " + kind; el.textContent = name;
@@ -8294,36 +8303,36 @@ async function start(map, transit, flood) {
         $("floodCard").style.display = open ? "block" : "none"; $("floodBtn").setAttribute("aria-pressed", open);
         choose(open ? events.find(e => e.id === "2011") || events[0] : null);
       };
-    } catch (e) { console.warn("Flood data not usable:", e); $("floodBtn").style.display = "none"; }
+    } catch (e) { broke("Flood data not usable", e); $("floodBtn").style.display = "none"; }
   } else $("floodBtn").style.display = "none";
 
-  try { air = makeAir(map, scene, B, worldOf, () => proxy); } catch (e) { console.warn("No planes or ships:", e); }
-  if (DETAIL) { try { sights = makeSights(map, scene, B, worldOf); } catch (e) { console.warn("No sights:", e); } }
-  try { markers = makeMarkers(map, scene); } catch (e) { console.warn("No art markers:", e); }
-  if (DETAIL) { try { streets = makeStreets(map, scene, B, addChunked); } catch (e) { console.warn("No street lights or power lines:", e); } }
-  if (DETAIL) { try { leisure = makeLeisure(map, scene, B, worldOf); } catch (e) { console.warn("No cricket or climbers:", e); } }
-  if (DETAIL) { try { origin = makeOrigin(map, scene, worldOf); } catch (e) { console.warn("No State of Origin:", e); } }
-  if (DETAIL) { try { afl = makeAfl(map, scene, worldOf); } catch (e) { console.warn("No footy at the Gabba:", e); } }
-  try { cranes = makeCranes(scene, worldOf); for (const m of cranes.meshes) mirror(m); } catch (e) { console.warn("No cranes:", e); }
-  if (DETAIL) { try { regattas = makeRegattas(map, scene, B, worldOf); } catch (e) { console.warn("No sailing:", e); } }
-  try { riverfire = makeRiverfire(map, scene, B, worldOf, () => invalidate()); } catch (e) { console.warn("No Riverfire:", e); }
+  try { air = makeAir(map, scene, B, worldOf, () => proxy); } catch (e) { broke("No planes or ships", e); }
+  if (DETAIL) { try { sights = makeSights(map, scene, B, worldOf); } catch (e) { broke("No sights", e); } }
+  try { markers = makeMarkers(map, scene); } catch (e) { broke("No art markers", e); }
+  if (DETAIL) { try { streets = makeStreets(map, scene, B, addChunked); } catch (e) { broke("No street lights or power lines", e); } }
+  if (DETAIL) { try { leisure = makeLeisure(map, scene, B, worldOf); } catch (e) { broke("No cricket or climbers", e); } }
+  if (DETAIL) { try { origin = makeOrigin(map, scene, worldOf); } catch (e) { broke("No State of Origin", e); } }
+  if (DETAIL) { try { afl = makeAfl(map, scene, worldOf); } catch (e) { broke("No footy at the Gabba", e); } }
+  try { cranes = makeCranes(scene, worldOf); for (const m of cranes.meshes) mirror(m); } catch (e) { broke("No cranes", e); }
+  if (DETAIL) { try { regattas = makeRegattas(map, scene, B, worldOf); } catch (e) { broke("No sailing", e); } }
+  try { riverfire = makeRiverfire(map, scene, B, worldOf, () => invalidate()); } catch (e) { broke("No Riverfire", e); }
   if (riverfire) { mirror(riverfire.jet); mirror(riverfire.sparks); }
-  if (DETAIL) { try { litter = makeLitter(map, scene, B, worldOf); } catch (e) { console.warn("No scooters lying about:", e); } }
-  if (DETAIL) { try { nightlife = makeNightlife(map, scene, worldOf); } catch (e) { console.warn("No nightlife:", e); } }
-  if (DETAIL) { try { mowers = makeMowers(scene); } catch (e) { console.warn("No one mowing:", e); } }
-  if (DETAIL) { try { boats = makeBoats(map, scene, B, FLOOD); } catch (e) { console.warn("No kayaks or tinnies:", e); } }
+  if (DETAIL) { try { litter = makeLitter(map, scene, B, worldOf); } catch (e) { broke("No scooters lying about", e); } }
+  if (DETAIL) { try { nightlife = makeNightlife(map, scene, worldOf); } catch (e) { broke("No nightlife", e); } }
+  if (DETAIL) { try { mowers = makeMowers(scene); } catch (e) { broke("No one mowing", e); } }
+  if (DETAIL) { try { boats = makeBoats(map, scene, B, FLOOD); } catch (e) { broke("No kayaks or tinnies", e); } }
   const inMap = p => Math.abs(p[0]) < W / 2 && Math.abs(p[1]) < H / 2;
-  try { landmarks = makeLandmarks(scene, worldOf, inMap); landmarks.letters.forEach(mirror); } catch (e) { console.warn("No Brisbane sign or Watermark:", e); }
+  try { landmarks = makeLandmarks(scene, worldOf, inMap); landmarks.letters.forEach(mirror); } catch (e) { broke("No Brisbane sign or Watermark", e); }
   if (landmarks && landmarks.flood) {                          // Watermark's outline also comes through as a low building: the letters stand there instead
     const R = map.buildings.rects || [], U = map.meta.unit, p = landmarks.flood.position;
     for (let i = 0; i < R.length; i += 6) if (R[i + 5] <= 3 && Math.hypot(R[i] * U - W / 2 - p.x, H / 2 - R[i + 1] * U - p.z) < 5) {
       R[i + 2] = R[i + 3] = 0; if (FRAMES) FRAMES[i / 6 * 3] = FRAMES[i / 6 * 3 + 1] = 0;
     }
   }
-  if (DETAIL) { try { clubs = makeClubs(map, scene); } catch (e) { console.warn("No club games, playgrounds or barbecues:", e); } }
-  if (DETAIL) { try { events = makeEvents(map, scene, worldOf, inMap); } catch (e) { console.warn("No gig, rally or Ekka:", e); } }
-  try { sky = makeSky(map, scene, worldOf, B, inMap); } catch (e) { console.warn("Nothing flying overhead:", e); }
-  if (DETAIL) { try { trucks = makeBinTrucks(map, scene, B); } catch (e) { console.warn("No bin trucks:", e); } }
+  if (DETAIL) { try { clubs = makeClubs(map, scene); } catch (e) { broke("No club games, playgrounds or barbecues", e); } }
+  if (DETAIL) { try { events = makeEvents(map, scene, worldOf, inMap); } catch (e) { broke("No gig, rally or Ekka", e); } }
+  try { sky = makeSky(map, scene, worldOf, B, inMap); } catch (e) { broke("Nothing flying overhead", e); }
+  if (DETAIL) { try { trucks = makeBinTrucks(map, scene, B); } catch (e) { broke("No bin trucks", e); } }
   // The flying foxes leave the roost a little after sunset and are home again a little after first light.
   try {
     let sunset = 18 * 3600, light = 5 * 3600;
@@ -8333,7 +8342,7 @@ async function start(map, transit, flood) {
     const cbd = worldOf(-27.4695, 153.0268);                   // they head off over the city
     bats = makeBats(scene, renderer, roost, groundAt(roost[0], roost[1]) + 14, sunset + 360, light + 1200, Math.atan2(cbd[1] - roost[1], cbd[0] - roost[0]));
     if (!bats) console.warn("No flying foxes: this browser cannot draw into floating-point textures.");
-  } catch (e) { console.warn("No flying foxes:", e); }
+  } catch (e) { broke("No flying foxes", e); }
   // Sound: off until asked for, as browsers insist.
   const sound = makeSound(() => ({ camera, view, t: clock.t, rain: STORM.rainAt(view.tx), land: isWater(view.tx, view.tz) ? 0.5 : 1, worldOf,
                                    birds, bats: bats && bats.out, roost: bats && bats.roost, crowd: nightlife ? nightlife.crowd(clock.t / 3600) : 0,
@@ -8703,7 +8712,79 @@ async function start(map, transit, flood) {
   DARK.addEventListener("change", setTable);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
   setTable(); resize();
-  window.tinyBrisbane = { clubs, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
+  // ---------- health and named views, for testing ----------
+  // health(): what was built and what is missing or broken. A part counts as missing when it should be here (given the
+  // address's switches and what the baked data holds) but is not, or holds nothing. Each entry is [name, should be here, what it holds].
+  // Add a line for every new part of the model.
+  const play = map.play || {}, has = list => !!(list && list.length), trees = QUERY.get("trees") !== "off";
+  const parts = () => [
+    ["houses", HOUSES, houses && 1], ["trees", trees, forest && 1], ["backyard trees", trees && QUERY.get("yards") !== "off", yards && 1],
+    ["birds", trees, birds && 1], ["koalas", trees, koalas && 1],
+    ["cars", true, traffic && traffic.cars && traffic.cars.items.length], ["timetable vehicles", !!transit, fleet && 1],
+    ["floods", !!(flood && flood.meta), FLOOD.mesh && 1], ["planes and ships", true, air && 1], ["art markers", true, markers && 1],
+    ["cranes", true, cranes && cranes.meshes.length], ["Riverfire", true, riverfire && 1],
+    ["CityCat wakes", DETAIL, wakes && 1], ["local legends", DETAIL, eggs && eggs.labels.length], ["sights", DETAIL, sights && 1],
+    ["street lights", DETAIL, streets && 1], ["cricket and climbers", DETAIL, leisure && 1], ["State of Origin", DETAIL, origin && 1],
+    ["footy at the Gabba", DETAIL, afl && 1], ["sailing", DETAIL, regattas && 1], ["scooters", DETAIL, litter && 1],
+    ["nightlife", DETAIL, nightlife && 1], ["mowers", DETAIL, mowers && 1], ["boats", DETAIL, boats && 1],
+    ["Brisbane sign", true, landmarks && landmarks.letters.length], ["Watermark", true, landmarks && landmarks.flood && 1],
+    ["club pitches", DETAIL && has(play.pitches), clubs && clubs.pitches.length],
+    ["playgrounds", DETAIL && has(play.playgrounds), clubs && clubs.playgrounds.length],
+    ["barbecues", DETAIL && has(play.bbqs), clubs && clubs.bbqs.length],
+    ["Riverstage gig", DETAIL, events && events.gig && events.gig.spots.length], ["King George Square rally", DETAIL, events && events.rally && events.rally.spots.length],
+    ["Ekka rides", DETAIL, events && events.ekka && events.ekka.rides.length], ["helicopters, planes and flocks", true, sky && 1],
+    ["bin trucks", DETAIL && !!(map.bins && map.bins.grid), trucks && trucks.streets],
+    ["flying foxes", false, bats && 1],                        // needs floating-point textures, which some browsers lack
+  ];
+  const health = () => {
+    const list = parts(), missing = list.filter(([, want, got]) => want && !got).map(([name]) => name);
+    return { ok: !missing.length && !Object.keys(HEALTH.broken).length, missing, broken: Object.assign({}, HEALTH.broken),
+             parts: Object.fromEntries(list.map(([name, , got]) => [name, got || 0])) };
+  };
+  // Named views: goto(name) puts the camera and the clock where and when that part of the model shows best, at normal
+  // speed, so a screenshot of it is the same from one session to the next. Add one for every new part of the model.
+  // at: [lat, lon], or where(): [x, z] or [x, z, yaw] in world metres for things placed by the code; hour: the clock.
+  const near = (list, pick) => { const c = worldOf(-27.4698, 153.0251); let best = null, bd = 1e18; for (const p of list || []) { if (pick && !pick(p)) continue; const d = (p.x - c[0]) ** 2 + (p.z - c[1]) ** 2; if (d < bd) { bd = d; best = p; } } return best && [best.x, best.z]; };
+  const VIEWS = {
+    city: { at: [-27.4698, 153.0251], dist: 2600, pitch: 0.55, yaw: 0.6, hour: 12 },
+    "city at night": { at: [-27.4698, 153.0251], dist: 2200, pitch: 0.5, yaw: 0.6, hour: 20.5 },
+    storm: { at: [-27.47, 153.0], dist: 3200, pitch: 0.4, yaw: 1.2, hour: 15.9 },
+    "Story Bridge": { at: [-27.4637, 153.0357], dist: 520, pitch: 0.45, yaw: 0.9, hour: 10 },
+    "South Bank": { at: [-27.4765, 153.0215], dist: 420, pitch: 0.55, yaw: 0.4, hour: 11 },
+    "State of Origin": { at: [-27.4648, 153.0095], dist: 420, pitch: 0.6, yaw: 0.6, hour: 20 },
+    "footy at the Gabba": { at: [-27.4858, 153.0381], dist: 420, pitch: 0.6, yaw: 0.6, hour: 14 },
+    "the Valley at night": { at: [-27.4570, 153.0345], dist: 320, pitch: 0.6, yaw: 0.6, hour: 22 },
+    "rowing at dawn": { at: [-27.4935, 153.0005], dist: 600, pitch: 0.5, yaw: 0.6, hour: 6.5 },
+    "Kangaroo Point cliffs": { at: [-27.4772, 153.0345], dist: 300, pitch: 0.4, yaw: 4.2, hour: 10 },
+    "flying foxes": { at: [-27.505, 153.0], dist: 2600, pitch: 0.45, yaw: 0.6, hour: 18.9 },
+    airport: { at: [-27.395, 153.11], dist: 3200, pitch: 0.5, yaw: 0.6, hour: 10 },
+    Ekka: { at: [-27.4503, 153.0318], dist: 260, pitch: 0.6, yaw: 0.6, hour: 14 },
+    "Ekka at night": { at: [-27.4503, 153.0318], dist: 260, pitch: 0.6, yaw: 0.6, hour: 20.5 },
+    "Riverstage gig": { where: () => events && events.gig && [events.gig.at[0], events.gig.at[1], Math.atan2(events.gig.fx, events.gig.fz)], dist: 110, pitch: 0.45, hour: 20 },
+    "King George Square rally": { where: () => events && events.rally && [events.rally.speaker[0], events.rally.speaker[1], Math.atan2(events.rally.fx, events.rally.fz)], dist: 50, pitch: 0.4, hour: 12.5 },
+    "Brisbane sign": { where: () => landmarks && landmarks.sign && [landmarks.sign.position.x, landmarks.sign.position.z, landmarks.sign.rotation.y], dist: 60, pitch: 0.3, hour: 12 },
+    "Brisbane sign at night": { where: () => landmarks && landmarks.sign && [landmarks.sign.position.x, landmarks.sign.position.z, landmarks.sign.rotation.y], dist: 60, pitch: 0.3, hour: 20.3 },
+    Watermark: { where: () => landmarks && landmarks.flood && [landmarks.flood.position.x, landmarks.flood.position.z], dist: 40, pitch: 0.35, yaw: 2.0, hour: 11 },
+    soccer: { where: () => clubs && near(clubs.pitches, p => p.sport === 0 && rnd(p.seed + 31) <= 0.6), dist: 120, pitch: 0.9, hour: 17.3 },
+    tennis: { where: () => clubs && near(clubs.pitches, p => p.sport === 1), dist: 60, pitch: 0.9, hour: 7.5 },
+    bowls: { where: () => clubs && near(clubs.pitches, p => p.sport === 2), dist: 80, pitch: 0.8, hour: 11 },
+    playground: { where: () => clubs && near(clubs.playgrounds), dist: 45, pitch: 0.9, hour: 9.5 },
+    barbecue: { where: () => clubs && near(clubs.bbqs), dist: 40, pitch: 1.0, hour: 12.2 },
+    "bin trucks": { where: () => trucks && trucks.somewhere, dist: 400, pitch: 0.7, yaw: 0.6, hour: 8 },
+    "police helicopter": { at: [-27.4685, 153.0240], dist: 700, pitch: 0.35, yaw: 0.6, hour: 12.5 },
+  };
+  const goto = name => {
+    const v = VIEWS[name]; if (!v) return null;
+    let x, z, yaw = v.yaw;
+    if (v.where) { const w = v.where(); if (!w) return null; [x, z] = w; if (w[2] !== undefined) yaw = w[2]; }
+    else [x, z] = worldOf(v.at[0], v.at[1]);
+    setFollow(null); stopMotion();
+    clock.t = v.hour * 3600; clock.minute = -1; clock.speed = 1; $("speed").textContent = "1×"; showClock();
+    Object.assign(view, { tx: x, tz: z, dist: v.dist, pitch: v.pitch === undefined ? 0.6 : v.pitch, yaw: yaw === undefined ? 0.6 : yaw });
+    invalidate();
+    return { x, z, hour: v.hour };
+  };
+  window.tinyBrisbane = { health, goto, VIEWS: Object.keys(VIEWS), clubs, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
