@@ -22,7 +22,7 @@ SOUNDS = [
     ("kookaburra-1", "call", 30, C + "c/ca/LaughingKookaburra.ogg", "LaughingKookaburra.ogg", "Public domain", "Kuco"),
     ("kookaburra-2", "call", 16, C + "5/57/Dacelo_novaeguineae_ANWC_X00520.opus", "Dacelo novaeguineae ANWC X00520.opus", "CC BY 3.0", "V. Powys (Australian National Wildlife Collection)"),
     ("kookaburra-3", "call", 30, C + "c/ca/Dacelo_novaeguineae_ANWC_X00521.opus", "Dacelo novaeguineae ANWC X00521.opus", "CC BY 3.0", "V. Powys (Australian National Wildlife Collection)"),
-    ("flying-foxes", "call", 40, C + "8/8e/Perrin_Park_Black_Flying_Foxes_-_2018-09-09_-_Andy_Mabbett_-_01.ogg", "Perrin Park Black Flying Foxes - 2018-09-09 - Andy Mabbett - 01.ogg", "CC BY-SA 4.0", "Andy Mabbett"),
+    ("flying-foxes", "call", 30, C + "8/8e/Perrin_Park_Black_Flying_Foxes_-_2018-09-09_-_Andy_Mabbett_-_01.ogg", "Perrin Park Black Flying Foxes - 2018-09-09 - Andy Mabbett - 01.ogg", "CC BY-SA 4.0", "Andy Mabbett"),
     ("cicadas", "loop", 24, C + "d/d4/Black-Prince-Cicada-_Psaltoda-plaga.wav", "Black-Prince-Cicada- Psaltoda-plaga.wav", "CC BY-SA 4.0", "7575u"),
     ("rain", "loop", 28, C + "e/e4/RAIN-1.ogg", "RAIN-1.ogg", "CC BY-SA 4.0", "Shirleen.Kay"),
     ("thunder-1", "thunder", 9, C + "f/fa/Thunder_01.ogg", "Thunder 01.ogg", "CC BY-SA 4.0", "Amuzujoe"),
@@ -34,7 +34,10 @@ SOUNDS = [
 # anything not well above it is pulled down by DENOISE dB. The flying-fox camp is one long chorus, so
 # it is treated more gently.
 DENOISE = {"flying-foxes": 18}
-HIGHPASS = {"flying-foxes": 300}                               # Hz; below this in a call is wind and traffic
+HIGHPASS = {"flying-foxes": 1000}                              # Hz; below this in a call is wind and traffic
+# Only these stretches (seconds into the original) are used: the flying-fox recording is mostly the
+# distant colony, with the close squabbling in bursts.
+KEEP = {"flying-foxes": [(9, 13.5), (17, 20.5), (27, 29), (33, 35), (42, 55)]}
 START = {"mower": 15}                                          # seconds to skip first (the mower starting up)
 # Filters run on a loop before it is levelled. The cicada recording is mostly wind below 200 Hz; the
 # cicadas themselves sing at about 2.5-8 kHz, so keep only that band (steeply, 36 dB/octave).
@@ -106,7 +109,14 @@ def clean_call(src, dst, name):
     with tempfile.TemporaryDirectory() as tmp:
         w = os.path.join(tmp, "a.wav")
         ffmpeg("-i", src, "-ac", "1", "-ar", str(RATE), "-af", "highpass=f={0}:poles=2,highpass=f={0}:poles=2".format(HIGHPASS.get(name, 500)), "-sample_fmt", "s16", w)
-        write_wav(dst, gate(read_wav(w), DENOISE.get(name, 30), 2.0 if name in DENOISE else 3.0))
+        x = read_wav(w)
+        if name in KEEP:                                         # join the chosen stretches with short crossfades
+            n, parts = int(0.08 * RATE), [x[int(a * RATE):int(b * RATE)] for a, b in KEEP[name]]
+            ramp = np.linspace(0, 1, n, dtype=np.float32)
+            x = parts[0]
+            for p in parts[1:]:
+                x = np.concatenate([x[:-n], x[-n:] * (1 - ramp) + p[:n] * ramp, p[n:]])
+        write_wav(dst, gate(x, DENOISE.get(name, 30), 2.0 if name in DENOISE else 3.0))
 
 
 def loop(src, dst, seconds, start=0, name=""):
