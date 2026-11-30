@@ -61,6 +61,18 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   C-17 pass. Public art (OpenStreetMap, council data and Wikipedia's list) and heritage places
   (Wikipedia's Heritage of Brisbane category) are marked and labelled.
 
+- More local life (done): soccer, tennis and lawn bowls on the real pitches, courts and greens
+  (OpenStreetMap; juniors after school, tennis early and late, bowls in whites by day and barefoot
+  in the evening), kids on the real playgrounds and sausage sizzles at the real park barbecues;
+  the BRISBANE sign where OpenStreetMap has it beside QPAC, lit in colour at night; a flood marker
+  by the Brisbane Powerhouse with the 1893, 1974, 2011 and 2022 peaks at the city gauge; an
+  evening gig at the Riverstage, a lunchtime rally in King George Square (invented slogans) and the
+  Ekka at the Showgrounds (rides, stalls and crowds; really held in August). Overhead, a rescue
+  helicopter to the Royal Brisbane and Women's Hospital, a police helicopter (with a searchlight
+  at night), a river sightseeing flight, light aircraft at Archerfield, jets climbing out over the
+  city and flocks of ibises, lorikeets and pelicans. Bin trucks work the streets of the suburbs whose
+  collection day is Wednesday, until noon, and a few walkers are blue or red heelers on their hind
+  legs. All the people, games, events, aircraft and trucks are invented.
 - One day on a loop (done): the model lives the same day whatever the date, a Wednesday in early
   November (sun path, bin calendar, jacarandas and poincianas in flower, magpies swooping). Live
   weather is gone: instead an afternoon storm line crosses from the west at about 3:30 pm, with
