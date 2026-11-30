@@ -2706,13 +2706,16 @@ function makeHouses(map, scene) {
   // Far away: plain walls and a pitched roof.
   // A window on each wall, as a single flat pane (cheap, for the thousands of far houses), that lights up at night.
   const panes = (k, y, h) => { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; k.add(new THREE.PlaneGeometry(0.34, h).rotateY(a).translate(Math.sin(a) * 0.506, y, Math.cos(a) * 0.506), "#a9cfe6", 5); } return k; };
-  const pitched = roofOn(panes(Kit().box(0, 0.36, 0, 1, 0.72, 1, "#ffffff"), 0.38, 0.2), 0.7, 1, 0.54, 0.56, 0.5).done();
-  const flat = panes(Kit().box(0, 0.48, 0, 1, 0.96, 1, "#ffffff").box(0, 0.98, 0, 1.02, 0.04, 1.02, "#ffffff", true), 0.5, 0.22).done();
+  // Every model stands with y = 0 at ground level, on a footing that reaches down below it, so a house on a slope
+  // shows its footing (or a Queenslander its stumps) on the low side instead of floating or sinking into the hill.
+  const footing = k => k.box(0, -0.3, 0, 0.99, 0.6, 0.99, "#b4b4b4");
+  const pitched = roofOn(panes(footing(Kit()).box(0, 0.36, 0, 1, 0.72, 1, "#ffffff"), 0.38, 0.2), 0.7, 1, 0.54, 0.56, 0.5).done();
+  const flat = panes(footing(Kit()).box(0, 0.48, 0, 1, 0.96, 1, "#ffffff").box(0, 0.98, 0, 1.02, 0.04, 1.02, "#ffffff", true), 0.5, 0.22).done();
   // Up close: a Queenslander on stumps, with a hip roof, a front verandah, steps, windows and a door.
   const queenslander = (() => {
     const k = Kit(), fixed = [];
     const mark = fn => { const a = count(k); fn(); fixed.push([a, count(k)]); };
-    mark(() => k.box(0, 0.07, 0, 0.9, 0.14, 0.9, "#8d8377"));                                     // shadowy underfloor and stumps
+    mark(() => k.box(0, -0.23, 0, 0.9, 0.74, 0.9, "#8d8377"));                                    // shadowy underfloor and stumps, down the slope
     k.box(0, 0.4, 0, 1, 0.52, 1, "#ffffff");                                                       // walls
     roofOn(k, 0.64, 1, 0.56, 0.58, 0.2);
     const v = new THREE.BufferGeometry();                                                          // verandah roof, sloping off the front
@@ -2722,7 +2725,7 @@ function makeHouses(map, scene) {
     mark(() => {
       for (const x of [-0.47, 0.47]) k.box(x, 0.33, 0.78, 0.04, 0.36, 0.04, "#fffdf8");            // posts
       k.box(0.25, 0.07, 0.86, 0.18, 0.14, 0.12, "#cfc6b6");                                        // front steps
-      k.box(0.25, 0.32, 0.505, 0.14, 0.3, 0.012, "#7a5a44");                                       // door
+      k.box(0.25, 0.32, 0.505, 0.14, 0.34, 0.012, "#7a5a44");                                      // door
       for (const x of [-0.25, 0.0]) k.box(x, 0.4, 0.505, 0.14, 0.18, 0.012, "#a9cfe6", 5);         // front windows
       k.box(0.505, 0.4, 0, 0.012, 0.18, 0.3, "#a9cfe6", 5); k.box(-0.505, 0.4, 0, 0.012, 0.18, 0.3, "#a9cfe6", 5);
     });
@@ -2731,7 +2734,7 @@ function makeHouses(map, scene) {
     return g;
   })();
   const block = (() => {                                       // a taller small building, with rows of windows
-    const k = Kit().box(0, 0.48, 0, 1, 0.96, 1, "#ffffff").box(0, 0.98, 0, 1.03, 0.04, 1.03, "#ffffff", true), a = count(k);
+    const k = footing(Kit()).box(0, 0.48, 0, 1, 0.96, 1, "#ffffff").box(0, 0.98, 0, 1.03, 0.04, 1.03, "#ffffff", true), a = count(k);
     for (const y of [0.25, 0.55, 0.8]) for (const t of [-0.25, 0.25]) {
       k.box(t, y, 0.505, 0.22, 0.12, 0.012, "#a9cfe6", 5).box(t, y, -0.505, 0.22, 0.12, 0.012, "#a9cfe6", 5);
       k.box(0.505, y, t, 0.012, 0.12, 0.22, "#a9cfe6", 5).box(-0.505, y, t, 0.012, 0.12, 0.22, "#a9cfe6", 5);
@@ -2752,35 +2755,35 @@ function makeHouses(map, scene) {
   const fixedParts = (k, fn) => { const a = count(k); fn(); return [a, count(k)]; };
   // A wing of a Queenslander: the same body on stumps and the same roof, without the verandah.
   const qwing = (() => {
-    const k = Kit(), f = fixedParts(k, () => k.box(0, 0.07, 0, 0.9, 0.14, 0.9, "#8d8377"));
+    const k = Kit(), f = fixedParts(k, () => k.box(0, -0.23, 0, 0.9, 0.74, 0.9, "#8d8377"));
     k.box(0, 0.4, 0, 1, 0.52, 1, "#ffffff"); roofOn(k, 0.64, 1, 0.56, 0.58, 0.2);
     const w = fixedParts(k, () => { k.box(0.505, 0.4, 0, 0.012, 0.18, 0.3, "#a9cfe6", 5); k.box(-0.505, 0.4, 0, 0.012, 0.18, 0.3, "#a9cfe6", 5); k.box(0, 0.4, 0.505, 0.3, 0.18, 0.012, "#a9cfe6", 5); });
     const g = k.done(); setTint(g, f[0], f[1], 2); return setTint(g, w[0], w[1], 2);
   })();
   // Brick and tile, set low on a slab: a low hip roof, a garage door at one end, windows and a front door.
   const brickBody = garage => {
-    const k = Kit();
-    k.box(0, 0.31, 0, 1, 0.62, 1, "#ffffff");
-    roofOn(k, 0.6, 0.86, 0.54, 0.56, 0.24);
+    const k = footing(Kit());
+    k.box(0, 0.28, 0, 1, 0.56, 1, "#ffffff");
+    roofOn(k, 0.54, 0.86, 0.54, 0.56, 0.24);
     const f = fixedParts(k, () => {
-      if (garage) { k.box(-0.3, 0.37, 0.505, 0.32, 0.2, 0.014, "#d9d4cc"); k.box(-0.3, 0.37, 0.512, 0.32, 0.012, 0.006, "#b9b2a8"); }
-      k.box(garage ? 0.08 : -0.1, 0.38, 0.505, 0.1, 0.2, 0.012, "#7a5a44");                         // front door
-      for (const x of garage ? [0.3] : [0.15, 0.35]) k.box(x, 0.42, 0.505, 0.18, 0.13, 0.012, "#a9cfe6", 5);
-      k.box(0.505, 0.42, 0, 0.012, 0.13, 0.3, "#a9cfe6", 5); k.box(-0.505, 0.42, 0, 0.012, 0.13, 0.3, "#a9cfe6", 5);
-      k.box(0, 0.42, -0.505, 0.3, 0.13, 0.012, "#a9cfe6", 5);
+      if (garage) { k.box(-0.3, 0.2, 0.505, 0.32, 0.38, 0.014, "#d9d4cc"); for (const y of [0.1, 0.2, 0.3]) k.box(-0.3, y, 0.512, 0.32, 0.012, 0.006, "#b9b2a8"); }
+      k.box(garage ? 0.08 : -0.1, 0.21, 0.505, 0.1, 0.38, 0.012, "#7a5a44");                        // front door
+      for (const x of garage ? [0.3] : [0.15, 0.35]) k.box(x, 0.3, 0.505, 0.18, 0.2, 0.012, "#a9cfe6", 5);
+      k.box(0.505, 0.3, 0, 0.012, 0.2, 0.3, "#a9cfe6", 5); k.box(-0.505, 0.3, 0, 0.012, 0.2, 0.3, "#a9cfe6", 5);
+      k.box(0, 0.3, -0.505, 0.3, 0.2, 0.012, "#a9cfe6", 5);
     });
     return setTint(k.done(), f[0], f[1], 2);
   };
   const brick = brickBody(true), brickWing = brickBody(false);
   // A shop: a parapet hiding a flat roof, an awning over the footpath in the roof colour, shop windows below.
   const shop = (() => {
-    const k = Kit();
+    const k = footing(Kit());
     k.box(0, 0.42, 0, 1, 0.84, 1, "#ffffff").box(0, 0.85, 0, 0.98, 0.02, 0.98, "#ffffff", true);
     k.box(0, 0.93, 0.48, 1, 0.18, 0.04, "#ffffff");                                                 // the parapet
-    k.box(0, 0.52, 0.62, 1, 0.025, 0.26, "#ffffff", true);                                          // the awning
+    k.box(0, 0.44, 0.62, 1, 0.025, 0.26, "#ffffff", true);                                          // the awning
     const f = fixedParts(k, () => {
-      for (const x of [-0.5, 0.5]) k.box(x * 0.94, 0.4, 0.74, 0.02, 0.24, 0.02, "#e8e4dc");          // awning posts
-      k.box(0, 0.36, 0.505, 0.86, 0.22, 0.012, "#a9cfe6", 5);                                       // shop window
+      for (const x of [-0.5, 0.5]) k.box(x * 0.94, 0.22, 0.74, 0.02, 0.44, 0.02, "#e8e4dc");         // awning posts
+      k.box(0, 0.2, 0.505, 0.86, 0.36, 0.012, "#a9cfe6", 5);                                        // shop window
       for (const x of [-0.25, 0.25]) k.box(x, 0.7, 0.505, 0.22, 0.12, 0.012, "#a9cfe6", 5);
     });
     return setTint(k.done(), f[0], f[1], 2);
@@ -2788,26 +2791,26 @@ function makeHouses(map, scene) {
   // A warehouse or works: low steel walls, a shallow gable roof, roller doors on the front.
   const works = (() => {
     const k = Kit();
-    k.box(0, 0.36, 0, 1, 0.72, 1, "#ffffff"); gableOn(k, 0.72, 0.86, 0.5, 0.5, 0.02);
-    const f = fixedParts(k, () => { for (const x of [-0.25, 0.2]) k.box(x, 0.4, 0.505, 0.26, 0.3, 0.012, "#c6ccd2"); k.box(0.505, 0.6, 0, 0.012, 0.06, 0.7, "#a9cfe6", 5); });
+    footing(k).box(0, 0.36, 0, 1, 0.72, 1, "#ffffff"); gableOn(k, 0.72, 0.86, 0.5, 0.5, 0.02);
+    const f = fixedParts(k, () => { for (const x of [-0.25, 0.2]) k.box(x, 0.2, 0.505, 0.26, 0.4, 0.012, "#c6ccd2"); k.box(0.505, 0.6, 0, 0.012, 0.06, 0.7, "#a9cfe6", 5); });
     return setTint(k.done(), f[0], f[1], 2);
   })();
   // A church: a steep gable roof and a little bell tower over the door.
   const church = (() => {
     const k = Kit();
-    k.box(0, 0.3, 0, 1, 0.6, 0.86, "#ffffff"); gableOn(k, 0.6, 1.0, 0.5, 0.43, 0.02);
+    footing(k).box(0, 0.3, 0, 1, 0.6, 0.86, "#ffffff"); gableOn(k, 0.6, 1.0, 0.5, 0.43, 0.02);
     k.box(-0.5, 0.48, 0, 0.16, 0.96, 0.2, "#ffffff");
     const tip = new THREE.ConeGeometry(0.14, 0.32, 4).rotateY(Math.PI / 4).translate(-0.5, 1.12, 0); k.add(tip, "#ffffff", true);
-    const f = fixedParts(k, () => { for (const x of [-0.25, 0, 0.25]) for (const z of [-0.435, 0.435]) k.box(x, 0.36, z, 0.08, 0.22, 0.012, "#c4b5e8", 5); k.box(-0.585, 0.25, 0, 0.012, 0.22, 0.1, "#7a5a44"); });
+    const f = fixedParts(k, () => { for (const x of [-0.25, 0, 0.25]) for (const z of [-0.435, 0.435]) k.box(x, 0.36, z, 0.08, 0.22, 0.012, "#c4b5e8", 5); k.box(-0.585, 0.13, 0, 0.012, 0.26, 0.1, "#7a5a44"); });
     return setTint(k.done(), f[0], f[1], 2);
   })();
   // A garden shed or garage: a box with a skillion roof.
   const shed = (() => {
-    const k = Kit(); k.box(0, 0.35, 0, 1, 0.7, 1, "#ffffff");
+    const k = footing(Kit()); k.box(0, 0.35, 0, 1, 0.7, 1, "#ffffff");
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute([-0.54, 0.86, 0.54, 0.54, 0.86, 0.54, 0.54, 0.7, -0.54, -0.54, 0.86, 0.54, 0.54, 0.7, -0.54, -0.54, 0.7, -0.54], 3));
     g.computeVertexNormals(); k.add(g, "#ffffff", true);
-    const f = fixedParts(k, () => k.box(0, 0.32, 0.505, 0.5, 0.42, 0.012, "#c6ccd2"));
+    const f = fixedParts(k, () => k.box(0, 0.22, 0.505, 0.5, 0.44, 0.012, "#c6ccd2"));
     return setTint(k.done(), f[0], f[1], 2);
   })();
   const MODELS = { queenslander, qwing, brick, brickWing, shop, works, church, shed, block, pitched, flat };
@@ -2965,8 +2968,11 @@ function makeHouses(map, scene) {
       const g = copyOf(MODELS[model], list.length), wall = g.attributes.wallColor.array, mesh = new THREE.InstancedMesh(g, mat, list.length);
       list.forEach((i, n) => {
         const [w, d, a] = houseFrame(R, i, U, W, H), o = ownerOf(i);   // a wing takes its main block's colours
-        const hx = R[i] * U - W / 2, hz = H / 2 - R[i + 1] * U;
-        q.setFromAxisAngle(UP, a); p.set(hx, groundAt(hx, hz) - 1.1, hz); sc.set(w, R[i + 5] + 1.3, d);   // sunk a little, for sloping blocks
+        const hx = R[i] * U - W / 2, hz = H / 2 - R[i + 1] * U, sa = Math.sin(a), ca = Math.cos(a);
+        let top = groundAt(hx, hz);                            // stand on the highest ground under the house; the footing fills in below
+        for (const [u, v] of CORNERS) { const lx = u * w / 2, lz = v * d / 2; top = Math.max(top, groundAt(hx + ca * lx + sa * lz, hz - sa * lx + ca * lz)); }
+        const tall = model === "shed" ? R[i + 5] : Math.max(R[i + 5], 4.8);   // a house is at least tall enough for a door you can walk through
+        q.setFromAxisAngle(UP, a); p.set(hx, top - 0.1, hz); sc.set(w, tall + 0.3, d);
         const fam = KINDS && PAINT[FAMILY[modelFor(o, true)]], roofs = fam ? fam.roofs : ROOFS, walls = fam ? fam.walls : WALLS;
         mesh.setMatrixAt(n, m4.compose(p, q, sc)); mesh.setColorAt(n, roofs[Math.floor(rnd(o) * roofs.length)]);
         const c = walls[Math.floor(rnd(o + 1) * walls.length)]; wall[n * 3] = c.r; wall[n * 3 + 1] = c.g; wall[n * 3 + 2] = c.b;
@@ -2975,6 +2981,7 @@ function makeHouses(map, scene) {
       scene.add(mesh); return mesh;
     }));
   }
+  const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
   let built = 0, lastSlot = null;
   return {
