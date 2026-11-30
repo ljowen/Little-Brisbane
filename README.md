@@ -65,6 +65,11 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - Water (done): the river reflects the city, bridges, boats and fireworks (the scene drawn mirrored
   into a half-size picture; `?reflect=off` turns it off), takes the sunset's colour, and CityCats
   leave foam wakes.
+- Tide (trial): the river and its creeks rise and fall twice a day. As the tide goes out, a strip of
+  wet mud shows along the banks (wider where the land behind is low, narrow under steep banks) and
+  is covered again as it comes in. The water itself stays put; the mud is drawn over its edge. The
+  tide times and heights are a stand-in for now, not the real predictions for the model's day, and
+  the width of the mud is invented.
 - Sound (done, off until the Sound button): magpies at dawn, kookaburras at dawn and dusk, cicadas
   in the heat of the day, flying foxes at the roost, a mower in whichever backyard is being mown, rain, and thunder delayed by distance. Real
   recordings from Wikimedia Commons (the flying foxes from xeno-canto), fetched and prepared by `fetch_sounds.py` during the bake
