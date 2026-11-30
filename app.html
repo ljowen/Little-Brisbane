@@ -314,6 +314,7 @@ function refineCliffs(lines) {
     const n = P.length; if (n < 2) continue;
     let T = [], F = [], R = [], cum = [0];
     for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    if (cum[n - 1] < 50) continue;                             // short scraps (steps, retaining walls) only add clutter
     for (let i = 0; i < n; i++) {
       const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
       const rx = -tz, rz = tx; let top = -1e9, foot = 1e9;
@@ -323,7 +324,11 @@ function refineCliffs(lines) {
     }
     const smooth = A => A.map((v, i) => { let sum = 0, k = 0; for (let j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) { sum += A[j]; k++; } return sum / k; });
     T = smooth(T); F = smooth(F);
-    const pit = T.reduce((sum, t, i) => sum + t - F[i], 0) / n < 6, total = cum[n - 1];
+    // A pit (the dry dock) is a line that nearly closes on itself around ground no higher than its rim.
+    // Anything else is a cliff, at least 10 m high: the smoothed elevation data badly undersells them.
+    const total = cum[n - 1], closes = Math.hypot(P[0][0] - P[n - 1][0], P[0][1] - P[n - 1][1]) < total * 0.6;
+    const pit = closes && T.reduce((sum, t, i) => sum + t - F[i], 0) / n < 6;
+    if (!pit) T = T.map((t, i) => Math.max(t, F[i] + 10));
     for (let i = 0; i + 1 < n; i++) {
       const id = segs.push({ ax: P[i][0], az: P[i][1], bx: P[i + 1][0], bz: P[i + 1][1], T0: T[i], T1: T[i + 1], F0: F[i], F1: F[i + 1], pit,
                              first: i === 0, last: i === n - 2, c0: cum[i], c1: cum[i + 1], total }) - 1;
@@ -353,10 +358,10 @@ function refineCliffs(lines) {
   const heights = (x, z, h0) => {
     const n = near(x, z); if (!n) return [h0, h0];
     const g = n.g, top = g.T0 + (g.T1 - g.T0) * n.t, foot = g.F0 + (g.F1 - g.F0) * n.t, along = g.c0 + (g.c1 - g.c0) * n.t;
-    const fade = Math.min(1, along / 25, (g.total - along) / 25), d = n.d;
+    const fade = Math.min(1, along / 10, (g.total - along) / 10), d = n.d;
     let low, high;
     if (g.pit) { low = d < 40 ? h0 + (Math.min(top, foot, h0) - 9 - h0) * (d < 26 ? 1 : 1 - (d - 26) / 14) : h0; high = h0; }
-    else { low = d < 40 ? Math.min(h0, foot + (h0 - foot) * (d / 40) ** 2) : h0; high = d < 60 ? Math.max(h0, top + (h0 - top) * (d / 60) ** 2) : h0; }
+    else { low = Math.max(0, d < 40 ? Math.min(h0, foot + (h0 - foot) * (d / 40) ** 2) : h0); high = d < 60 ? Math.max(h0, top + (h0 - top) * (d / 60) ** 2) : h0; }   // never below the river
     return [h0 + (high - h0) * fade, h0 + (low - h0) * fade];
   };
   const fine = new Map();
@@ -393,12 +398,12 @@ function refineCliffs(lines) {
     }
     return { parts: [[high, 1], [low, -1]].filter(p => p[0].length >= 3), cut: cut.length === 2 ? cut : null };
   };
-  Object.assign(TERRAIN, { fine, N, faces, heightAt, split });
+  Object.assign(TERRAIN, { fine, N, faces, heightAt, split, base });
   groundAt = (x, z) => heightAt(x, z, 0);
 }
 // Cut flat triangles along the surface's own edges and lift each piece onto it, so parks and water
 // lie exactly on the land with nothing buried or floating. tris: flat [x, z, x, z, x, z, ...].
-function drape(tris, lift) {
+function drape(tris, lift, natural) {                         // natural: ignore the cliff reshaping (for water, which stays level)
   const pos = [];
   if (!TERRAIN) { for (let i = 0; i < tris.length; i += 2) pos.push(tris[i], lift, tris[i + 1]); return pos; }
   const { G, cols, rows, W, H } = TERRAIN;
@@ -414,7 +419,7 @@ function drape(tris, lift) {
   const emit = (poly, which) => {
     for (let k = 1; k + 1 < poly.length; k++) for (const q of [poly[0], poly[k], poly[k + 1]]) {
       const x = q[0] * G - W / 2, z = H / 2 - q[1] * G;
-      pos.push(x, (which ? TERRAIN.heightAt(x, z, which) : groundAt(x, z)) + lift, z);
+      pos.push(x, (natural && TERRAIN.base ? TERRAIN.base(x, z) : which ? TERRAIN.heightAt(x, z, which) : groundAt(x, z)) + lift, z);
     }
   };
   const emitSplit = poly => { for (const [part, which] of TERRAIN.split(poly, clip).parts) emit(part, which); };   // the two sides of a cliff, each on its own ground
@@ -422,7 +427,8 @@ function drape(tris, lift) {
     const tri = [0, 2, 4].map(o => [(tris[t + o] + W / 2) / G, (H / 2 - tris[t + o + 1]) / G]);
     const i0 = Math.max(0, Math.floor(Math.min(tri[0][0], tri[1][0], tri[2][0]))), i1 = Math.min(cols - 2, Math.floor(Math.max(tri[0][0], tri[1][0], tri[2][0])));
     const j0 = Math.max(0, Math.floor(Math.min(tri[0][1], tri[1][1], tri[2][1]))), j1 = Math.min(rows - 2, Math.floor(Math.max(tri[0][1], tri[1][1], tri[2][1])));
-    if (i0 === i1 && j0 === j1 && !(TERRAIN.fine && TERRAIN.fine.has(j0 * cols + i0))) {
+    const reshaped = (ci, cj) => !natural && TERRAIN.fine && TERRAIN.fine.has(cj * cols + ci);
+    if (i0 === i1 && j0 === j1 && !reshaped(i0, j0)) {
       const side = q => (q[0] - i0) + (q[1] - j0) - 1, a = side(tri[0]), b = side(tri[1]), c = side(tri[2]);
       if ((a <= 0 && b <= 0 && c <= 0) || (a >= 0 && b >= 0 && c >= 0)) { emit(tri); continue; }
     }
@@ -432,7 +438,7 @@ function drape(tris, lift) {
       for (let i = i0; i <= i1; i++) {
         const cell = i0 === i1 ? row : clip(clip(row, q => q[0] - i), q => i + 1 - q[0]);
         if (cell.length < 3) continue;
-        if (TERRAIN.fine && TERRAIN.fine.has(j * cols + i)) {  // a reshaped square: cut along its sixteen-by-sixteen grid instead
+        if (reshaped(i, j)) {                                  // a reshaped square: cut along its sixteen-by-sixteen grid instead
           const N = TERRAIN.N, w = 1 / N;
           for (let b = 0; b < N; b++) {
             const y0 = j + b * w, strip = clip(clip(cell, q => q[1] - y0), q => y0 + w - q[1]);
@@ -496,7 +502,7 @@ function builders(map) {
   };
   const SAND = ["#ead3a4", "#e2c793", "#efdcb4"].map(rgb), SLATE = ["#9aa3ad", "#b8695a", "#8f9aa3"].map(rgb);
 
-  function flatPolys(polys, y) {
+  function flatPolys(polys, y, natural) {
     const tris = [];
     for (const rings of polys) {
       const toV = r => { const a = []; for (let i = 0; i < r.length; i += 2) a.push(new THREE.Vector2(r[i], r[i + 1])); return a; };
@@ -508,7 +514,7 @@ function builders(map) {
         for (const v of ccw ? [a, b, c] : [a, c, b]) tris.push(X(v.x), Z(v.y));
       }
     }
-    const pos = drape(tris, y), g = new THREE.BufferGeometry();
+    const pos = drape(tris, y, natural), g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.computeVertexNormals();                                  // one normal per triangle, so hillsides catch the light
     return g;
@@ -3106,7 +3112,7 @@ function start(map, transit, flood) {
   addChunked(B.ribbons((map.paths || []).filter(q => q[0] === 0).map(q => q[1]), 3.2, LIFT(4)), flatMat("#e6e8eb", 4), true);   // footpaths, paler than the roads
   addChunked(B.ribbons((map.paths || []).filter(q => q[0] === 1).map(q => q[1]), 4.4, LIFT(5)), flatMat("#a9b6f5", 5), true);   // cycleways
   addChunked(B.flatPolys(map.wetland || [], LIFT(3)), flatMat("#abd29f", 3), true);   // mangroves and marsh
-  addChunked(B.flatPolys(map.water || [], LIFT(6)), M.water, true);
+  addChunked(B.flatPolys(map.water || [], LIFT(6), true), M.water, true);   // water stays level, whatever the cliffs do
   const roads = { road: [[], [], [], []], motorway: [], busway: [], foot: [] };
   for (const [cls, flags, pts] of map.roads || []) {
     if (flags & 3) continue;                                   // tunnels stay hidden; bridges are built below
