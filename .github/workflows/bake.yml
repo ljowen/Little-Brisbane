@@ -11,7 +11,7 @@ on:
         default: false
   push:
     branches: [main, greater, houses, trees, paths, houses2, terrain, extras, sights, twin, style, heroes, fixes]
-    paths: [config.py, fetch_osm.py, fetch_pbf.py, fetch_council_trees.py, fetch_council_extras.py, fetch_art.py, fetch_heritage.py, fetch_overture.py, bake.py, bake_gtfs.py, bake_flood.py, preview.html, app.html, build_preview.py, .github/workflows/bake.yml]
+    paths: [config.py, fetch_osm.py, fetch_pbf.py, fetch_council_trees.py, fetch_council_extras.py, fetch_art.py, fetch_heritage.py, fetch_overture.py, bake.py, bake_gtfs.py, bake_flood.py, fetch_sounds.py, preview.html, app.html, build_preview.py, .github/workflows/bake.yml]
   schedule:
     - cron: "0 18 * * 0"     # early Monday in Brisbane: pick up timetable changes
 
@@ -144,10 +144,35 @@ jobs:
           pip install -q numpy pillow
           python3 -u bake_flood.py 2>&1 | tee flood_log.txt
 
+      # The app's sound recordings, from Wikimedia Commons; cached, so Commons is only asked when the list changes.
+      - name: Restore the sounds
+        uses: actions/cache/restore@v4
+        with:
+          path: sounds
+          key: sounds-${{ hashFiles('fetch_sounds.py') }}
+
+      - name: Fetch the sounds
+        id: sounds
+        if: hashFiles('sounds/CREDITS.md') == ''
+        continue-on-error: true                # no sounds is better than no site
+        timeout-minutes: 20
+        run: |
+          which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
+          pip install -q numpy
+          python3 -u fetch_sounds.py
+
+      - name: Save the sounds
+        if: steps.sounds.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: sounds
+          key: sounds-${{ hashFiles('fetch_sounds.py') }}
+
       - name: Pack the preview
         if: always() && hashFiles('data/tiny_brisbane.json') != ''
         run: |
           python3 build_preview.py
+          cp -r sounds dist/ 2>/dev/null || true
           cp data/tiny_brisbane.json dist/
           cp data/tiny_transit.json data/tiny_flood.json dist/ 2>/dev/null || true
 

@@ -58,17 +58,23 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   weather is gone: instead an afternoon storm line crosses from the west at about 3:30 pm, with
   rain streaks drawn on the graphics card, lightning, umbrellas up, and roads that stay wet and
   shiny into the evening.
-- Flying foxes (done): tens of thousands leave the Indooroopilly Island roost after sunset and
-  stream out in six directions, returning before dawn. A GPU flocking simulation: each bat keeps to
-  its place in a stream, matches its neighbours' heading (from a grid every bat is splatted into each
+- Flying foxes (done): a flock of about fifty leaves the Indooroopilly Island roost after sunset and
+  heads off over the city, returning before dawn. A GPU flocking simulation: each bat keeps to
+  its place in the flock, matches its neighbours' heading (from a grid every bat is splatted into each
   frame) and spreads out of a crush. Needs WebGL 2 with float render targets.
 - Water (done): the river reflects the city, bridges, boats and fireworks (the scene drawn mirrored
   into a half-size picture; `?reflect=off` turns it off), takes the sunset's colour, and CityCats
   leave foam wakes.
 - Sound (done, off until the Sound button): magpies at dawn, kookaburras at dawn and dusk, cicadas
-  in the heat of the day, bush stone-curlews in the small hours, flying foxes at the roost, rain, and
-  thunder delayed by distance. All synthesised with the Web Audio API and placed in 3D, so it swells
-  as you zoom in.
+  in the heat of the day, flying foxes at the roost, rain, and thunder delayed by distance. Real
+  recordings from Wikimedia Commons, fetched and prepared by `fetch_sounds.py` during the bake
+  (cached; credits in `sounds/CREDITS.md` on the site), placed in 3D with the Web Audio API so they
+  swell as you zoom in. The club music is synthesised in the browser.
+- Nightlife (done): from 7 pm the Brunswick Street Mall, Boundary Street in West End and Caxton
+  Street in Paddington fill with dancers, a few fights and, later, people lying on the footpath,
+  under coloured lights, with music thumping out of each. Invented crowds on real streets.
+- Walkers in the rain hold an umbrella in their free hand and keep sipping; cyclists and scooter
+  riders sip too.
 - Share e-scooters lie on their sides beside inner-city footpaths, and a few are in the river.
 - Emergency vehicles: police cars, ambulances and fire engines among the traffic, lights flashing;
   they run red lights and drive faster. Generic liveries, no badges or lettering.
@@ -157,6 +163,7 @@ GitHub's servers. It is set up for a public repository.
 
 Map data (c) OpenStreetMap contributors, licensed under the ODbL. Regional extract by BBBike.org.
 Timetable data (c) State of Queensland (Translink), licensed under CC BY 4.0.
+Sound recordings from Wikimedia Commons (public domain, CC BY 3.0, CC BY-SA 3.0 and 4.0); see `fetch_sounds.py` for each file and author.
 Flood outlines (c) Brisbane City Council, licensed under CC BY 4.0. Peak heights from the Bureau of Meteorology.
 Extra building outlines from Overture Maps Foundation (Microsoft, Esri Community Maps), ODbL.
 Public art and heritage details from Wikipedia, CC BY-SA 4.0.
