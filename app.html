@@ -222,7 +222,7 @@ async function loadFlood() {
 let groundAt = () => 0, TERRAIN = null;
 // Three quick questions about a spot, filled in once the map is loaded: is it water, is it inside a
 // building, and is there a road here (and how wide, how high, and which way is off it)?
-let isWater = () => false, isBuilt = () => false, roadAt = () => null;
+let isWater = () => false, isBuilt = () => false, roadAt = () => null, roofNear = () => -1e9;
 // People, animals and vehicles are modelled at their real size. TOY enlarges them as the camera pulls
 // back (1 within about 400 m, up to 2.6 from 3 km), because a real-size person seen from 3 km is a speck.
 let TOY = 1;
@@ -322,6 +322,45 @@ function useGrids(map) {
     const c = Math.floor((x + W / 2) / BC), r = Math.floor((z + H / 2) / BC);
     if (c < 0 || r < 0 || c >= bc || r >= br) return false;
     const i = r * bc + c; return (built[i >> 3] >> (i & 7) & 1) === 1;
+  };
+  // Buildings of 8 m or more, in 60 m squares, so the camera can tell when it is about to go through a roof or a wall.
+  // roofNear(x, z, m): the highest roof (above sea level) of any of them within m metres of the spot, or -1e9.
+  const TC = 60, tall = new Map(), tkey = (c, r) => c * 8192 + r;
+  const file = (box, item) => { for (let r = Math.floor((box[2] + H / 2) / TC); r <= Math.floor((box[3] + H / 2) / TC); r++) for (let c = Math.floor((box[0] + W / 2) / TC); c <= Math.floor((box[1] + W / 2) / TC); c++) { const k = tkey(c, r); (tall.get(k) || tall.set(k, []).get(k)).push(item); } };
+  for (let i = 0; i < R.length; i += 6) {
+    if (R[i + 5] < 8) continue;
+    const cx = R[i] * U - W / 2, cz = H / 2 - R[i + 1] * U, hw = R[i + 2] * U / 2, hd = R[i + 3] * U / 2, reach = Math.hypot(hw, hd);
+    file([cx - reach, cx + reach, cz - reach, cz + reach], { rect: [cx, cz, hw, hd, R[i + 4] * Math.PI / 180], h: R[i + 5] + 0.3 });
+  }
+  for (const poly of map.buildings.polys || []) {
+    if (poly[0] < 8) continue;
+    const ring = poly[1], n = ring.length / 2, px = new Float32Array(n), pz = new Float32Array(n);
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < n; i++) { px[i] = ring[2 * i] * U - W / 2; pz[i] = H / 2 - ring[2 * i + 1] * U; x0 = Math.min(x0, px[i]); x1 = Math.max(x1, px[i]); z0 = Math.min(z0, pz[i]); z1 = Math.max(z1, pz[i]); }
+    file([x0, x1, z0, z1], { px, pz, h: poly[0] });
+  }
+  const gapTo = (b, x, z) => {                                 // how far the spot is outside the footprint (0 inside)
+    if (b.rect) {
+      const [cx, cz, hw, hd, a] = b.rect, dx = x - cx, dz = z - cz, ca = Math.cos(a), sa = Math.sin(a);
+      return Math.hypot(Math.max(0, Math.abs(dx * ca - dz * sa) - hw), Math.max(0, Math.abs(dx * sa + dz * ca) - hd));
+    }
+    const { px, pz } = b, n = px.length; let inside = false, best = 1e9;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      if ((pz[i] > z) !== (pz[j] > z) && x < (px[j] - px[i]) * (z - pz[i]) / (pz[j] - pz[i]) + px[i]) inside = !inside;
+      const ex = px[i] - px[j], ez = pz[i] - pz[j], l2 = ex * ex + ez * ez, t = l2 ? Math.min(1, Math.max(0, ((x - px[j]) * ex + (z - pz[j]) * ez) / l2)) : 0;
+      best = Math.min(best, Math.hypot(x - px[j] - ex * t, z - pz[j] - ez * t));
+    }
+    return inside ? 0 : best;
+  };
+  roofNear = (x, z, m) => {
+    let top = -1e9; const seen = new Set();
+    for (let r = Math.floor((z - m + H / 2) / TC); r <= Math.floor((z + m + H / 2) / TC); r++) for (let c = Math.floor((x - m + W / 2) / TC); c <= Math.floor((x + m + W / 2) / TC); c++) {
+      for (const b of tall.get(tkey(c, r)) || []) {
+        if (seen.has(b)) continue; seen.add(b);
+        if (gapTo(b, x, z) < m) top = Math.max(top, groundAt(x, z) + b.h);
+      }
+    }
+    return top;
   };
   // Road centre lines, in 40 m squares. Half-widths and surface heights match how the roads are drawn.
   const HALF = [8, 6.5, 5, 3.5, 4.5], TOP = [0.24, 0.18, 0.16, 0.14, 0.22], RC = 40, cells = new Map(), seg = [];
@@ -1396,7 +1435,16 @@ function builders(map) {
         let type = 0, sum = 0; for (let m = 0; m < MIX.length; m += 2) { sum += MIX[m + 1]; if (r < sum) { type = MIX[m]; break; } }
         const tx = hx + ca * lx + sa * lz, tz = hz - sa * lx + ca * lz, road = roadAt(tx, tz);
         if (isWater(tx, tz) || isBuilt(tx, tz) || (road && road.d < road.half + 2)) continue;       // not in the creek, the neighbour's lounge or the street
-        out.push(tx, tz, type, 0.5 + rnd(i + 25 + k) * 0.4);
+        // Not in the pool or tangled in the clothesline (the same draws makeHouses uses to place them).
+        const big = R[i + 2] > 9 && R[i + 3] > 9, hoistIn = big && rnd(i + 31) < 0.24, poolIn = big && rnd(i + 37) < 0.09;
+        if (hoistIn && Math.hypot(lx - 0.28 * w, lz + d / 2 + 3.6) < 3.6) continue;
+        if (poolIn && Math.abs(lx + 0.15 * w) < 5.5 && Math.abs(lz + d / 2 + 6.5) < 3.8) continue;
+        // A canopy that would push through a roof (its own or the neighbour's) grows smaller, or not at all.
+        let size = 0.5 + rnd(i + 25 + k) * 0.4;
+        const crowds = sz => { const rr = [6, 5.5, 7.5, 9.5, 12, 3.4, 4.2, 4][type] * sz * 0.8;   // the crown radii in makeTrees
+          for (let q = 0; q < 6; q++) { const t = q * Math.PI / 3; if (isBuilt(tx + Math.cos(t) * rr, tz + Math.sin(t) * rr)) return true; } return false; };
+        if (crowds(size)) { size = 0.5; if (crowds(size)) continue; }
+        out.push(tx, tz, type, size);
       }
     }
     return out;
@@ -2769,7 +2817,7 @@ function makeHouses(map, scene) {
     k.box(0, 0.4, 0, 1, 0.52, 1, "#ffffff");                                                       // walls
     roofOn(k, 0.64, 1, 0.56, 0.58, 0.2);
     const v = new THREE.BufferGeometry();                                                          // verandah roof, sloping off the front
-    v.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0.62, 0.5, 0.5, 0.62, 0.5, 0.5, 0.5, 0.8, -0.5, 0.62, 0.5, 0.5, 0.5, 0.8, -0.5, 0.5, 0.8], 3));
+    v.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0.62, 0.5, 0.5, 0.5, 0.8, 0.5, 0.62, 0.5, -0.5, 0.62, 0.5, -0.5, 0.5, 0.8, 0.5, 0.5, 0.8], 3));   // wound to face up, or it vanishes from above
     v.computeVertexNormals(); k.add(v, "#eeeeee", true);
     k.box(0, 0.15, 0.65, 1, 0.03, 0.3, "#f3ead8");                                                 // verandah floor, in the wall colour
     mark(() => {
@@ -2781,6 +2829,11 @@ function makeHouses(map, scene) {
     });
     const g = k.done();
     for (const [from, to] of fixed) setTint(g, from, to, 2);
+    // The mapped outline already takes in the verandah and the steps, so squeeze the whole house, verandah and
+    // all, front to back into the outline instead of letting the verandah stick out over the footpath.
+    const P = g.attributes.position.array;
+    for (let i = 2; i < P.length; i += 3) P[i] = (P[i] + 0.5) / 1.42 - 0.5;
+    g.computeVertexNormals();
     return g;
   })();
   const block = (() => {                                       // a taller small building, with rows of windows
@@ -2836,7 +2889,11 @@ function makeHouses(map, scene) {
       k.box(0, 0.2, 0.505, 0.86, 0.36, 0.012, "#a9cfe6", 5);                                        // shop window
       for (const x of [-0.25, 0.25]) k.box(x, 0.7, 0.505, 0.22, 0.12, 0.012, "#a9cfe6", 5);
     });
-    return setTint(k.done(), f[0], f[1], 2);
+    // Keep the awning inside the mapped outline too, or on a narrow street it reaches over the traffic.
+    const g = setTint(k.done(), f[0], f[1], 2), P = g.attributes.position.array;
+    for (let i = 2; i < P.length; i += 3) P[i] = (P[i] + 0.5) / 1.25 - 0.5;
+    g.computeVertexNormals();
+    return g;
   })();
   // A warehouse or works: low steel walls, a shallow gable roof, roller doors on the front.
   const works = (() => {
@@ -2928,9 +2985,19 @@ function makeHouses(map, scene) {
       if (isWing(i) || (kindAt(i) & 7) > 1) continue;             // one set of bins per house
       const hx = R[i] * U - W / 2, hz = H / 2 - R[i + 1] * U, lids = lidsOut(suburbAt(hx, hz), dayOffset);
       if (!lids) continue;
-      const [w, d, a] = houseFrame(R, i, U, W, H);
-      const fx = Math.sin(a), fz = Math.cos(a), sx = Math.cos(a), sz = -Math.sin(a), out = d / 2 + d * 0.3 + 3.5;   // out past the verandah, toward the street
-      lids.forEach((lid, k) => spots.push(hx + fx * out + sx * (k * 1.9 - 1.9), hz + fz * out + sz * (k * 1.9 - 1.9), a, lid));
+      // On the verge just back from the kerb of the nearest street, on the house's own side, in a row along it.
+      // A house with no street in reach, or whose kerb spot lands on another road or a building, keeps its bins in.
+      const r = roadAt(hx, hz);
+      if (!r || r.d < r.half + 2.2) continue;
+      const nx = r.nx, nz = r.nz, back = r.d - r.half - 1.4, cx = hx - nx * back, cz = hz - nz * back, tx = -nz, tz = nx;
+      const face = Math.atan2(-nx, -nz) + (rnd(i + 51) - 0.5) * 0.5;   // turned to the street, not quite square
+      let clear = true;
+      for (let k = 0; k < lids.length && clear; k++) {
+        const x = cx + tx * (k * 1.3 - 1.3), z = cz + tz * (k * 1.3 - 1.3), q2 = roadAt(x, z);
+        if (isBuilt(x, z) || isWater(x, z) || (q2 && q2.d < q2.half + 0.9)) clear = false;
+      }
+      if (!clear) continue;
+      lids.forEach((lid, k) => spots.push(cx + tx * (k * 1.3 - 1.3), cz + tz * (k * 1.3 - 1.3), face + (rnd(i + 53 + k) - 0.5) * 0.4, lid));
     }
     if (!spots.length) return null;
     const mesh = new THREE.InstancedMesh(binShape, binMat, spots.length / 4);
@@ -3275,20 +3342,27 @@ function makeStreets(map, scene, B, addChunked) {
   }
   // --- along the streets: timber poles with a lamp and two wires on back streets, steel lamp posts on main roads ---
   const lines = [], CELL = 300, grid = new Map();
+  // The city centre and South Bank have their power underground: steel lamp posts there, not timber poles and wires.
+  const b = map.meta.bbox, centre = [(153.0245 - b[1]) / (b[3] - b[1]) * W - W / 2, H / 2 - (-27.4715 - b[0]) / (b[2] - b[0]) * H];
   for (const [cls, flags, pts] of map.roads || []) {
     if (cls < 1 || cls > 3 || (flags & 11) || pts.length < 4) continue;
     const T = B.track(pts); if (T.length < 50) continue;
-    const i = lines.push({ T, back: cls === 3, side: [0, 9, 7.5, 5.6][cls], seed: rnd(lines.length + 17) }) - 1;
+    const mid = T.at(T.length / 2), inner = Math.hypot(mid[0] - centre[0], mid[1] - centre[1]) < 1400;
+    const i = lines.push({ T, back: cls === 3 && !inner, side: [0, 9, 7.5, cls === 3 && inner ? 4.6 : 5.6][cls], seed: rnd(lines.length + 17) }) - 1;
     for (let d = 0; d <= T.length; d += 150) { const c = T.at(d), k = Math.floor(c[0] / CELL) + "," + Math.floor(c[1] / CELL), list = grid.get(k) || grid.set(k, []).get(k); if (list[list.length - 1] !== i) list.push(i); }
   }
   const timber = Kit().limb(V(0, 0, 0), V(0, 10, 0), 0.3, 0.2, "#8a6f55", 5).box(0, 9.3, 0, 0.25, 0.25, 2.6, "#8a6f55").limb(V(0, 8.2, 0), V(2.6, 8.9, 0), 0.09, 0.07, "#8f959d", 4).done();
   const post = Kit().limb(V(0, 0, 0), V(0, 10.5, 0), 0.22, 0.14, "#9aa1ab", 5).limb(V(0, 10.4, 0), V(2.8, 11, 0), 0.1, 0.08, "#9aa1ab", 4).done();
   const head = new THREE.BoxGeometry(1.5, 0.3, 0.7), disc = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), box = new THREE.BoxGeometry(1, 1, 1);
-  const lampMat = new THREE.MeshBasicMaterial({ color: "#d9dde2" }), glowMat = new THREE.MeshBasicMaterial({ color: "#000000", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 });
+  // Each lamp's pool of light fades out from the middle instead of ending in a hard edge.
+  const soft = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.45, "rgba(255,255,255,0.75)"); g.addColorStop(0.8, "rgba(255,255,255,0.22)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const lampMat = new THREE.MeshBasicMaterial({ color: "#d9dde2" }), glowMat = new THREE.MeshBasicMaterial({ color: "#000000", map: soft, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 });
   const wireMat = new THREE.MeshBasicMaterial({ color: "#4f5560" });
   const inst = (geo, mat, n, shadow) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = !!shadow; scene.add(m); return m; };
   const poles = inst(timber, steel, 520, true), posts = inst(post, steel, 520, true), heads = inst(head, lampMat, 1040), glows = inst(disc, glowMat, 1040), wires = inst(box, wireMat, 1100);
-  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), X1 = new THREE.Vector3(1, 0, 0), dir = new THREE.Vector3(), day = new THREE.Color("#d9dde2"), lit = new THREE.Color("#ffe2a6");
+  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), X1 = new THREE.Vector3(1, 0, 0), dir = new THREE.Vector3(), tilt = new THREE.Vector3(), day = new THREE.Color("#d9dde2"), lit = new THREE.Color("#ffe2a6");
   // The spans of wire drawn just now, for the possums that walk them at night: "line:pole:side" → the span
   // from the pole before to this one, its ends at the top of the wire.
   const spans = new Map();
@@ -3311,12 +3385,20 @@ function makeStreets(map, scene, B, addChunked) {
             if ((c[0] - view.tx) ** 2 + (c[1] - view.tz) ** 2 > R * R) { prev = null; continue; }
             const p0 = T.at(d - 2), p1 = T.at(d + 2); let tx = p1[0] - p0[0], tz = p1[1] - p0[1]; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
             const sgn = L.back ? 1 : (n % 2 ? 1 : -1), x = c[0] + tz * L.side * sgn, z = c[1] - tx * L.side * sgn, gy = groundAt(x, z);
+            if (isBuilt(x, z) || isWater(x, z)) { prev = null; continue; }   // not through a shop front or into the creek
             const turn = Math.atan2(sgn * tx, -sgn * tz);       // the lamp arm reaches back over the road
             quat.setFromAxisAngle(UP, turn); scl.set(1, 1, 1);
             if (L.back) { if (nPole >= 520) break; poles.setMatrixAt(nPole++, m4.compose(pos.set(x, gy, z), quat, scl)); }
             else { if (nPost >= 520) break; posts.setMatrixAt(nPost++, m4.compose(pos.set(x, gy, z), quat, scl)); }
             const reach = L.back ? 2.9 : 3.1, hy = gy + (L.back ? 8.9 : 11), hx = x - tz * sgn * reach, hz = z + tx * sgn * reach;
-            if (nHead < 1040) { heads.setMatrixAt(nHead, m4.compose(pos.set(hx, hy, hz), quat, scl)); scl.set(11, 1, 11); glows.setMatrixAt(nHead++, m4.compose(pos.set(hx, groundAt(hx, hz) + 0.4, hz), quat, scl)); }
+            if (nHead < 1040) {
+              heads.setMatrixAt(nHead, m4.compose(pos.set(hx, hy, hz), quat, scl));
+              const gh = groundAt(hx, hz);                      // the pool of light lies on the slope, not through it
+              tilt.set(groundAt(hx - 4, hz) - groundAt(hx + 4, hz), 8, groundAt(hx, hz - 4) - groundAt(hx, hz + 4)).normalize();
+              quat.setFromUnitVectors(UP, tilt); scl.set(13, 1, 13);
+              glows.setMatrixAt(nHead++, m4.compose(pos.set(hx, gh + 0.4, hz), quat, scl));
+              quat.setFromAxisAngle(UP, turn); scl.set(1, 1, 1);
+            }
             if (L.back && prev) for (const off of [-1.1, 1.1]) {     // two wires from the last pole to this one
               if (nWire >= 1100) break;
               const ax = prev[0] + tz * off, az = prev[2] - tx * off, bx = x + tz * off, bz = z - tx * off;
@@ -6507,7 +6589,7 @@ function start(map, transit, flood) {
   const marker = new THREE.Mesh(new THREE.ConeGeometry(13, 30, 4), new THREE.MeshBasicMaterial({ color: "#8a5fd0" }));
   marker.rotation.x = Math.PI; marker.visible = false; scene.add(marker);
   const follow = { id: -1 };
-  const MODE = { ferry: "Ferry", rail: "Train", metro: "Metro" };
+  const MODE = { ferry: "Ferry", rail: "Train", metro: "Metro", bus: "Bus" };
   function setFollow(v) {
     follow.id = v ? v.id : -1; marker.visible = !!v;
     $("follow").style.display = v ? "flex" : "none";
@@ -6632,6 +6714,20 @@ function start(map, transit, flood) {
     view.gy = view.gy === undefined ? gy : view.gy + (gy - view.gy) * 0.2;
     if (Math.abs(gy - view.gy) > 0.5) invalidate();
     camera.position.y += view.gy;
+    // Keep the camera out of hills and buildings: it rises over whatever is in the way (quickly) and settles back
+    // down once clear (slowly), so a low pass along a street glides over a tower instead of passing through it.
+    {
+      const cx = camera.position.x, cz = camera.position.z, nat = camera.position.y, mb = camera.near * 0.7 + 2, m = camera.near * 0.5 + 3;
+      let need = roofNear(cx, cz, mb) + mb;
+      for (const f of [1, 0.8, 0.6]) {                         // and the near end of the line of sight clears the ground
+        const gx = view.tx + (cx - view.tx) * f, gz = view.tz + (cz - view.tz) * f;
+        need = Math.max(need, view.gy + (groundAt(gx, gz) - view.gy) / f + m);   // clearance shrinks toward the target
+      }
+      const want = Math.max(0, need - nat), lift = view.lift || 0;
+      view.lift = lift + (want - lift) * (want > lift ? 0.4 : 0.08);
+      if (Math.abs(want - view.lift) > 0.05) invalidate();
+      camera.position.y += view.lift;
+    }
     camera.updateProjectionMatrix(); camera.lookAt(view.tx, view.gy, view.tz);
     camera.updateMatrixWorld();
     const wantLines = view.dist < 4200;                        // further out the paint is thinner than a pixel
@@ -6966,7 +7062,7 @@ function start(map, transit, flood) {
   DARK.addEventListener("change", setTable);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
   setTable(); resize();
-  window.tinyBrisbane = { TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
+  window.tinyBrisbane = { TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, view, invalidate, renderer, scene, camera, map, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
