@@ -66,7 +66,7 @@ Notes on section 1:
 | 5 | **A model on a table.** Zoomed out it is a flat tile on a gradient. Give it a timber edge, a soil cross-section and a small brass plaque. | M | ★★★ | **Done** |
 | 6 | **Distance haze and a real sky**: soft horizon, a few clouds, stars and the Southern Cross when you tilt up at night. | M | ★★★ | **Done** |
 | 7 | **Sunset river** is a flat salmon sheet. Add a glitter path toward the sun. | S–M | ★★ | |
-| 8 | **Night roads** read as solid tan ribbons from afar. Dim them so the lit windows carry the scene. | S | ★★ | |
+| 8 | **Night roads** read as solid tan ribbons from afar. Dim them so the lit windows carry the scene. | S | ★★ | **Done** |
 | 9 | **Phone layout.** The bar and cards cover about a third of the screen. Fold the secondary chips behind a "More". | M | ★★ | |
 | 10 | **Share card and icon.** No preview image, description or home-screen icon. | S | ★★ | |
 
@@ -114,7 +114,7 @@ All hang off `clock.t`.
 | 6 | Night | **Possums walking the power lines**; **curlews** frozen in car parks, wailing | S–M | ★★★ | |
 | 7 | After rain | **Cane toads and geckos** under the street lights | S | ★★ | |
 | 8 | Dawn | **Hot-air balloons** drifting over the western suburbs | S | ★★ | |
-| 9 | Night | **Story Bridge lit maroon**, the Wheel lit, a beam sweeping from the Skyneedle | S | ★★★ | |
+| 9 | Night | **Story Bridge lit maroon**, the Wheel lit, a beam sweeping from the Skyneedle | S | ★★★ | **Done** |
 | 10 | Afternoon | **Backyard cricket** with a wheelie bin for stumps; sprinklers; washing snatched off the line when the storm hits | M | ★★ | |
 | 11 | Flood, back to Dry | **The Mud Army**: people in gumboots with brooms for a minute after the 2011 water goes | M | ★★★ | **Done** |
 | 12 | Midday | **Paddle-wheeler** on a lunch cruise from Eagle Street | M | ★★ | |
@@ -157,11 +157,13 @@ Notes on section 4:
 Done: the jank pass (section 1, items 1–11 and 15–17), the look pass (2.1, 2.2, 2.3, 2.5, 2.6), the bin story and the
 plaques and spotter's guide.
 
+Done since: the sky (2.6) with a Brisbane sunset, afterglow and stars with the real Southern Cross; the Story
+Bridge lit maroon and the Wheel lit (4.9); dimmer night roads (2.8). The camera can now tilt right down to the
+horizon to see the sky.
+
 Next, in this order:
-1. **Night and sky**: 4.9 (the Story Bridge lit, the Wheel lit), stars and the Southern Cross (2.6), dimmer
-   night roads (2.8).
-2. **Brisbane in the details**: jacaranda petals (3.7), storm extras (3.8), lorikeets roosting (4.3), possums on
+1. **Brisbane in the details**: jacaranda petals (3.7), storm extras (3.8), lorikeets roosting (4.3), possums on
    the wires (4.6), the hand-built landmarks (5.8).
-3. **Link to a view** (3.4), so people can send each other a spot they found.
-4. **The rest of the jank**: 1.12 (squares of houses and trees swapping), 1.13 (walkers through poles, queues),
+2. **Link to a view** (3.4), so people can send each other a spot they found.
+3. **The rest of the jank**: 1.12 (squares of houses and trees swapping), 1.13 (walkers through poles, queues),
    1.14 (Riverfire and sport on the clock), 1.18 (trains off their track).
