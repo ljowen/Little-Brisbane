@@ -83,6 +83,14 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   they run red lights and drive faster. Generic liveries, no badges or lettering.
 - Streets and services (done): grey roads with white lines, street lights and timber power poles
   along the streets, real transmission lines and towers, and every bus route on the timetable.
+- Bridges and junctions (done): roads and tracks are cut at every junction in the bake (keeping
+  OpenStreetMap's `layer` tag), so cars turn wherever roads meet instead of vanishing, and turn
+  around at dead ends. The app then works out every bridge's height at once: decks meet where they
+  join, the higher layer passes over the lower with room for a toy train underneath, river crossings
+  clear the water, and the roads and tracks leading on climb on embankments at a steady grade.
+  Trains, Metro and buses take their height from the mapped line they run along, so a bus under a
+  flyover stays on the street, and they vanish only in tunnels and under roofs. The heights are
+  invented (OpenStreetMap says which way goes over which, not how high); the order is real.
 
 ## Live positions
 

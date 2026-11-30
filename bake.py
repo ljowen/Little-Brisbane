@@ -12,11 +12,13 @@ of the box. Point lists are flat: [x0, y0, x1, y1, ...].
   meta       box, unit, size, counts, attribution
   water      [polygon, ...]   polygon = [outer_ring, hole, ...], rings not closed
   green      same shape as water
-  roads      [[class, flags, points], ...]
+  roads      [[class, flags, points, layer], ...]
                class: 0 motorway/trunk, 1 primary, 2 secondary/tertiary,
                       3 local street, 4 busway, 5 foot or cycle bridge
                flags: 1 = bridge, 2 = tunnel, 4 = covered (under a roof)
-  rail       [[flags, points], ...]
+               layer: OpenStreetMap's layer tag (which of two crossing ways is on top), 0 if none
+               Lines are cut at every junction, so lines that meet share an end point.
+  rail       [[flags, points, layer], ...]      cut at junctions, like roads
   ferry      [points, ...]                      ferry route lines
   buildings  packed: base64 of 8 bytes per small building when there are many (see building_layer),
              otherwise
@@ -498,11 +500,42 @@ def lines_of(geom):
     return [l for g in getattr(geom, "geoms", []) for l in lines_of(g)]
 
 
-def merge_clip(lines, tol):
-    """Join end-to-end lines, clip to the box, simplify. Returns flat lists."""
+def node_key(p):
+    return (round(p[0], 2), round(p[1], 2))
+
+
+def junctions_of(lines):
+    """Points where three or more line ends meet, or where a line passes through another's end or
+    middle: the network's junctions. Lines are cut there, so every junction is an end of each line at
+    it, and the app can tell which lines meet (for traffic) and which only cross (for bridges)."""
+    degree = {}
+    for line in lines:
+        cs = list(line.coords)
+        for i, p in enumerate(cs):
+            k = node_key(p)
+            degree[k] = degree.get(k, 0) + (1 if i in (0, len(cs) - 1) else 2)
+    return {k for k, d in degree.items() if d >= 3}
+
+
+def split_at(line, cuts):
+    """Cut a line at each of its inner points that is a junction."""
+    cs, out, start = list(line.coords), [], 0
+    for i in range(1, len(cs) - 1):
+        if node_key(cs[i]) in cuts:
+            out.append(LineString(cs[start:i + 1]))
+            start = i
+    out.append(LineString(cs[start:]))
+    return out
+
+
+def merge_clip(lines, tol, cuts=None):
+    """Join end-to-end lines, cut them at junctions (if given), clip to the box, simplify.
+    Returns flat lists."""
     if not lines:
         return []
     merged = linemerge(MultiLineString(lines)) if len(lines) > 1 else lines[0]
+    if cuts:
+        merged = MultiLineString([p for l in lines_of(merged) for p in split_at(l, cuts)])
     out = []
     for l in lines_of(merged.intersection(BOX)):
         pts = flat(l.simplify(tol).coords)
@@ -532,23 +565,33 @@ def flags_of(tags):
     return f
 
 
+def layer_of(tags):
+    """OpenStreetMap's layer tag: which of two crossing ways is on top. 0 when missing or odd."""
+    try:
+        return max(-5, min(5, int(round(float(str(tags.get("layer", "0")).split(";")[0])))))
+    except ValueError:
+        return 0
+
+
 def road_layer(elements):
-    groups = {}
+    groups, every = {}, []
     for el in elements:
         tags = el.get("tags", {})
         cls = ROAD_CLASS.get(tags.get("highway"))
         line = element_line(el) if el["type"] == "way" else None
         if cls is None or line is None:
             continue
-        groups.setdefault((cls, flags_of(tags)), []).append(line)
+        groups.setdefault((cls, flags_of(tags), layer_of(tags)), []).append(line)
+        every.append(line)
+    cuts = junctions_of(every)
     out = []
-    for (cls, fl), lines in sorted(groups.items()):
-        out += [[cls, fl, pts] for pts in merge_clip(lines, config.TOL_LINE)]
+    for (cls, fl, layer), lines in sorted(groups.items()):
+        out += [[cls, fl, pts, layer] for pts in merge_clip(lines, config.TOL_LINE, cuts)]
     return out
 
 
 def rail_layer(elements):
-    groups = {}
+    groups, every = {}, []
     for el in elements:
         tags = el.get("tags", {})
         if el["type"] != "way" or tags.get("railway") not in ("rail", "light_rail"):
@@ -557,10 +600,12 @@ def rail_layer(elements):
             continue
         line = element_line(el)
         if line is not None:
-            groups.setdefault(flags_of(tags), []).append(line)
+            groups.setdefault((flags_of(tags), layer_of(tags)), []).append(line)
+            every.append(line)
+    cuts = junctions_of(every)
     out = []
-    for fl, lines in sorted(groups.items()):
-        out += [[fl, pts] for pts in merge_clip(lines, config.TOL_LINE)]
+    for (fl, layer), lines in sorted(groups.items()):
+        out += [[fl, pts, layer] for pts in merge_clip(lines, config.TOL_LINE, cuts)]
     return out
 
 
