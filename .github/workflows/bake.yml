@@ -11,7 +11,7 @@ on:
         default: false
   push:
     branches: [main, greater, houses, trees, paths, houses2, terrain, extras, sights, twin, style, heroes, fixes]
-    paths: [config.py, fetch_osm.py, fetch_pbf.py, fetch_council_trees.py, fetch_council_extras.py, fetch_art.py, fetch_heritage.py, fetch_overture.py, bake.py, bake_gtfs.py, bake_flood.py, fetch_sounds.py, preview.html, app.html, build_preview.py, .github/workflows/bake.yml]
+    paths: [config.py, fetch_osm.py, fetch_pbf.py, fetch_council_trees.py, fetch_council_extras.py, fetch_art.py, fetch_heritage.py, fetch_overture.py, bake.py, bake_gtfs.py, bake_flood.py, fetch_sounds.py, 'sounds_src/**', preview.html, app.html, build_preview.py, .github/workflows/bake.yml]
   schedule:
     - cron: "0 18 * * 0"     # early Monday in Brisbane: pick up timetable changes
 
@@ -149,7 +149,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: sounds
-          key: sounds-${{ hashFiles('fetch_sounds.py') }}
+          key: sounds-${{ hashFiles('fetch_sounds.py', 'sounds_src/**') }}
 
       - name: Fetch the sounds
         id: sounds
@@ -166,7 +166,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: sounds
-          key: sounds-${{ hashFiles('fetch_sounds.py') }}
+          key: sounds-${{ hashFiles('fetch_sounds.py', 'sounds_src/**') }}
 
       - name: Pack the preview
         if: always() && hashFiles('data/tiny_brisbane.json') != ''

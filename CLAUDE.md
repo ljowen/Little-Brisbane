@@ -11,7 +11,8 @@
 - `app.html` is the whole three.js app (one file, three.js r128 from cdnjs). `bake*.py` and `fetch_*.py`
   build `tiny_brisbane.json`, `tiny_transit.json` and `tiny_flood.json`, which land on the `baked` branch.
 - `fetch_sounds.py` downloads the sound recordings from Wikimedia Commons and prepares them (ffmpeg, numpy);
-  the bake workflow runs it, caches `sounds/` keyed on the script, and ships it with the site. Commons
+  the bake workflow runs it, caches `sounds/` keyed on the script and `sounds_src/`, and ships it with the site.
+  Originals committed to `sounds_src/` (named `magpie-1.ogg` and so on) are used instead of downloading. Commons
   rate-limits cloud sessions hard, so test the app locally with stand-in MP3s under `sounds/`.
 - Python self-tests: `python3 tests/test_bake.py` and `python3 tests/test_gtfs.py`.
 

@@ -1,6 +1,7 @@
 """Fetch the app's sound recordings from Wikimedia Commons and get them ready for the web.
 
-Writes sounds/*.mp3 and sounds/CREDITS.md. Needs ffmpeg and numpy. The bake workflow runs it and caches
+Writes sounds/*.mp3 and sounds/CREDITS.md. Any original already in sounds_src/ (named as below, e.g.
+sounds_src/magpie-1.ogg) is used as it is; the rest are downloaded. Needs ffmpeg and numpy. The bake workflow runs it and caches
 the results (keyed on this file), so Commons is only asked again when the list here changes.
 
 Every recording is freely licensed (public domain, CC BY or CC BY-SA); the credits name each one.
@@ -27,7 +28,7 @@ SOUNDS = [
     ("thunder-2", "thunder", 12, C + "7/75/Thunder_crack_2B.ogg", "Thunder crack 2B.ogg", "CC BY-SA 4.0", "Jud McCranie"),
     ("thunder-3", "thunder", 12, C + "1/13/Booming_Thunder_2023-10-09_2-07-34_am.ogg", "Booming Thunder 2023-10-09 2-07-34 am.ogg", "CC BY-SA 4.0", "KTerPalmers"),
 ]
-OUT, RAW = "sounds", os.path.join("data", "raw", "sounds")
+OUT, RAW = "sounds", "sounds_src"                             # originals can be committed to sounds_src/ by hand
 RATE = 44100
 
 
