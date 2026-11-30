@@ -47,7 +47,10 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - Sights and local life (done): the Wheel of Brisbane, swimmers at Streets Beach, the Milton
   brewery, the Skyneedle, Kangaroo Point cliffs with climbers, cricket on the real cricket grounds,
   anglers on the piers, dogs in the council's off-leash areas, wheelie bins out on the council's
-  collection days, bull sharks, bearded dragons, and a Riverfire button with fireworks and a low
+  collection days, bull sharks, bearded dragons that waddle with a swinging tail, magpies that
+  forage and (in swooping season) chase cyclists with cable-tied helmets, kookaburras laughing from
+  low branches at dawn and dusk, possums out at night climbing the trees, a State of Origin match
+  (Queensland against New South Wales) under lights at Suncorp Stadium, and a Riverfire button with fireworks and a low
   C-17 pass. Public art (OpenStreetMap, council data and Wikipedia's list) and heritage places
   (Wikipedia's Heritage of Brisbane category) are marked and labelled.
 

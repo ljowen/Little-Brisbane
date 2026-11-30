@@ -147,7 +147,7 @@
     <li>Live swaps the timetable for where ferries, trains, Metro and buses really are. Without a relay of your own it is a snapshot a few minutes old.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The map, the timetable and the sun's path are real. People, animals and vehicles are their real size when you zoom in close, and grow as you pull back so you can still see them. Most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census; so are the cyclists and the pairs doubling on lime-green scooters, tinnies in hand. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. The William Jolly, Eleanor Schonell, Goodwill, Kurilpa, Merivale, Walter Taylor, Indooroopilly railway, Albert, Kangaroo Point and Neville Bonner bridges are each given the shape of their real structure, stylised and sized from the map. Backyard trees, clotheslines and pools are placed by rule behind real houses. A handful of local legends are tucked around the map for you to find. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
+  <p>The map, the timetable and the sun's path are real. People, animals and vehicles are their real size when you zoom in close, and grow as you pull back so you can still see them. Most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census, though their skin tones are mixed roughly in line with the 2021 Census ancestry figures; so are the cyclists and the pairs doubling on lime-green scooters, tinnies in hand. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the magpies, the kookaburras, the possums, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds and a State of Origin match, Queensland against New South Wales, is always on at Suncorp Stadium (the score is invented), anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. The William Jolly, Eleanor Schonell, Goodwill, Kurilpa, Merivale, Walter Taylor, Indooroopilly railway, Albert, Kangaroo Point and Neville Bonner bridges are each given the shape of their real structure, stylised and sized from the map. Backyard trees, clotheslines and pools are placed by rule behind real houses. A handful of local legends are tucked around the map for you to find. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>Riverfire is a re-creation of the fireworks night, with a C-17 Globemaster flying low along the river as the Air Force has done at the real event. It is not live and not a schedule.</p>
   <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
@@ -225,7 +225,14 @@ const PERSON = 0.37, CAR = 0.46, BIRD = 0.27;
 // Skin tones for every figure, and a helper that lets an instanced figure take a skin tone per copy:
 // skin-coloured parts follow a per-copy colour, the shirt keeps its tint, everything else stays fixed.
 const SKIN_TONES = ["#f6d7bf", "#ecc09c", "#dcae86", "#c99064", "#b0784e", "#93603c", "#74472b", "#55331f"].map(c => new THREE.Color(c));
-const skinOf = seed => SKIN_TONES[Math.floor((((seed * 9301 + 49297) % 233280) / 233280) * SKIN_TONES.length + SKIN_TONES.length) % SKIN_TONES.length];
+// How often each tone turns up, roughly following Brisbane's 2021 Census ancestry: mostly English,
+// Australian, Irish, Scottish and German (lighter tones), then Chinese and other East and Southeast
+// Asian, Indian and other South Asian, Aboriginal and Torres Strait Islander, Pacific Islander and
+// African (medium to darker). Ancestry is not skin colour, so this is only a rough guide.
+const SKIN_SHARE = [0.27, 0.29, 0.19, 0.09, 0.06, 0.05, 0.03, 0.02];
+const skinPick = u => { let k = 0; for (; k < SKIN_SHARE.length - 1; k++) { u -= SKIN_SHARE[k]; if (u < 0) break; } return SKIN_TONES[k]; };   // u: 0 to 1
+const randomSkin = () => skinPick(Math.random());
+const skinOf = seed => skinPick(((((seed * 9301 + 49297) % 233280) + 233280) % 233280) / 233280);
 let skinMaterial = null;
 function skinnable(m) {
   const src = m.geometry; if (!src.attributes.color || !src.attributes.tint) return m;
@@ -1661,7 +1668,13 @@ function bikeModel() {
   k.add(new THREE.CylinderGeometry(0.17, 0.17, 0.46, 8).translate(1.3, 3.15, -0.8), "#e6b422");
   k.limb(V(-0.5, 2.4, 0.3), V(0.3, 1.2, 0.3), 0.3, 0.22, "#2e3848", 5).limb(V(-0.5, 2.4, -0.3), V(0.0, 1.5, -0.3), 0.3, 0.22, "#2e3848", 5);
   k.blob(1.2, 4.3, 0, 0.5, 1, "#dcae86", 1).blob(1.15, 4.52, 0, 0.56, 0.6, "#f2c230", 0);          // helmet
-  return [k.done()];
+  const plain = k.done();
+  // The Brisbane answer to magpie season: cable ties sticking up out of the helmet like a crest.
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4, r = 0.18 + (i % 3) * 0.14, x = 1.15 + Math.cos(a) * r, z = Math.sin(a) * r * 1.3;
+    k.limb(V(x, 4.72, z), V(x + (x - 1.15) * 0.9, 5.45, z * 1.9), 0.035, 0.03, "#1b1b1b", 3);
+  }
+  return [plain, k.done()];
 }
 // A lime-green share scooter (no logo) carrying two: the one in front steering one-handed with a tinnie
 // in the other, the one behind holding on with a tinnie of their own. Same model units as the bike.
@@ -2356,12 +2369,23 @@ function makeEggs(map, scene, B, worldOf, story) {
   const street = onStreet(worldOf(-27.4571, 153.0336));
   const meal = street ? [street.x + street.tz * 2.2, street.z - street.tx * 2.2] : worldOf(-27.4571, 153.0336), beacons = [];
   if (inMap(meal)) {
-    const k = Kit().add(new THREE.CylinderGeometry(1.5, 1.5, 0.12, 14).translate(0, 1.5, 0), "#f7f4ee").limb(V(0, 0, 0), V(0, 1.45, 0), 0.25, 0.12, "#8a8f96", 5);
-    k.add(new THREE.CylinderGeometry(0.75, 0.75, 0.05, 12).translate(0, 1.6, 0), "#c9483a");                         // lazy Susan
-    [[0.45, 0, "#e9b44c"], [-0.3, 0.4, "#c2552d"], [-0.25, -0.45, "#7fae5a"], [0.95, 0.75, "#f4efe6"], [-1.0, 0.3, "#f4efe6"]].forEach(([x, z, c]) => {
-      k.add(new THREE.CylinderGeometry(0.3, 0.22, 0.14, 10).translate(x, 1.7, z), "#fbfbf9"); k.blob(x, 1.8, z, 0.2, 0.6, c, 0); });
-    for (const a of [0.6, 3.7]) { const x = Math.cos(a) * 2.2, z = Math.sin(a) * 2.2; k.box(x, 0.9, z, 0.9, 0.1, 0.9, "#b0412f").box(x * 1.18, 1.5, z * 1.18, 0.9, 1.2, 0.12, "#b0412f"); }
-    put(k.done(), meal, 0.5);
+    // Three people in blue standing on the footpath outside the restaurant, facing its door.
+    // The restaurant is on whichever side of the street has a building close by.
+    if (street) {
+      const nx = street.tz, nz = -street.tx, r = roadAt(street.x, street.z), off = (r ? r.half : 4) + 2.2;
+      const sgn = [1, -1].map(g => { let n = 0; for (let d = 6; d <= 24; d += 3) if (isBuilt(street.x + nx * g * d, street.z + nz * g * d)) n++; return n; }).reduce((p, q) => p >= q ? 1 : -1);
+      const blue = "#2a4f8f", navy = "#1c2f52", skins = ["#c99064", "#ecc09c", "#74472b"];
+      const face = Math.atan2(-nz * sgn, nx * sgn);              // looking at the shopfront
+      [-1.4, 0, 1.4].forEach((along, i) => {
+        const k = Kit(), skin = skins[i];
+        for (const z of [0.36, -0.36]) k.limb(V(0, 2.15, z), V(0, 0, z * 1.1), 0.36, 0.28, navy, 5).box(0.18, 0.08, z * 1.1, 0.85, 0.16, 0.4, "#1b1b1b");
+        k.limb(V(0, 2.0, 0), V(0, 3.75, 0), 0.6, 0.7, blue, 6);                                                     // blue shirt
+        for (const z of [0.85, -0.85]) k.limb(V(0, 3.6, z), V(0.05 + (i === 1 ? 0.6 : 0.1), 2.3, z * 1.02), 0.22, 0.18, blue, 4).blob(0.1 + (i === 1 ? 0.6 : 0.05), 2.2, z, 0.17, 1, skin, 0);
+        k.blob(0, 4.3, 0, 0.5, 1, skin, 1).blob(-0.05, 4.62, 0, 0.5, 0.45, "#2b2219", 0);
+        const x = street.x + nx * sgn * off + street.tx * along * 0.9 - nx * sgn * (i === 1 ? 0.5 : 0), z = street.z + nz * sgn * off + street.tz * along * 0.9 - nz * sgn * (i === 1 ? 0.5 : 0);
+        put(k.done(), [x, z], PERSON, face + (i - 1) * 0.25);
+      });
+    }
     // And a police car pulled up beside it, lights going. Plain white with a blue stripe: no badge or lettering.
     const car = street ? [street.x + street.tx * 4.5 - street.tz * 0.8, street.z + street.tz * 4.5 + street.tx * 0.8] : [meal[0] + 9.5, meal[1] + 4.5];
     const turn = street ? Math.atan2(-street.tz, street.tx) : 0.5;
@@ -2514,12 +2538,214 @@ function makeRiverfire(map, scene, B, worldOf, wake) {
   };
 }
 
-// ---------- ibises and brush turkeys ----------
-// Brisbane's two most familiar birds. Ibises work the parks; turkeys scratch about in the bush and
-// wander into parks. They potter near a tree, stop to peck, and go to roost at night. Decoration.
+// ---------- State of Origin ----------
+// Queensland (maroon) against New South Wales (sky blue) on the field at Suncorp Stadium, Lang Park.
+// The field is found from the stadium the map bakes; the match is invented: sets of six, the odd
+// line break, a kick on the last, tries and conversions, and the score up on a board over the stand.
+function makeOrigin(map, scene, worldOf) {
+  const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U, X = x => x * U - W / 2, Z = y => H / 2 - y * U;
+  const want = worldOf(-27.4648, 153.0096);
+  let field = null, best = 250 * 250;
+  for (const p of map.buildings.polys || []) {
+    if (p[0] !== 1.2 || p[4] !== "#86c66f") continue;          // the stadium's grass, as bake.py lays it
+    const r = p[1], n = r.length / 2; let cx = 0, cz = 0;
+    for (let i = 0; i < n; i++) { cx += X(r[2 * i]); cz += Z(r[2 * i + 1]); }
+    cx /= n; cz /= n;
+    const d2 = (cx - want[0]) ** 2 + (cz - want[1]) ** 2;
+    if (d2 < best) { best = d2; field = { r, n, cx, cz }; }
+  }
+  if (!field) return null;
+  // The long axis of the grass, and the height it is laid at (the same rule the buildings use).
+  let sxx = 0, szz = 0, sxz = 0, lo = 1e9, hi = -1e9;
+  for (let i = 0; i < field.n; i++) {
+    const x = X(field.r[2 * i]) - field.cx, z = Z(field.r[2 * i + 1]) - field.cz, g = groundAt(x + field.cx, z + field.cz);
+    sxx += x * x; szz += z * z; sxz += x * z; lo = Math.min(lo, g); hi = Math.max(hi, g);
+  }
+  const a = 0.5 * Math.atan2(2 * sxz, sxx - szz), ax = Math.cos(a), az = Math.sin(a), top = (lo + hi) / 2 + 1.2;
+  const at = (u, v) => [field.cx + u * ax - v * az, field.cz + u * az + v * ax];
+  const turnOf = (du, dv) => Math.atan2(-(du * az + dv * ax), du * ax - dv * az);   // a heading in field terms, as a model's turn
+
+  // Lines and posts: try lines at 50 m each way, dead-ball lines at 58, touchlines 34 out.
+  const lines = Kit(), white = "#fbfbf6";
+  for (let u = -50; u <= 50; u += 10) lines.box(u, 0, 0, u % 50 ? 0.3 : 0.5, 0.06, 68, white);
+  for (const u of [-58, 58]) lines.box(u, 0, 0, 0.3, 0.06, 68, white);
+  for (const v of [-34, 34]) lines.box(0, 0, v, 116, 0.06, 0.3, white);
+  for (const u of [-50, 50]) {
+    for (const v of [-2.8, 2.8]) lines.box(u, 8, v, 0.25, 16, 0.25, white).box(u, 1, v, 0.6, 2, 0.6, "#7a1f3d");   // uprights with padding
+    lines.box(u, 3, 0, 0.22, 0.22, 5.6, white);
+  }
+  const marks = new THREE.Mesh(lines.done(), new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16 }));
+  marks.position.set(field.cx, top + 0.03, field.cz); marks.rotation.y = -a; scene.add(marks);
+  // Origin is a night game: floodlights on towers at the corners, and a wash of light over the grass after dark.
+  const towers = Kit();
+  for (const u of [-66, 66]) for (const v of [-46, 46]) towers.limb(V(u, 0, v), V(u, 44, v), 0.9, 0.6, "#c9ccd1", 6).box(u, 45, v, 3, 3.5, 7, "#5a5d63");
+  const towerMesh = new THREE.Mesh(towers.done(), new THREE.MeshLambertMaterial({ vertexColors: true }));
+  towerMesh.position.set(field.cx, top - 1.2, field.cz); towerMesh.rotation.y = -a; towerMesh.castShadow = true; scene.add(towerMesh);
+  const lampKit = Kit();
+  for (const u of [-66, 66]) for (const v of [-46, 46]) lampKit.box(u - Math.sign(u) * 1.6, 46.2, v, 2.6, 3, 6.6, "#ffffff");
+  const lamps = new THREE.Mesh(lampKit.done(), new THREE.MeshBasicMaterial({ color: "#fffbe8" }));
+  lamps.position.copy(towerMesh.position); lamps.rotation.y = -a; scene.add(lamps);
+  const wash = new THREE.Mesh(new THREE.PlaneGeometry(132, 86).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#fff6d8", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }));
+  wash.position.set(field.cx, top + 0.05, field.cz); wash.rotation.y = -a; scene.add(wash);
+
+  // Players: jersey takes the team colour, skin takes each player's tone. stand, then two running strides.
+  const player = (swing, shorts, socks) => {
+    const k = Kit(), skin = "#dcae86";
+    for (const [z, sgn] of [[0.36, 1], [-0.36, -1]]) {
+      const fx = sgn * Math.sin(swing) * 2.0, fy = 2.1 - Math.cos(swing) * 2.0, kx = fx * 0.55, ky = 2.1 - (2.1 - fy) * 0.55;
+      k.limb(V(0, 2.1, z), V(kx, ky, z), 0.34, 0.26, skin, 5).limb(V(kx, ky, z), V(fx, fy, z), 0.26, 0.2, socks, 5);
+      k.box(fx + 0.15, fy + 0.08, z, 0.8, 0.16, 0.36, "#1b1b1b");                                       // boots
+      k.limb(V(0, 2.2, z), V(fx * 0.3, 2.2 - (2.1 - fy) * 0.3, z), 0.42, 0.38, shorts, 6);
+    }
+    k.limb(V(0, 2.0, 0), V(0.25, 3.85, 0), 0.64, 0.74, "#ffffff", 6, true);                           // jersey, leaning into the run
+    for (const [z, sgn] of [[0.85, -1], [-0.85, 1]]) k.limb(V(0.2, 3.65, z), V(0.2 + sgn * Math.sin(swing) * 1.2, 3.65 - Math.cos(swing) * 1.3, z * 1.05), 0.22, 0.18, "#ffffff", 4, true);
+    k.blob(0.35, 4.4, 0, 0.5, 1, skin, 1).blob(0.3, 4.68, 0, 0.5, 0.45, "#3a2a1e", 0);
+    return k.done();
+  };
+  const KIT = [["#ffffff", "#7a1f3d"], ["#1f2f57", "#5fa8e0"]];  // shorts and socks: Queensland, then New South Wales
+  const JERSEY = [new THREE.Color("#7a1f3d"), new THREE.Color("#6cb4ea")], REF = new THREE.Color("#f5e050");
+  const mat = tintMaterial(), CAP = 15;
+  const meshes = KIT.map(([shorts, socks]) => [0, 0.65, -0.65].map(s => {
+    const m = skinnable(new THREE.InstancedMesh(player(s, shorts, socks), mat, CAP));
+    m.setColorAt(0, JERSEY[0]); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m); return m;
+  }));
+  const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1).scale(1.45, 1, 1), new THREE.MeshLambertMaterial({ color: "#8a4a22" }));
+  ball.castShadow = true; scene.add(ball);
+
+  // The scoreboard: a sign over the stand, redrawn when the score changes.
+  const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 160;
+  const tex = new THREE.CanvasTexture(canvas), board = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false }));
+  const boardAt = at(0, 0); board.position.set(boardAt[0], top + 62, boardAt[1]); board.scale.set(36, 11.25, 1); scene.add(board);
+  const score = [0, 0];
+  const drawBoard = () => {
+    const c = canvas.getContext("2d");
+    c.fillStyle = "#14161b"; c.fillRect(0, 0, 512, 160);
+    c.fillStyle = "#7a1f3d"; c.fillRect(8, 8, 244, 144); c.fillStyle = "#5fa8e0"; c.fillRect(260, 8, 244, 144);
+    c.fillStyle = "#ffffff"; c.textAlign = "center"; c.font = "bold 40px system-ui, sans-serif";
+    c.fillText("QLD", 130, 58); c.fillText("NSW", 382, 58);
+    c.font = "bold 72px system-ui, sans-serif"; c.fillText(String(score[0]), 130, 136); c.fillText(String(score[1]), 382, 136);
+    tex.needsUpdate = true;
+  };
+  drawBoard();
+
+  // Thirteen a side plus the referee. Field coordinates: u along the field, v across it.
+  const teams = [0, 1].map(t => Array.from({ length: 13 }, (_, i) => ({ t, i, u: (t ? 1 : -1) * (12 + (i % 4) * 6), v: -30 + i * 5, du: 0, dv: 0, tu: 0, tv: 0,
+    skin: SKIN_TONES[Math.floor(Math.random() * SKIN_TONES.length)], grow: 0.92 + Math.random() * 0.18, seed: Math.random() * 10, moving: 0 })));
+  const ref = { u: 0, v: 0, tu: 0, tv: 0, du: 0, dv: 0, skin: SKIN_TONES[2], grow: 1, seed: 3, moving: 0 };
+  const G = { poss: 0, ballU: 0, ballV: 0, tackle: 0, phase: "ptb", t: 0, carrier: 1, gain: 8, kick: null, msg: 0 };
+  const dirOf = p => p === 0 ? 1 : -1;
+  const clampU = u => Math.max(-48, Math.min(48, u));
+  const turnover = u => { G.poss = 1 - G.poss; G.ballU = clampU(u); G.tackle = 0; G.phase = "ptb"; G.t = 0; };
+  function nextPhase() {
+    const d = dirOf(G.poss);
+    if (G.phase === "ptb") {
+      if (G.tackle >= 5) {                                     // last tackle: kick for touch or down the middle
+        G.phase = "kick"; G.t = 0;
+        const land = clampU(G.ballU + d * (30 + Math.random() * 15)), lv = (Math.random() - 0.5) * 50;
+        G.kick = { u0: G.ballU - d * 6, v0: G.ballV, u1: land, v1: lv, T: 2.6 };
+      } else {
+        G.phase = "run"; G.t = 0; G.carrier = 1 + Math.floor(Math.random() * 12);
+        const r = Math.random();
+        G.gain = r < 0.08 ? 20 + Math.random() * 30 : r < 0.13 ? -1 : 4 + Math.random() * 8;   // the odd line break; now and then a knock-on
+      }
+    } else if (G.phase === "run") {
+      if (G.gain < 0) { turnover(G.ballU); return; }
+      G.ballU += d * G.gain; G.ballV = Math.max(-28, Math.min(28, G.ballV + (Math.random() - 0.5) * 16));
+      if (G.ballU * d >= 50) {                                  // over the line
+        score[G.poss] += 4 + (Math.random() < 0.7 ? 2 : 0); drawBoard();
+        G.phase = "try"; G.t = 0; G.ballU = d * 53;
+      } else { G.tackle++; G.phase = "ptb"; G.t = 0; }
+    } else if (G.phase === "kick") turnover(G.kick.u1), G.ballV = G.kick.v1;
+    else if (G.phase === "try") { G.poss = 1 - G.poss; G.ballU = 0; G.ballV = 0; G.tackle = 0; G.phase = "ptb"; G.t = 0; }
+  }
+  const LEN = { ptb: 1.4, run: 2.6, kick: 2.6, try: 5 };
+  let wall = 0, last = 0;
+  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  const used = meshes.map(row => row.map(() => 0));
+  function draw(p, mesh, k, colour) {
+    const [x, z] = at(p.u, p.v);
+    const speed = Math.hypot(p.du, p.dv), face = speed > 0.4 ? turnOf(p.du, p.dv) : p.face !== undefined ? p.face : 0;
+    if (speed > 0.4) p.face = face;
+    quat.setFromAxisAngle(UP, face);
+    mesh.setMatrixAt(k, m4.compose(pos.set(x, top, z), quat, scl.setScalar(PERSON * TOY * p.grow)));
+    mesh.setColorAt(k, colour);
+    const wc = mesh.geometry.attributes.wallColor; if (wc) { wc.array[k * 3] = p.skin.r; wc.array[k * 3 + 1] = p.skin.g; wc.array[k * 3 + 2] = p.skin.b; }
+  }
+  return {
+    centre: at(0, 0),
+    update(view, night) {
+      const now = performance.now(), dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
+      wash.material.opacity = 0.42 * night; lamps.material.color.setScalar(0.55 + 0.45 * night);
+      const show = view.dist < 3200 && (view.tx - field.cx) ** 2 + (view.tz - field.cz) ** 2 < 2200 * 2200;
+      board.visible = ball.visible = show;
+      for (const row of used) row.fill(0);
+      if (!show) { for (const row of meshes) for (const m of row) m.count = 0; return; }
+      wall += dt; G.t += dt;
+      if (G.t > LEN[G.phase]) nextPhase();
+      const d = dirOf(G.poss), att = teams[G.poss], def = teams[1 - G.poss], f = Math.min(1, G.t / LEN[G.phase]);
+      // Where everyone wants to be.
+      att.forEach((p, i) => {
+        if (G.phase === "try") { p.tu = d * 40 + Math.cos(i) * 4; p.tv = G.ballV * 0.5 + Math.sin(i * 2.1) * 6; return; }   // everyone piles in to celebrate
+        if (i === 0) { p.tu = G.ballU - d * 1.2; p.tv = G.ballV; return; }       // dummy half at the play-the-ball
+        const across = -30 + (i - 1) * (60 / 11), depth = 5 + (i % 3) * 2.5;
+        p.tu = G.ballU - d * depth; p.tv = across * 0.85 + G.ballV * 0.15;
+        if (G.phase === "run" && i === G.carrier) { const reach = G.gain < 0 ? 2 : G.gain; p.tu = G.ballU - d * 4 + d * (reach + 4) * f; p.tv = G.ballV; }
+      });
+      def.forEach((p, i) => {
+        if (G.phase === "try") { p.tu = -d * 12 + Math.cos(i) * 8; p.tv = -25 + i * 4; return; }   // walking back to halfway
+        if (i === 0) { p.tu = clampU(G.ballU + d * 28); p.tv = G.ballV * 0.6; return; }          // fullback sitting deep
+        const across = -30 + (i - 1) * (60 / 11), rush = G.phase === "run" ? 10 - 9 * f : 10;
+        p.tu = G.ballU + d * rush; p.tv = across * 0.9 + G.ballV * 0.1;
+        if (G.phase === "run" && G.gain > 0 && Math.abs(across - G.ballV) < 9) { const c = att[G.carrier]; p.tu = c.u + d * 1.2 * (1 - f); p.tv = c.v + (i % 2 ? 1 : -1) * 0.8; }   // the tacklers
+      });
+      ref.tu = G.ballU + d * 5; ref.tv = G.ballV + 6;
+      if (G.phase === "kick") { const K = G.kick; def[0].tu = K.u1; def[0].tv = K.v1; }   // the fullback gets under it
+      // Everyone runs toward their spot.
+      for (const p of [...att, ...def, ref]) {
+        const gu = p.tu - p.u, gv = p.tv - p.v, dist = Math.hypot(gu, gv), fast = p === att[G.carrier] ? 8.5 : 7;
+        const sp = Math.min(fast, dist * 2.2);
+        p.du = dist > 0.05 ? gu / dist * sp : 0; p.dv = dist > 0.05 ? gv / dist * sp : 0;
+        p.u += p.du * dt; p.v += p.dv * dt;
+      }
+      // The ball: in the dummy half's hands, with the runner, or in the air off the boot.
+      let bu, bv, by;
+      if (G.phase === "kick") { const K = G.kick, s = Math.min(1, G.t / K.T); bu = K.u0 + (K.u1 - K.u0) * s; bv = K.v0 + (K.v1 - K.v0) * s; by = 1 + 26 * Math.sin(Math.PI * s); }
+      else { const h = G.phase === "run" ? att[G.carrier] : att[0]; bu = h.u + d * 0.5; bv = h.v; by = (G.phase === "try" ? 0.2 : 1.1) * TOY; }
+      const [bx, bz] = at(bu, bv); ball.position.set(bx, top + by, bz); ball.scale.setScalar(TOY); ball.rotation.y = turnOf(d, 0) + wall * (G.phase === "kick" ? 6 : 0);
+      // Draw: stand when still, alternate strides when running.
+      const put = (p, team, colour) => {
+        const pose = Math.hypot(p.du, p.dv) > 0.5 ? 1 + Math.floor(wall * 7 + p.seed) % 2 : 0;
+        const k = used[team][pose]++; if (k < CAP) draw(p, meshes[team][pose], k, colour);
+      };
+      for (const p of teams[0]) put(p, 0, JERSEY[0]);
+      for (const p of teams[1]) put(p, 1, JERSEY[1]);
+      put(ref, 1, REF);
+      meshes.forEach((row, t) => row.forEach((m, i) => {
+        m.count = Math.min(CAP, used[t][i]); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+        if (m.geometry.attributes.wallColor) m.geometry.attributes.wallColor.needsUpdate = true;
+      }));
+    },
+  };
+}
+
+// ---------- ibises, brush turkeys, bearded dragons, magpies, kookaburras and possums ----------
+// Brisbane's familiar wildlife. Ibises work the parks; turkeys scratch about in the bush and wander
+// into parks; bearded dragons bask and then waddle off with the tail swinging. Magpies forage on the
+// grass, and in swooping season (August to November) the cranky ones chase passing cyclists.
+// Kookaburras sit on low branches, laugh at dawn and dusk, and drop down to snatch a meal. Brushtail
+// possums come out at night, scamper about under the trees and climb the trunks. Decoration.
+const CYCLISTS = [];                                           // the cyclists drawn this frame, for the magpies
+const TRUNKS = [5, 15, 6, 5, 4, 13, 5, 0], TRUNK_R = [0.9, 0.8, 0.9, 1.0, 2.2, 0.55, 0.8, 0];   // as the trees are drawn
 function birdModels() {
   const egg = (k, x, y, z, r, sx, sy, sz, colour, detail) => k.add(new THREE.IcosahedronGeometry(r, detail || 0).scale(sx, sy, sz).translate(x, y, z), colour);
   const legs = k => k.limb(V(0.15, 1.15, 0.22), V(0.2, 0, 0.26), 0.07, 0.06, "#3a3532", 4).limb(V(0.15, 1.15, -0.22), V(0.05, 0, -0.26), 0.07, 0.06, "#3a3532", 4);
+  // A wing for a bird in flight: a flat board hinged at the shoulder, raised (lift > 0) or lowered.
+  const wing = (k, x, y, z, span, chord, lift, colour, tipColour) => {
+    for (const sgn of [-1, 1]) {
+      k.add(new THREE.BoxGeometry(chord, 0.07, span * 0.6).translate(0, 0, sgn * span * 0.3).rotateX(-sgn * lift).translate(x, y, sgn * z), colour);
+      k.add(new THREE.BoxGeometry(chord * 0.8, 0.07, span * 0.42).translate(-chord * 0.12, 0, sgn * span * 0.79).rotateX(-sgn * lift * 1.25).translate(x, y, sgn * z), tipColour || colour);
+    }
+  };
   const ibis = down => {
     const k = legs(Kit());
     egg(k, 0, 1.6, 0, 0.72, 1.45, 0.8, 0.82, "#f4f2ea", 1);              // white body
@@ -2542,37 +2768,152 @@ function birdModels() {
     k.limb(head, V(head.x + 0.32, head.y - 0.1, 0), 0.07, 0.03, "#3a3532", 4);
     return k.done();
   };
-  const dragon = up => {                                       // a bearded dragon, basking; head up when alert
-    const k = Kit(), sand = "#b9a27a", dark = "#8f7a58";
-    egg(k, 0, 0.42, 0, 0.5, 1.9, 0.5, 1.0, sand, 1);                     // broad flat body
-    k.limb(V(-0.85, 0.4, 0), V(-2.3, 0.18, 0.25), 0.2, 0.04, dark, 5);   // tail
-    const head = up ? V(1.25, 0.95, 0) : V(1.3, 0.55, 0);
-    k.limb(V(0.75, 0.45, 0), head, 0.26, 0.24, sand, 5);
-    egg(k, head.x + 0.15, head.y, 0, 0.3, 1.3, 0.8, 1.05, sand);
-    egg(k, head.x - 0.02, head.y - 0.2, 0, 0.3, 1.0, 0.55, 1.35, "#e2c268");   // the beard
-    for (const [x, z] of [[0.55, 0.75], [0.55, -0.75], [-0.6, 0.75], [-0.6, -0.75]]) k.limb(V(x, 0.4, z * 0.4), V(x + 0.15, 0.05, z), 0.1, 0.07, dark, 4);
+  // A bearded dragon. sway runs from -1 to 1 through a stride: a lizard walks with its legs sprawled,
+  // diagonal pairs stepping together, while the body bends side to side and the tail swings with it.
+  // sway null: basking, legs splayed and still; up: head raised when alert.
+  const dragon = (sway, up) => {
+    const k = Kit(), sand = "#b9a27a", dark = "#8f7a58", s = sway || 0;
+    const side = x => x > 0.6 ? -s * 0.16 * (x - 0.6) / 0.8                       // head turns into the bend
+      : x > -0.7 ? s * 0.17 * (1 - ((x + 0.05) / 0.65) ** 2)                      // the trunk bows one way
+      : -s * 0.95 * ((-0.7 - x) / 1.6) ** 1.3;                                      // and the tail swings the other
+    for (const [x, r, sy] of [[0.35, 0.46, 0.52], [-0.05, 0.5, 0.5], [-0.45, 0.42, 0.5]]) egg(k, x, 0.42, side(x), r, 1.0, sy, 0.95, sand, 1);   // broad flat body
+    for (const x of [0.3, -0.05, -0.4]) for (const sgn of [-1, 1]) egg(k, x, 0.42, side(x) + sgn * 0.44, 0.1, 1.6, 0.5, 0.6, dark);           // spiny fringe along the flanks
+    const tail = [-0.7, -1.1, -1.5, -1.9, -2.3].map(x => V(x, 0.4 - (-0.7 - x) * 0.14, side(x)));
+    for (let i = 0; i < 4; i++) k.limb(tail[i], tail[i + 1], 0.2 - i * 0.04, 0.16 - i * 0.04, i % 2 ? sand : dark, 5);
+    const head = up ? V(1.25, 0.95, side(1.25)) : V(1.3, 0.55, side(1.3));
+    k.limb(V(0.75, 0.45, side(0.75)), head, 0.26, 0.24, sand, 5);
+    egg(k, head.x + 0.15, head.y, head.z, 0.3, 1.3, 0.8, 1.05, sand);
+    egg(k, head.x - 0.02, head.y - 0.2, head.z, 0.3, 1.0, 0.55, 1.35, "#e2c268");   // the beard
+    for (const [x, zs, pair] of [[0.55, 1, 1], [0.55, -1, -1], [-0.6, 1, -1], [-0.6, -1, 1]]) {   // shoulder, elbow out to the side, foot
+      const reach = sway === null ? 0.15 : pair * s * 0.42, hip = V(x, 0.4, side(x) + zs * 0.36);
+      const knee = V(x + reach * 0.4, 0.5, side(x) + zs * 0.78), foot = V(x + reach + (x > 0 ? 0.1 : -0.05), 0.04, side(x) + zs * 0.95);
+      k.limb(hip, knee, 0.11, 0.09, dark, 4).limb(knee, foot, 0.09, 0.06, dark, 4);
+    }
     return k.done();
   };
-  return [[ibis(false), ibis(true)], [turkey(false), turkey(true)], [dragon(false), dragon(true)]];
+  // An Australian magpie: black and white, with a pale blue-grey bill. stand, peck, wings up, wings down.
+  const magpie = pose => {
+    const k = Kit(), black = "#1d1d1f", white = "#f4f4f2";
+    const fly = pose >= 2;
+    if (!fly) k.limb(V(0, 0.95, 0.14), V(0.05, 0, 0.18), 0.06, 0.05, "#2a2a2c", 4).limb(V(0, 0.95, -0.14), V(-0.05, 0, -0.18), 0.06, 0.05, "#2a2a2c", 4);
+    const y = fly ? 1.2 : 1.25;
+    egg(k, 0, y, 0, 0.5, 1.35, 0.82, 0.8, black, 1);                     // body
+    egg(k, -0.55, y + 0.12, 0, 0.3, 1.0, 0.55, 0.9, white);              // white rump
+    k.add(new THREE.BoxGeometry(0.75, 0.08, fly ? 0.62 : 0.42).translate(-0.95, y + 0.08, 0), black);   // tail
+    const head = pose === 1 ? V(0.85, 0.55, 0) : fly ? V(0.78, y + 0.15, 0) : V(0.62, y + 0.5, 0);
+    egg(k, 0.4, y + 0.3, 0, 0.3, 1.0, 0.8, 1.0, white);                   // white nape
+    k.limb(V(0.35, y + 0.2, 0), head, 0.22, 0.18, black, 5);
+    egg(k, head.x, head.y, 0, 0.26, 1.1, 1, 0.95, black);
+    for (const z of [-0.2, 0.2]) egg(k, head.x + 0.12, head.y + 0.05, z, 0.055, 1, 1, 1, "#8a3b1e");   // red-brown eyes
+    const tip = pose === 1 ? V(head.x + 0.25, head.y - 0.4, 0) : V(head.x + 0.52, head.y - 0.06, 0);
+    k.limb(V(head.x + 0.15, head.y - 0.02, 0), tip, 0.07, 0.03, "#c9ccd6", 4);   // bill
+    if (fly) wing(k, 0.05, y + 0.1, 0.3, 1.9, 0.75, pose === 2 ? 0.75 : -0.45, black, "#2a2a2c");
+    else for (const z of [-0.36, 0.36]) egg(k, 0.05, y + 0.05, z, 0.25, 1.6, 0.55, 0.3, white);       // white shoulder patches
+    return k.done();
+  };
+  // A laughing kookaburra: cream head and belly, brown back, dark stripe through the eye, a heavy bill
+  // and a barred rufous tail. perch (on a short branch), laugh (head thrown back, tail cocked), wings up, wings down, on the ground.
+  const kookaburra = pose => {
+    const k = Kit(), cream = "#efe6d2", brown = "#6b4a2e", stripe = "#3b2a1c";
+    const perched = pose === 0 || pose === 1, fly = pose === 2 || pose === 3, laugh = pose === 1;
+    if (perched) k.limb(V(0.4, -0.12, 0), V(-3.4, -0.32, 0.05), 0.13, 0.2, "#7a6048", 5);        // the branch, reaching back to the trunk
+    if (!fly) k.limb(V(0.02, 0.4, 0.15), V(0.06, 0, 0.17), 0.06, 0.05, "#5a5550", 4).limb(V(0.02, 0.4, -0.15), V(0.06, 0, -0.17), 0.06, 0.05, "#5a5550", 4);
+    if (fly) {
+      egg(k, 0, 1.0, 0, 0.5, 1.4, 0.75, 0.85, brown, 1); egg(k, 0.1, 0.92, 0, 0.42, 1.3, 0.7, 0.8, cream);
+      k.limb(V(-0.6, 1.0, 0), V(-1.5, 0.95, 0), 0.16, 0.22, "#a4582c", 5);
+      wing(k, 0, 1.08, 0.32, 1.8, 0.8, pose === 2 ? 0.7 : -0.4, brown, "#5c3e25");
+      egg(k, 0.05, 1.12, 0.62, 0.14, 1.2, 0.4, 1.2, "#6d9dc5"); egg(k, 0.05, 1.12, -0.62, 0.14, 1.2, 0.4, 1.2, "#6d9dc5");
+    } else {
+      egg(k, -0.08, 0.95, 0, 0.5, 0.95, 1.3, 0.9, brown, 1);              // upright body, brown behind
+      egg(k, 0.06, 0.88, 0, 0.44, 0.9, 1.25, 0.82, cream, 1);              // cream breast
+      for (const z of [-0.36, 0.36]) egg(k, 0.02, 1.15, z, 0.13, 1.3, 0.8, 0.5, "#6d9dc5");   // blue spangles on the wings
+      k.limb(V(-0.25, 0.65, 0), laugh ? V(-0.8, 1.35, 0) : V(-0.55, -0.45, 0), 0.2, 0.24, "#a4582c", 5);   // tail: hanging, or cocked to laugh
+    }
+    const head = fly ? V(0.72, 1.12, 0) : laugh ? V(-0.02, 1.78, 0) : V(0.1, 1.75, 0);
+    egg(k, head.x, head.y, 0, 0.42, 1.05, 0.95, 0.95, cream, 1);
+    egg(k, head.x - 0.1, head.y + 0.17, 0, 0.33, 1.1, 0.6, 1.0, brown);   // brown crown
+    egg(k, head.x - 0.05, head.y + 0.01, 0, 0.38, 1.0, 0.3, 1.12, stripe);   // the eye stripe
+    const base = laugh ? V(head.x + 0.18, head.y + 0.22, 0) : V(head.x + 0.35, head.y - 0.02, 0);
+    const tip = laugh ? V(head.x + 0.42, head.y + 0.85, 0) : V(head.x + 0.98, head.y - 0.14, 0);
+    k.limb(base, tip, 0.13, 0.05, "#2a2522", 4);                         // the big bill, open when laughing
+    k.limb(V(base.x, base.y - 0.08, 0), laugh ? V(tip.x + 0.22, tip.y - 0.28, 0) : V(tip.x - 0.06, tip.y - 0.05, 0), 0.09, 0.04, "#d8cfc0", 4);
+    return k.done();
+  };
+  // A common brushtail possum: grey, pale underneath, big ears, a pink nose and a bushy black tail.
+  // sit (up on its haunches), then two steps of a scamper. Eyes come separately so they can shine at night.
+  const possum = (pose, eyesOnly) => {
+    const k = Kit(), grey = "#8d8a86", pale = "#ddd7cd", tail = "#262220";
+    const sit = pose === 0, s = pose === 1 ? 1 : -1;
+    const head = sit ? V(0.3, 2.05, 0) : V(1.1, 0.98, 0);
+    if (eyesOnly) { for (const z of [-0.17, 0.17]) k.blob(head.x + 0.28, head.y + 0.08, z, 0.08, 1, "#ffffff", 0); return k.done(); }
+    if (sit) {
+      egg(k, -0.1, 1.1, 0, 0.62, 0.95, 1.3, 0.85, grey, 1); egg(k, 0.08, 1.05, 0, 0.45, 0.85, 1.2, 0.7, pale);
+      for (const z of [-0.28, 0.28]) k.limb(V(0.2, 1.45, z), V(0.48, 1.0, z * 0.8), 0.1, 0.08, grey, 4).limb(V(-0.1, 0.5, z * 1.4), V(0.35, 0.03, z * 1.3), 0.16, 0.1, grey, 4);
+      k.limb(V(-0.6, 0.35, 0), V(-1.3, 0.15, 0.25), 0.26, 0.3, grey, 5).limb(V(-1.3, 0.15, 0.25), V(-1.9, 0.15, 0.85), 0.3, 0.18, tail, 5);
+    } else {
+      egg(k, 0, 0.75, 0, 0.6, 1.45, 0.72, 0.8, grey, 1); egg(k, 0.05, 0.6, 0, 0.45, 1.35, 0.6, 0.65, pale);
+      for (const [x, zs, pair] of [[0.55, 1, 1], [0.55, -1, -1], [-0.55, 1, -1], [-0.55, -1, 1]]) {
+        const reach = pair * s * 0.3;
+        k.limb(V(x, 0.6, zs * 0.3), V(x + reach, pair * s > 0 ? 0.14 : 0.02, zs * 0.34), 0.12, 0.08, grey, 4);
+      }
+      k.limb(V(-0.8, 0.85, 0), V(-1.5, 0.75, -s * 0.12), 0.25, 0.3, grey, 5).limb(V(-1.5, 0.75, -s * 0.12), V(-2.2, 0.35, -s * 0.3), 0.3, 0.17, tail, 5);
+    }
+    k.limb(V(head.x - 0.4, head.y - 0.12, 0), head, 0.3, 0.3, grey, 5);
+    egg(k, head.x, head.y, 0, 0.38, 1.1, 0.95, 0.95, grey);
+    egg(k, head.x + 0.38, head.y - 0.06, 0, 0.13, 1.1, 0.9, 1, "#d99a95");   // pink nose
+    for (const z of [-0.2, 0.2]) {
+      k.limb(V(head.x - 0.08, head.y + 0.25, z), V(head.x - 0.12, head.y + 0.62, z * 1.4), 0.13, 0.03, grey, 4);   // big ears
+      k.blob(head.x + 0.28, head.y + 0.08, z * 0.85, 0.075, 1, "#141210", 0);
+    }
+    return k.done();
+  };
+  const steps = [-1, -0.71, 0, 0.71, 1];
+  return {
+    ibis: [ibis(false), ibis(true)],
+    turkey: [turkey(false), turkey(true)],
+    dragon: [dragon(null, false), dragon(null, true)].concat(steps.map(s => dragon(s, false))),
+    magpie: [0, 1, 2, 3].map(magpie),
+    kookaburra: [0, 1, 2, 3, 4].map(kookaburra),
+    possum: [0, 1, 2].map(p => possum(p)), possumEyes: [0, 1, 2].map(p => possum(p, true)),
+  };
 }
 function makeBirds(spots, scene) {
-  const CELL = 300, grids = [new Map(), new Map(), new Map()];   // ibis, turkey, dragon
+  const month = new Date(Date.now() + 10 * 3600e3).getUTCMonth() + 1, swoopSeason = month >= 8 && month <= 11;
+  const CELL = 300, KINDS = ["ibis", "turkey", "dragon", "magpie", "kookaburra", "possum"], grids = KINDS.map(() => new Map());
+  const file = (g, k, i) => (g.get(k) || g.set(k, []).get(k)).push(i);
   for (let i = 0; i < spots.length; i += 4) {
     const type = spots[i + 2], k = Math.floor(spots[i] / CELL) + "," + Math.floor(spots[i + 1] / CELL);
     const park = type !== 1 && type !== 6 && type !== 7;       // eucalypt and pine mark the bush, mangrove the wetland
-    if (park) (grids[0].get(k) || grids[0].set(k, []).get(k)).push(i);
-    if (type === 1 || type === 6 || (park && rnd(i) < 0.2)) (grids[1].get(k) || grids[1].set(k, []).get(k)).push(i);
-    if (rnd(i + 3) < 0.5) (grids[2].get(k) || grids[2].set(k, []).get(k)).push(i);   // dragons bask anywhere there are trees
+    if (park) file(grids[0], k, i);
+    if (type === 1 || type === 6 || (park && rnd(i) < 0.2)) file(grids[1], k, i);
+    if (rnd(i + 3) < 0.5) file(grids[2], k, i);                // dragons bask anywhere there are trees
+    if (park || (type === 1 && rnd(i + 7) < 0.3)) file(grids[3], k, i);   // magpies want open grass
+    if (type !== 5 && type !== 7 && rnd(i + 11) < 0.4) file(grids[4], k, i);   // kookaburras want a proper branch
+    if (type !== 7) file(grids[5], k, i);                      // possums live in almost any tree
   }
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const flocks = birdModels().map((poses, kind) => {
-    const n = [150, 90, 80][kind];
-    const meshes = poses.map(g => { const m = new THREE.InstancedMesh(g, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m); return m; });
+  const models = birdModels(), mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: "#f3f7c8" });
+  // How many of each, how fast they move (m/s), how long they idle, their size relative to the ibis model, and when they are about.
+  const SPEC = {
+    ibis: { n: 150, v: [2, 3.8], lazy: 1, size: 1 },
+    turkey: { n: 90, v: [2, 3.8], lazy: 1, size: 1 },
+    dragon: { n: 80, v: [0.8, 1.6], lazy: 4, size: 0.6 },
+    magpie: { n: 140, v: [1.2, 2.2], lazy: 1, size: 1 },
+    kookaburra: { n: 60, v: [1, 1], lazy: 1, size: 1 },
+    possum: { n: 90, v: [1.2, 2.4], lazy: 1.5, size: 0.95 },
+  };
+  const flocks = KINDS.map((name, kind) => {
+    const spec = SPEC[name], poses = models[name], n = spec.n;
+    const make = (g, m) => { const x = new THREE.InstancedMesh(g, m, n); x.count = 0; x.frustumCulled = false; x.castShadow = m === mat; scene.add(x); return x; };
+    const meshes = poses.map(g => make(g, mat)), eyes = name === "possum" ? models.possumEyes.map(g => make(g, eyeMat)) : null;
     const birds = [];
-    for (let i = 0; i < n; i++) birds.push({ home: -1, x: 0, z: 0, tx: 0, tz: 0, wait: 0, v: kind === 2 ? 5 + Math.random() * 3 : 2 + Math.random() * 1.8, lazy: kind === 2 ? 4 : 1, head: Math.random() * 6.28, size: 1 + Math.random() * 0.3, seed: Math.random() * 10 });
-    return { meshes, birds, grid: grids[kind] };
+    for (let i = 0; i < n; i++) birds.push({ home: -1, x: 0, y: 0, z: 0, tx: 0, tz: 0, wait: 0, state: "ground", v: spec.v[0] + Math.random() * (spec.v[1] - spec.v[0]),
+      head: Math.random() * 6.28, size: spec.size * (1 + Math.random() * 0.3), seed: Math.random() * 10, cool: Math.random() * 20,
+      swooper: name === "magpie" && Math.random() < (swoopSeason ? 0.45 : 0.1) });
+    return { name, spec, meshes, eyes, birds, grid: grids[kind], used: meshes.map(() => 0) };
   });
-  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), tilt = new THREE.Quaternion(), scl = new THREE.Vector3(),
+        UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
   let wall = 0;
   const wander = b => {                                        // somewhere dry and outdoors near its tree
     for (let k = 0; k < 6; k++) {
@@ -2581,14 +2922,27 @@ function makeBirds(spots, scene) {
     }
     b.tx = spots[b.home]; b.tz = spots[b.home + 1];
   };
+  // Where a kookaburra sits: on a low branch on the far side of its tree's trunk. Also where a possum climbs to.
+  const perch = (b, scale, frac) => {
+    const i = b.home, sz = spots[i + 3], a = rnd(i + 31) * 6.283, out = TRUNK_R[spots[i + 2]] * sz * 0.8 + (frac ? 0.45 * scale : 3.1 * scale);
+    return { x: spots[i] + Math.cos(a) * out, z: spots[i + 1] - Math.sin(a) * out, y: groundAt(spots[i], spots[i + 1]) + Math.max(2.5, TRUNKS[spots[i + 2]] * sz * (frac || 0.62)), a };
+  };
+  // A short flight: from where it is now to (x, y, z), rising in an arc on the way.
+  const flyTo = (b, x, y, z, then) => { b.f = { x0: b.x, y0: b.y, z0: b.z, x1: x, y1: y, z1: z, u: 0, T: Math.max(0.6, Math.hypot(x - b.x, z - b.z, y - b.y) / 8), arc: 1.5 + Math.random() * 2 }; b.state = "fly"; b.then = then; b.head = Math.atan2(-(z - b.z), x - b.x); };
+  const ground = b => groundAt(b.x, b.z) + 0.05;
   return {
+    flocks,                                                    // for poking at in the console
     update(dt, night, view) {
       wall += dt;
-      const awake = night < 0.55 && view.dist < 2700, R = Math.min(800, Math.max(220, view.dist * 0.33)), share = Math.min(1, Math.max(0.12, (R / 650) ** 2));
+      const near = view.dist < 2700, R = Math.min(800, Math.max(220, view.dist * 0.33)), share = Math.min(1, Math.max(0.12, (R / 650) ** 2));
+      const dusk = night > 0.12 && night < 0.7;                // the kookaburras' chorus
       for (const f of flocks) {
-        const used = [0, 0], count = awake ? Math.round(f.birds.length * share) : 0;
+        const name = f.name;
+        const awake = near && (name === "possum" ? night > 0.45 : name === "kookaburra" ? night < 0.75 : night < 0.55);
+        f.used.fill(0);
+        const count = awake ? Math.round(f.birds.length * share) : 0;
         for (let i = 0; i < count; i++) {
-          const b = f.birds[i];
+          const b = f.birds[i], scale = b.size * BIRD * TOY;   // scale: for placing things around the model
           if (b.home < 0 || (spots[b.home] - view.tx) ** 2 + (spots[b.home + 1] - view.tz) ** 2 > (R * 1.4) ** 2) {
             b.home = -1;                                       // find a tree near where you are looking
             for (let tries = 0; tries < 3 && b.home < 0; tries++) {
@@ -2597,19 +2951,96 @@ function makeBirds(spots, scene) {
               if (list) b.home = list[Math.floor(Math.random() * list.length)];
             }
             if (b.home < 0) continue;
-            wander(b); b.x = b.tx; b.z = b.tz; wander(b); b.wait = Math.random() * 4;
+            wander(b); b.x = b.tx; b.z = b.tz; b.y = ground(b); wander(b); b.wait = Math.random() * 4; b.state = "ground"; b.target = null;
+            if (name === "kookaburra") { const p = perch(b, scale); b.x = p.x; b.y = p.y; b.z = p.z; b.head = p.a; b.state = "perch"; b.wait = 5 + Math.random() * 20; }
           }
-          let pose = 0;
-          if (b.wait > 0) { b.wait -= dt; pose = Math.floor(wall * 1.6 + b.seed) % 3 ? 1 : 0; }      // stopped: mostly head down, pecking
-          else {
-            const dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz);
-            if (d < 0.6) { b.wait = (1.5 + Math.random() * 6) * b.lazy; wander(b); }   // dragons sit still far longer, then dash
-            else { b.x += dx / d * b.v * dt; b.z += dz / d * b.v * dt; b.head = Math.atan2(-dz, dx); }
+          let pose = 0, pitch = 0;
+          const flap = Math.floor(wall * 9 + b.seed) % 2;
+          if (b.state === "fly") {                             // in the air: magpies heading home, kookaburras to and from the branch
+            const F = b.f; F.u = Math.min(1, F.u + dt / F.T);
+            b.x = F.x0 + (F.x1 - F.x0) * F.u; b.z = F.z0 + (F.z1 - F.z0) * F.u; b.y = F.y0 + (F.y1 - F.y0) * F.u + F.arc * Math.sin(Math.PI * F.u);
+            pose = 2 + flap;
+            if (F.u >= 1) b.then(b);
+          } else if (b.state === "chase") {                    // a magpie after a cyclist: swoop at the helmet, pull up, again
+            const c = b.target;
+            b.t += dt;
+            if (!c || CYCLISTS.indexOf(c) < 0 || b.t > 11 || (b.x - spots[b.home]) ** 2 + (b.z - spots[b.home + 1]) ** 2 > 110 * 110) {
+              wander(b); b.cool = 25 + Math.random() * 30;
+              flyTo(b, b.tx, groundAt(b.tx, b.tz) + 0.05, b.tz, m => { m.state = "ground"; m.y = ground(m); m.wait = 2 + Math.random() * 3; });
+            } else {
+              const cyc = ((b.t + b.seed) % 1.7) / 1.7, dive = cyc > 0.62, k = TOY;
+              const back = dive ? 0.4 : 3.2, up = dive ? 0.35 : 2.6, side = dive ? 0 : 0.9 * Math.sin(b.seed * 3);
+              const gx = c.px - c.hx * back * k + c.hz * side * k, gz = c.pz - c.hz * back * k - c.hx * side * k, gy = c.top + up * k;
+              const ease = Math.min(1, dt * (dive ? 7 : 4)), ox = b.x, oz = b.z;
+              b.x += (gx - b.x) * ease; b.y += (gy - b.y) * ease; b.z += (gz - b.z) * ease;
+              if (Math.abs(b.x - ox) + Math.abs(b.z - oz) > 1e-3) b.head = Math.atan2(-(b.z - oz), b.x - ox);
+              pitch = dive ? -0.35 : 0.15;
+              pose = dive ? 3 : 2 + flap;                      // wings beating, then held for the dive
+              if ((b.x - c.px) ** 2 + (b.z - c.pz) ** 2 < (2 * k) ** 2) c.panic = 0.9;   // the cyclist ducks and pedals harder
+            }
+          } else if (b.state === "perch") {                    // a kookaburra on its branch
+            const p = perch(b, scale); b.x = p.x; b.y = p.y; b.z = p.z; b.head = p.a;
+            pose = dusk || (wall * 0.05 + b.seed) % 1 < 0.06 ? (Math.floor(wall * 3 + b.seed) % 3 ? 1 : 0) : 0;   // laughing at dawn and dusk, now and then otherwise
+            b.wait -= dt;
+            if (b.wait <= 0) { wander(b); flyTo(b, b.tx, groundAt(b.tx, b.tz) + 0.05, b.tz, k => { k.state = "ground"; k.wait = 1.5 + Math.random() * 2.5; k.y = ground(k); }); }
+          } else if (b.state === "climb" || b.state === "tree") {   // a possum going up or down its tree, or up there looking about
+            const p = perch(b, scale, b.reach), foot = groundAt(spots[b.home], spots[b.home + 1]) + 0.3 * scale;
+            b.x = p.x; b.z = p.z;
+            if (b.state === "tree") { b.wait -= dt; if (b.wait <= 0) { b.state = "climb"; b.goal = foot; } }
+            else {
+              const dy = b.goal - b.y, stepY = 1.8 * dt;
+              b.y += Math.sign(dy) * Math.min(Math.abs(dy), stepY);
+              if (Math.abs(dy) <= stepY) {
+                if (b.goal > foot) { b.state = "tree"; b.wait = 6 + Math.random() * 18; }
+                else { b.state = "ground"; b.y = ground(b); b.x = p.x; b.z = p.z; wander(b); b.wait = 1 + Math.random() * 3; }
+              }
+            }
+            const downward = b.state === "climb" && b.goal < b.y;
+            b.head = downward ? Math.atan2(Math.sin(p.a), Math.cos(p.a)) : Math.atan2(-Math.sin(p.a), -Math.cos(p.a));   // back to the world, nose up (or head first coming down)
+            pitch = downward ? -Math.PI / 2 : Math.PI / 2;
+            pose = b.state === "tree" ? 1 : 1 + Math.floor(wall * 5 + b.seed) % 2;
+          } else {                                             // on the ground: potter about, stop to peck or look around
+            b.y = ground(b);
+            if (b.wait > 0) {
+              b.wait -= dt;
+              pose = name === "dragon" ? (Math.floor(wall * 0.4 + b.seed) % 3 ? 0 : 1)   // basking, now and then raising the head
+                : name === "possum" ? 0
+                : name === "kookaburra" ? 4
+                : Math.floor(wall * 1.6 + b.seed) % 3 ? 1 : 0;      // mostly head down, pecking
+              if (name === "kookaburra" && b.wait <= 0) { const p = perch(b, scale); flyTo(b, p.x, p.y, p.z, k => { k.state = "perch"; k.wait = 15 + Math.random() * 40; }); }
+            } else {
+              const dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz);
+              if (d < 0.6) {
+                b.wait = (1.5 + Math.random() * 6) * f.spec.lazy; wander(b);
+                if (name === "possum" && Math.random() < 0.45 && TRUNKS[spots[b.home + 2]] >= 4) {   // up the tree
+                  b.reach = 0.35 + Math.random() * 0.5; const p = perch(b, scale, b.reach); b.state = "climb"; b.goal = p.y; b.y = groundAt(p.x, p.z) + 0.3 * scale;
+                }
+              } else {
+                b.x += dx / d * b.v * dt; b.z += dz / d * b.v * dt; b.head = Math.atan2(-dz, dx); b.y = ground(b);
+                if (name === "dragon") {                       // a lizard's waddle: eight frames to a stride, the whole body swaying
+                  const ph = Math.floor(wall * b.v * 7 + b.seed * 8) % 8;
+                  pose = 2 + [2, 3, 4, 3, 2, 1, 0, 1][ph];
+                  b.head += [0, 1, 1.4, 1, 0, -1, -1.4, -1][ph] * 0.05;
+                } else if (name === "possum") pose = 1 + Math.floor(wall * b.v * 3 + b.seed) % 2;
+                else if (name === "kookaburra") pose = 4;
+              }
+            }
+            if (b.swooper && (b.cool -= dt) <= 0 && CYCLISTS.length) {   // a cyclist coming through the territory?
+              for (const c of CYCLISTS) {
+                if ((c.px - b.x) ** 2 + (c.pz - b.z) ** 2 < 40 * 40) { b.state = "chase"; b.target = c; b.t = 0; break; }
+              }
+              if (b.state !== "chase") b.cool = 0.5;
+            }
           }
           quat.setFromAxisAngle(UP, b.head);
-          f.meshes[pose].setMatrixAt(used[pose]++, m4.compose(pos.set(b.x, groundAt(b.x, b.z) + 0.05, b.z), quat, scl.setScalar(b.size * BIRD * TOY)));
+          if (pitch) quat.multiply(tilt.setFromAxisAngle(FWD, pitch));
+          m4.compose(pos.set(b.x, b.y, b.z), quat, scl.setScalar(b.size * BIRD * TOY));
+          const n = f.used[pose]++;
+          f.meshes[pose].setMatrixAt(n, m4);
+          if (f.eyes) f.eyes[pose].setMatrixAt(n, m4);
         }
-        f.meshes.forEach((m, i) => { m.count = used[i]; m.instanceMatrix.needsUpdate = true; });
+        f.meshes.forEach((m, i) => { m.count = f.used[i]; m.instanceMatrix.needsUpdate = true; });
+        if (f.eyes) f.eyes.forEach((m, i) => { m.count = f.used[i]; m.instanceMatrix.needsUpdate = true; });
       }
     },
   };
@@ -2805,13 +3236,13 @@ function makeTraffic(map, scene, B, heights) {
   // Walkers come in many skin tones and heights. (The pigs in blue keep their pink.)
   if (people && people.model) {
     people.meshes.forEach(skinnable);
-    for (const it of people.items) { it.skin = SKIN_TONES[Math.floor(Math.random() * SKIN_TONES.length)]; it.grow = 0.86 + Math.random() * 0.3; }   // about 1.5 to 2.0 m
+    for (const it of people.items) { it.skin = randomSkin(); it.grow = 0.86 + Math.random() * 0.3; }   // about 1.5 to 2.0 m
   }
   const scooters = group(scoots, 70, [2.6, 4.6, 1.0], [4, 6.5], ["#ffffff"], heights.foot, DETAIL && scooterModel());
   cars.real = CAR; people.real = PERSON; riders.real = 0.4; scooters.real = 0.38;   // model units to metres
   for (const g of [riders, scooters]) if (g && g.model) {     // cyclists and scooter pairs too (a pair shares a tone)
     g.meshes.forEach(skinnable);
-    for (const it of g.items) { it.skin = SKIN_TONES[Math.floor(Math.random() * SKIN_TONES.length)]; it.grow *= 0.92 + Math.random() * 0.16; }
+    for (const it of g.items) { it.skin = randomSkin(); it.grow *= 0.92 + Math.random() * 0.16; }
   }
 
   // --- traffic lights: real locations, invented timing ---
@@ -2870,6 +3301,7 @@ function makeTraffic(map, scene, B, heights) {
   const GAP = 15, rows = new Map(), active = [];
   function step(g, dt, share, turnAtEnds, cx, cz, R) {
     if (!g) return;
+    if (g === riders) CYCLISTS.length = 0;
     const count = Math.round(g.items.length * share), keep = (R * 1.35) ** 2;
     active.length = 0; g.used.fill(0);
     for (let i = 0; i < count; i++) {
@@ -2877,7 +3309,8 @@ function makeTraffic(map, scene, B, heights) {
       if (!it.line && !spawn(g, it, cx, cz, R)) continue;
       let L = it.line;
       const was = it.d;
-      it.d += it.dir * it.v * dt;
+      if (it.panic > 0) it.panic -= dt;                        // swooped by a magpie: pedal like mad
+      it.d += it.dir * it.v * (it.panic > 0 ? 1.6 : 1) * dt;
       if (!turnAtEnds && L.stops) for (const st of L.stops) {  // wait at a red or amber light
         const line = st.d - it.dir * 17;                       // the stop line, a little short of the crossing
         if ((line - was) * it.dir < 0 || (it.d - line) * it.dir <= 0) continue;   // already past it, or not there yet
@@ -2925,7 +3358,8 @@ function makeTraffic(map, scene, B, heights) {
         if (r && r.d < r.half) lift = r.y - L.base + 0.06;     // crossing: feet on the road surface, not in it
       }
       pos.set(x, L.base + lift + (turnAtEnds && !L.deck ? groundAt(x, z) : g.height(x, z)) + (g.model ? 0 : g.size[1] / 2), z);
-      quat.setFromAxisAngle(UP, Math.atan2(-tz, tx));
+      quat.setFromAxisAngle(UP, Math.atan2(-tz, tx) + (it.panic > 0 ? Math.sin(wall * 15 + it.seed) * 0.2 : 0));   // a wobble while ducking a magpie
+      if (g === riders) { it.px = x; it.pz = z; it.hx = tx; it.hz = tz; it.top = pos.y + 4.9 * g.real * it.grow * TOY; CYCLISTS.push(it); }
       if (g.model) scl.setScalar(it.grow * g.real * TOY); else scl.set(g.size[0] * 0.5 * TOY, g.size[1] * 0.5 * TOY, g.size[2] * 0.5 * TOY);
       if (g.poses && HOOKS.dog) {                              // about one walker in six has a dog trotting ahead
         if (it.dog === undefined) it.dog = Math.random() < 0.17;
@@ -3264,7 +3698,7 @@ function start(map, transit, flood) {
     try { birds = makeBirds(spots, scene); } catch (e) { console.warn("No birds:", e); }
     try { koalas = makeKoalas(spots, scene); } catch (e) { console.warn("No koalas:", e); }
   }
-  let air = null, sights = null, markers = null, riverfire = null, leisure = null, streets = null, eggs = null;
+  let air = null, sights = null, markers = null, riverfire = null, leisure = null, origin = null, streets = null, eggs = null;
   let traffic = null;
   try { BR.heights.hide = B.tunnels(); BR.heights.hide.bus = BR.heights.hide.metro; } catch (e) { console.warn("No tunnel data:", e); }
   BR.heights.bus = BR.heights.metro;                           // buses ride the same road decks as Metro
@@ -3501,6 +3935,7 @@ function start(map, transit, flood) {
     if (riverfire) riverfire.update();
     TOY = 1 + 1.6 * Math.min(1, Math.max(0, (view.dist - 400) / 2600));
     if (leisure) leisure.update(view, night);
+    if (origin) origin.update(view, night);
     if (eggs) eggs.update(view, night, clock.t);
     if (streets) streets.update(view, night);
     view.pitch = Math.min(1.38, Math.max(0.12, view.pitch));   // tilt almost to street level
@@ -3629,6 +4064,7 @@ function start(map, transit, flood) {
   try { markers = makeMarkers(map, scene); } catch (e) { console.warn("No art markers:", e); }
   if (DETAIL) { try { streets = makeStreets(map, scene, B, addChunked); } catch (e) { console.warn("No street lights or power lines:", e); } }
   if (DETAIL) { try { leisure = makeLeisure(map, scene, B, worldOf); } catch (e) { console.warn("No cricket or climbers:", e); } }
+  if (DETAIL) { try { origin = makeOrigin(map, scene, worldOf); } catch (e) { console.warn("No State of Origin:", e); } }
   try { riverfire = makeRiverfire(map, scene, B, worldOf, () => invalidate()); } catch (e) { console.warn("No Riverfire:", e); }
   const setFire = on => {
     if (!riverfire) return;
@@ -3806,7 +4242,7 @@ function start(map, transit, flood) {
   DARK.addEventListener("change", setTable);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
   setTable(); resize();
-  window.tinyBrisbane = { eggSpot: eggs ? eggs.meal : null, koalas, riverfire, view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
+  window.tinyBrisbane = { eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, riverfire, view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
