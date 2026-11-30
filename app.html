@@ -4491,7 +4491,7 @@ const SOUNDS = {
 };
 // The mix: a level for each kind of sound (1 is as recorded and levelled). Open the page with ?mixer to try
 // other levels with sliders; "Copy" gives the numbers to paste in here.
-const MIX = { master: 0.9, magpie: 1, kookaburra: 1, bats: 1, cicadas: 1, rain: 1, thunder: 1, mower: 0.4, club: 1 };
+const MIX = { master: 0.9, magpie: 0.45, kookaburra: 0.8, bats: 1, cicadas: 1, rain: 1, thunder: 1, mower: 0.3, club: 1 };
 function makeSound(getState) {
   const chan = {};                                             // one fader per kind of sound
   let ctx = null, master = null, verb = null, noise = null, beds = null, club = null, timer = 0, on = false;
