@@ -8428,11 +8428,51 @@ async function start(map, transit, flood) {
     const k = perPixel(), s = Math.sin(view.yaw), c = Math.cos(view.yaw), f = dy * k / Math.sin(view.pitch);
     view.tx += -c * dx * k - s * f; view.tz += s * dx * k - c * f;
   }
-  let tap = null;
+  // The ground point under a spot on the screen, for the view as it now stands (the plane at the target's height).
+  const scratch = camera.clone(), rayG = new THREE.Raycaster(), ndcG = new THREE.Vector2(), planeG = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitG = new THREE.Vector3();
+  function groundUnder(px, py) {
+    const cp = Math.cos(view.pitch), gy = view.gy || 0;
+    scratch.fov = camera.fov; scratch.aspect = camera.aspect; scratch.near = 1; scratch.far = 1e6; scratch.updateProjectionMatrix();
+    scratch.position.set(view.tx + view.dist * cp * Math.sin(view.yaw), gy + view.dist * Math.sin(view.pitch), view.tz + view.dist * cp * Math.cos(view.yaw));
+    scratch.lookAt(view.tx, gy, view.tz); scratch.updateMatrixWorld();
+    ndcG.set(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1); rayG.setFromCamera(ndcG, scratch);
+    planeG.constant = -gy;
+    return rayG.ray.intersectPlane(planeG, hitG) ? [hitG.x, hitG.z] : null;
+  }
+  // Change the view, keeping the ground that was under one screen point under another (zoom and twist about the
+  // fingers, not the middle of the screen). change() alters view.dist / view.yaw.
+  function anchored(px0, py0, px1, py1, change) {
+    const before = groundUnder(px0, py0); change();
+    view.dist = Math.min(FAR, Math.max(45, view.dist));
+    const after = groundUnder(px1, py1);
+    if (before && after) { view.tx += before[0] - after[0]; view.tz += before[1] - after[1]; }
+  }
+  // Gliding on after a flick, and easing back home: both stop the moment a finger comes down.
+  let glide = null, ease = null;
+  function animate() {
+    if (!glide && !ease) return;
+    const now = performance.now();
+    if (glide) {
+      const dt = Math.min(50, now - glide.last); glide.last = now;
+      pan(glide.vx * dt, glide.vy * dt);
+      const k = Math.exp(-dt / 320); glide.vx *= k; glide.vy *= k;
+      if (Math.hypot(glide.vx, glide.vy) < 0.02) glide = null;
+    }
+    if (ease) {
+      const f = Math.min(1, (now - ease.t0) / 1100), u = f * f * (3 - 2 * f);
+      for (const key of ["tx", "tz", "dist", "pitch", "yaw"]) view[key] = ease.from[key] + (ease.to[key] - ease.from[key]) * u;
+      if (f >= 1) ease = null;
+    }
+    invalidate(); requestAnimationFrame(animate);
+  }
+  const stopMotion = () => { glide = null; ease = null; };
+  let tap = null, moves = [], gesture = null;
   canvas.addEventListener("pointerdown", e => {
-    canvas.setPointerCapture(e.pointerId);
+    stopMotion();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* a pointer the browser has already let go of */ }
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY, turn: e.button === 2 || e.shiftKey });
     tap = touches.size === 1 ? { x: e.clientX, y: e.clientY, at: performance.now() } : null;
+    moves = []; gesture = touches.size === 2 ? { mode: null, spread: 0, turn: 0, rise: 0, slide: 0 } : null;
   });
   canvas.addEventListener("pointermove", e => {
     const p = touches.get(e.pointerId); if (!p) return;
@@ -8441,26 +8481,42 @@ async function start(map, transit, flood) {
       if (p.turn) { view.yaw -= dx * 0.005; view.pitch += dy * 0.004; }
       else {
         pan(dx, dy);
+        const now = performance.now(); moves.push([dx, dy, now]); while (moves.length && now - moves[0][2] > 90) moves.shift();
         if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) { tap = null; if (follow.id >= 0) setFollow(null); }   // a real drag takes back control
       }
-    } else if (touches.size === 2) {
+    } else if (touches.size === 2 && gesture) {
+      // Two fingers do one thing at a time: either pinch (zoom, twist and drag together, about the fingers) or,
+      // when both slide up or down together, tilt. Which one is decided from the first bit of movement.
       const o = [...touches.entries()].find(([id]) => id !== e.pointerId)[1];
+      const c0x = (p.x + o.x) / 2, c0y = (p.y + o.y) / 2, c1x = (e.clientX + o.x) / 2, c1y = (e.clientY + o.y) / 2;
       const d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
-      if (d0 > 0 && d1 > 0) view.dist *= d0 / d1;                                        // pinch
       let da = Math.atan2(e.clientY - o.y, e.clientX - o.x) - Math.atan2(p.y - o.y, p.x - o.x);
       if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
-      view.yaw += da;                                                                     // twist
-      view.pitch += dy * 0.002;                                                           // both fingers up or down tilts
+      if (!gesture.mode) {
+        // Summed with their signs: the two fingers move by turns, and what one finger's step does to the spread or the
+        // angle, the other's step largely undoes when both slide together.
+        gesture.spread += d1 - d0; gesture.turn += da * d1 / 2; gesture.rise += c1y - c0y; gesture.slide += c1x - c0x;
+        const sp = Math.abs(gesture.spread), tu = Math.abs(gesture.turn), ri = Math.abs(gesture.rise), sl = Math.abs(gesture.slide);
+        if (sp + tu + ri + sl > 14) gesture.mode = ri > 2 * (sp + tu) && ri > 1.5 * sl ? "tilt" : "pinch";
+      }
+      if (gesture.mode === "tilt") view.pitch += (c1y - c0y) * 0.004;
+      else if (gesture.mode === "pinch") anchored(c0x, c0y, c1x, c1y, () => { if (d0 > 0 && d1 > 0) view.dist *= d0 / d1; view.yaw += da; });
     }
     p.x = e.clientX; p.y = e.clientY; invalidate();
   });
   canvas.addEventListener("pointerup", e => {
+    const wasOne = touches.size === 1;
     touches.delete(e.pointerId);
     if (tap && performance.now() - tap.at < 450 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10) pick(e.clientX, e.clientY);
-    tap = null;
+    else if (wasOne && moves.length > 1 && performance.now() - moves[moves.length - 1][2] < 60) {   // a flick: keep gliding
+      const span = Math.max(16, moves[moves.length - 1][2] - moves[0][2]), vx = moves.reduce((a, m) => a + m[0], 0) / span, vy = moves.reduce((a, m) => a + m[1], 0) / span;
+      if (Math.hypot(vx, vy) > 0.25 && follow.id < 0) { glide = { vx, vy, last: performance.now() }; requestAnimationFrame(animate); }
+    }
+    tap = null; moves = [];
+    if (touches.size < 2) gesture = null;
   });
-  canvas.addEventListener("pointercancel", e => { touches.delete(e.pointerId); tap = null; });
-  canvas.addEventListener("wheel", e => { e.preventDefault(); view.dist *= Math.exp(e.deltaY * 0.0012); invalidate(); }, { passive: false });
+  canvas.addEventListener("pointercancel", e => { touches.delete(e.pointerId); tap = null; moves = []; if (touches.size < 2) gesture = null; });
+  canvas.addEventListener("wheel", e => { e.preventDefault(); stopMotion(); anchored(e.clientX, e.clientY, e.clientX, e.clientY, () => { view.dist *= Math.exp(e.deltaY * 0.0012); }); invalidate(); }, { passive: false });
   canvas.addEventListener("contextmenu", e => e.preventDefault());
   addEventListener("keydown", e => {
     const step = 40, k = e.key;
@@ -8594,7 +8650,12 @@ async function start(map, transit, flood) {
     }
   }, 600);
 
-  $("reset").onclick = () => { setFollow(null); Object.assign(view, HOME); invalidate(); };
+  $("reset").onclick = () => {                                 // glide home rather than jump
+    setFollow(null); stopMotion();
+    const to = Object.assign({}, HOME); to.yaw = view.yaw + ((((HOME.yaw - view.yaw) % 6.2832) + 9.4248) % 6.2832 - 3.1416);   // the short way round
+    ease = { t0: performance.now(), from: { tx: view.tx, tz: view.tz, dist: view.dist, pitch: view.pitch, yaw: view.yaw }, to };
+    requestAnimationFrame(animate);
+  };
   $("unfollow").onclick = () => setFollow(null);
   $("labelsBtn").onclick = () => { labelsOn = !labelsOn; $("labelsBtn").setAttribute("aria-pressed", labelsOn); invalidate(); };
   $("aboutBtn").onclick = () => { const d = $("about"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); };
@@ -8602,7 +8663,7 @@ async function start(map, transit, flood) {
   DARK.addEventListener("change", setTable);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
   setTable(); resize();
-  window.tinyBrisbane = { clubs, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, view, invalidate, renderer, scene, camera, map, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
+  window.tinyBrisbane = { clubs, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
