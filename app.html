@@ -262,7 +262,7 @@ function useGrids(map) {
     const i = r * bc + c; return (built[i >> 3] >> (i & 7) & 1) === 1;
   };
   // Road centre lines, in 40 m squares. Half-widths and surface heights match how the roads are drawn.
-  const HALF = [8, 6.5, 5, 3.5, 4.5], TOP = [2.7, 1.8, 1.5, 1.2, 2.4], RC = 40, cells = new Map(), seg = [];
+  const HALF = [8, 6.5, 5, 3.5, 4.5], TOP = [0.24, 0.18, 0.16, 0.14, 0.22], RC = 40, cells = new Map(), seg = [];
   for (const [cls, flags, pts] of map.roads || []) {
     if (cls > 4 || (flags & 3)) continue;
     for (let i = 0; i + 3 < pts.length; i += 2) {
@@ -396,6 +396,10 @@ function drape(tris, lift) {
     const tri = [0, 2, 4].map(o => [(tris[t + o] + W / 2) / G, (H / 2 - tris[t + o + 1]) / G]);
     const i0 = Math.max(0, Math.floor(Math.min(tri[0][0], tri[1][0], tri[2][0]))), i1 = Math.min(cols - 2, Math.floor(Math.max(tri[0][0], tri[1][0], tri[2][0])));
     const j0 = Math.max(0, Math.floor(Math.min(tri[0][1], tri[1][1], tri[2][1]))), j1 = Math.min(rows - 2, Math.floor(Math.max(tri[0][1], tri[1][1], tri[2][1])));
+    if (i0 === i1 && j0 === j1 && !(TERRAIN.fine && TERRAIN.fine.has(j0 * cols + i0))) {
+      const side = q => (q[0] - i0) + (q[1] - j0) - 1, a = side(tri[0]), b = side(tri[1]), c = side(tri[2]);
+      if ((a <= 0 && b <= 0 && c <= 0) || (a >= 0 && b >= 0 && c >= 0)) { emit(tri); continue; }
+    }
     for (let j = j0; j <= j1; j++) {
       const row = j0 === j1 ? tri : clip(clip(tri, q => q[1] - j), q => j + 1 - q[1]);
       if (row.length < 3) continue;
@@ -535,35 +539,33 @@ function builders(map) {
     return { top, skirt, fine };
   }
 
-  const cellOf = (px, py) => Math.floor(py * U / TERRAIN.G) * TERRAIN.cols + Math.floor(px * U / TERRAIN.G);   // which terrain square a map point is in
+  // Everything painted on the ground (roads, paths, lines) is cut along the terrain's own triangles, so it
+  // lies in the ground surface exactly. Layers are then told apart by a hair of height and a depth bias,
+  // not by stacking them centimetres or metres apart, which is what used to bury feet and wheels.
+  function laid(tris, y) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(drape(tris, y), 3));
+    g.computeVertexNormals();
+    return g;
+  }
   function ribbons(lines, width, y) {
-    const pos = [], idx = [], hw = width / 2 / U, step = 70 / U;
-    for (let p of lines) {
+    const tris = [], hw = width / 2 / U;
+    for (const p of lines) {
       if (p.length < 4) continue;
-      if (TERRAIN) {                                           // extra points so long straights follow the hills
-        const q = [p[0], p[1]];
-        for (let i = 2; i < p.length; i += 2) {
-          const reshaped = TERRAIN.fine && (TERRAIN.fine.has(cellOf(p[i], p[i + 1])) || TERRAIN.fine.has(cellOf(p[i - 2], p[i - 1])));
-          const dx = p[i] - p[i - 2], dy = p[i + 1] - p[i - 1], parts = Math.ceil(Math.hypot(dx, dy) / (reshaped ? 5 / U : step));
-          for (let k = 1; k <= parts; k++) q.push(p[i - 2] + dx * k / parts, p[i - 1] + dy * k / parts);
-        }
-        p = q;
-      }
-      const n = p.length / 2, base = pos.length / 3;
+      const n = p.length / 2, edge = [];
       for (let i = 0; i < n; i++) {
         const ax = p[2 * Math.max(i - 1, 0)], ay = p[2 * Math.max(i - 1, 0) + 1];
         const bx = p[2 * Math.min(i + 1, n - 1)], by = p[2 * Math.min(i + 1, n - 1) + 1];
         let dx = bx - ax, dy = by - ay; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
         const x = p[2 * i], yy = p[2 * i + 1];
-        const lx = X(x - dy * hw), lz = Z(yy + dx * hw), rx = X(x + dy * hw), rz = Z(yy - dx * hw);
-        pos.push(lx, groundAt(lx, lz) + y, lz, rx, groundAt(rx, rz) + y, rz);   // left, right
+        edge.push(X(x - dy * hw), Z(yy + dx * hw), X(x + dy * hw), Z(yy - dx * hw));   // left, right
       }
       for (let i = 0; i < n - 1; i++) {
-        const L = base + 2 * i, R = L + 1, L2 = L + 2, R2 = L + 3;
-        idx.push(R, R2, L2, R, L2, L);
+        const L = i * 4, R = L + 2, L2 = L + 4, R2 = L + 6;
+        tris.push(edge[R], edge[R + 1], edge[R2], edge[R2 + 1], edge[L2], edge[L2 + 1], edge[R], edge[R + 1], edge[L2], edge[L2 + 1], edge[L], edge[L + 1]);
       }
     }
-    return upGeometry(pos, idx);
+    return laid(tris, y);
   }
 
   function upGeometry(pos, idx) {
@@ -769,7 +771,7 @@ function builders(map) {
     const groups = { road: [], foot: [], rail: [] };
     for (const [cls, flags, pts] of map.roads || []) if ((flags & 1) && pts.length >= 4) groups[cls === 5 ? "foot" : "road"].push({ cls, pts });
     for (const [flags, pts] of map.rail || []) if ((flags & 1) && pts.length >= 4) groups.rail.push({ cls: 6, pts });
-    const WIDTH = [16, 13, 10, 7, 9, 5, 6], BASE = [2.7, 1.8, 1.5, 1.2, 2.4, 2.1, 3.0];
+    const WIDTH = [16, 13, 10, 7, 9, 5, 6], BASE = [0.24, 0.18, 0.16, 0.14, 0.22, 0.2, 0.28];   // road surfaces sit a hair above the land
     const decks = [];
     for (const kind in groups) {
       const ends = new Map(), key = (p, i) => p[i] + "," + p[i + 1];
@@ -934,7 +936,7 @@ function builders(map) {
   // Painted road lines: short strips along each road, a set distance to one side of its centre.
   // gap 0 gives an unbroken line. Each strip takes its height from the ground under it.
   function paint(lines, across, width, y, dash, gap, minLength) {
-    const pos = [], idx = [], hw = width / 2;
+    const tris = [], hw = width / 2;
     for (const pts of lines) {
       if (pts.length < 4) continue;
       const T = track(pts); if (T.length < (minLength || 20)) continue;
@@ -942,15 +944,12 @@ function builders(map) {
       for (let d = gap ? step * 0.25 : 0; d + dash * 0.5 < T.length; d += step) {
         const d1 = Math.min(T.length, d + dash), a = T.at(d), b = T.at(d1);
         let tx = b[0] - a[0], tz = b[1] - a[1]; const len = Math.hypot(tx, tz); if (len < 0.5) continue; tx /= len; tz /= len;
-        const nx = tz, nz = -tx, base = pos.length / 3;        // (nx, nz) points left of travel
-        for (const [p, side] of [[a, 1], [a, -1], [b, 1], [b, -1]]) {
-          const x = p[0] + nx * (across + side * hw), z = p[1] + nz * (across + side * hw);
-          pos.push(x, groundAt(x, z) + y, z);
-        }
-        idx.push(base + 1, base + 3, base + 2, base + 1, base + 2, base);
+        const nx = tz, nz = -tx, q = [];                       // (nx, nz) points left of travel
+        for (const [p, side] of [[a, 1], [a, -1], [b, 1], [b, -1]]) q.push(p[0] + nx * (across + side * hw), p[1] + nz * (across + side * hw));
+        tris.push(q[2], q[3], q[6], q[7], q[4], q[5], q[2], q[3], q[4], q[5], q[0], q[1]);
       }
     }
-    return upGeometry(pos, idx);
+    return laid(tris, y);
   }
   return { W, H, flatPolys, ribbons, land, buildings, treeSpots, yardSpots, bridges, storyBridge, track, tunnels, paint };
 }
@@ -993,10 +992,10 @@ function readFeed(buf) {
 // ---------- vehicles that follow the timetable ----------
 // Sizes are about twice real life so they read at model scale.
 const KIND = {                                                 // real sizes in metres
-  ferry: { cars: 1, len: 33, wide: 10, high: 3.2, y: 0.9, gap: 0, colour: "#1f74c4", body: "#ffffff", max: 96 },
-  rail:  { cars: 6, len: 24, wide: 3.1, high: 4.0, y: 3.1, gap: 0.8, colour: "#f2c230", body: "#dfe3e6", max: 600 },
-  metro: { cars: 3, len: 8, wide: 2.6, high: 3.4, y: 2.5, gap: 0.4, colour: "#19a7b8", body: "#19a7b8", max: 240 },
-  bus:   { cars: 1, len: 12.5, wide: 2.6, high: 3.2, y: 1.9, gap: 0, colour: "#3d7fc4", body: "#3d7fc4", max: 1500 },
+  ferry: { cars: 1, len: 33, wide: 10, high: 3.2, y: 0.25, gap: 0, colour: "#1f74c4", body: "#ffffff", max: 96 },
+  rail:  { cars: 6, len: 24, wide: 3.1, high: 4.0, y: 0.34, gap: 0.8, colour: "#f2c230", body: "#dfe3e6", max: 600 },
+  metro: { cars: 3, len: 8, wide: 2.6, high: 3.4, y: 0.26, gap: 0.4, colour: "#19a7b8", body: "#19a7b8", max: 240 },
+  bus:   { cars: 1, len: 12.5, wide: 2.6, high: 3.2, y: 0.24, gap: 0, colour: "#3d7fc4", body: "#3d7fc4", max: 1500 },
 };
 // Each fits a 1 x 1 x 1 box and is stretched to size, like the plain boxes they replace.
 function fleetModels() {
@@ -1479,7 +1478,7 @@ function makeSights(map, scene, B, worldOf) {
   const beachAt = worldOf(-27.47865, 153.02255), swimmers = [];
   let heads = null;
   if (inMap(beachAt)) {
-    const gy = groundAt(beachAt[0], beachAt[1]) + 1.9;
+    const gy = groundAt(beachAt[0], beachAt[1]) + 0.35;
     const flat = (rx, rz, colour, lift) => {
       const m = new THREE.Mesh(new THREE.CircleGeometry(1, 36).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: colour, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16 }));
       m.scale.set(rx, 1, rz); m.position.set(beachAt[0], gy + lift, beachAt[1]); m.rotation.y = 1.05; m.receiveShadow = true; scene.add(m);
@@ -1579,7 +1578,7 @@ function makeSights(map, scene, B, worldOf) {
             if (d < 0.8) { dg.wait = Math.random() * 2.5; const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * p.r; dg.tx = p.x + Math.cos(a) * r; dg.tz = p.z + Math.sin(a) * r; }
             else { dg.x += dx / d * dg.v * 0.016; dg.z += dz / d * dg.v * 0.016; dg.head = Math.atan2(-dz, dx); }
           }
-          putDog(dg.x, groundAt(dg.x, dg.z) + 0.4, dg.z, dg.head, dg.seed, 1);
+          putDog(dg.x, groundAt(dg.x, dg.z) + 0.05, dg.z, dg.head, dg.seed, 1);
         }
       }
       dogMesh.count = nDogs; dogMesh.instanceMatrix.needsUpdate = true; dogMesh.instanceColor.needsUpdate = true;
@@ -1592,7 +1591,7 @@ function makeSights(map, scene, B, worldOf) {
           const side = Math.sin(now * 0.11 + i * 2.1) * 32;
           quat.setFromAxisAngle(UP, Math.atan2(-hz, hx)); scl.setScalar(1);
           const x = c[0] + hz * side, z = c[1] - hx * side;
-          sharks.setMatrixAt(i, m4.compose(pos.set(x, groundAt(x, z) + 0.95 + Math.sin(now * 0.7 + i) * 0.25, z), quat, scl));
+          sharks.setMatrixAt(i, m4.compose(pos.set(x, groundAt(x, z) + 0.3 + Math.sin(now * 0.7 + i) * 0.12, z), quat, scl));
         }
         sharks.count = show; sharks.instanceMatrix.needsUpdate = true;
       }
@@ -1697,7 +1696,7 @@ function makeHouses(map, scene) {
     const mesh = new THREE.InstancedMesh(binShape, binMat, spots.length / 4);
     for (let n = 0; n < spots.length / 4; n++) {
       const x = spots[n * 4], z = spots[n * 4 + 1];
-      q.setFromAxisAngle(UP, spots[n * 4 + 2]); p.set(x, groundAt(x, z) + 0.25, z); sc.set(1.5, 2.3, 1.5);
+      q.setFromAxisAngle(UP, spots[n * 4 + 2]); p.set(x, groundAt(x, z) + 0.03, z); sc.set(0.6, 1.1, 0.6);          // a wheelie bin is about 1.1 m tall
       mesh.setMatrixAt(n, m4.compose(p, q, sc)); mesh.setColorAt(n, spots[n * 4 + 3]);
     }
     mesh.castShadow = true; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.userData.bin = slot;
@@ -1823,7 +1822,7 @@ function makeMarkers(map, scene) {
           const it = items[i], m = meshes[it.kind], n = used[it.kind];
           if (n >= 220 || (it.x - view.tx) ** 2 + (it.z - view.tz) ** 2 > R * R) continue;
           quat.setFromAxisAngle(UP, it.turn);
-          m.setMatrixAt(n, m4.compose(pos.set(it.x, groundAt(it.x, it.z) + 0.3, it.z), quat, scl)); m.setColorAt(n, it.colour); used[it.kind] = n + 1;
+          m.setMatrixAt(n, m4.compose(pos.set(it.x, groundAt(it.x, it.z) + 0.03, it.z), quat, scl)); m.setColorAt(n, it.colour); used[it.kind] = n + 1;
         }
       for (const kind in meshes) { const m = meshes[kind]; m.count = used[kind]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
     },
@@ -1871,7 +1870,7 @@ function makeLeisure(map, scene, B, worldOf) {
   let piers = world(play.piers);
   const timber = new THREE.MeshLambertMaterial({ color: "#c9a57a", polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 });
   const hasDecks = (play.pier_lines || []).length + (play.pier_areas || []).length > 0;
-  for (const g of [B.ribbons(play.pier_lines || [], 3.4, 1.0), B.flatPolys(play.pier_areas || [], 1.0)]) {
+  for (const g of [B.ribbons(play.pier_lines || [], 3.4, 0.5), B.flatPolys(play.pier_areas || [], 0.5)]) {
     if (!g.attributes.position.count) continue;
     const m = new THREE.Mesh(g, timber); m.receiveShadow = true; m.castShadow = true; scene.add(m);
   }
@@ -1909,7 +1908,7 @@ function makeLeisure(map, scene, B, worldOf) {
         grounds.forEach((c, gi) => {                           // a game on each ground in view
           if (games >= 8 || (c[0] - view.tx) ** 2 + (c[1] - view.tz) ** 2 > R2) return;
           games++;
-          const a = rnd(gi + 3) * 3.1416, ax = Math.cos(a), az = -Math.sin(a), gy = groundAt(c[0], c[1]) + 0.5;
+          const a = rnd(gi + 3) * 3.1416, ax = Math.cos(a), az = -Math.sin(a), gy = groundAt(c[0], c[1]) + 0.06;
           put("strip", c[0], gy, c[1], a, null, 22, 1, 3.2);
           for (const e of [-10, 10]) put("stumps", c[0] + ax * e, gy, c[1] + az * e, a, null, 0.33);
           put("batter", c[0] + ax * 8.6, gy, c[1] + az * 8.6 + 1.2, a + Math.PI); put("batter", c[0] - ax * 8.6, gy, c[1] - az * 8.6 - 1.2, a);
@@ -1922,7 +1921,7 @@ function makeLeisure(map, scene, B, worldOf) {
       if (near && night < 0.85) piers.forEach((c, pi) => {     // anglers on the piers and pontoons, into the evening
         if ((c[0] - view.tx) ** 2 + (c[1] - view.tz) ** 2 > R2 || rnd(pi + 21) < 0.25) return;
         if (!hasDecks && isWater(c[0], c[1])) return;           // no deck to stand on
-        const n = 1 + Math.floor(rnd(pi + 8) * 2.2), gy = groundAt(c[0], c[1]) + 1.05;
+        const n = 1 + Math.floor(rnd(pi + 8) * 2.2), gy = groundAt(c[0], c[1]) + 0.52;
         for (let k = 0; k < n; k++) put("angler", c[0] + (k - 0.5) * 1.5, gy, c[1] + (rnd(pi * 3 + k) - 0.5) * 1.2, rnd(pi * 5 + k) * 6.283, SHIRTS[Math.floor(rnd(pi * 9 + k) * SHIRTS.length)]);
       });
       if (near && day) climbs.forEach((h, ci) => {
@@ -2018,7 +2017,7 @@ function makeStreets(map, scene, B, addChunked) {
             if (L.back) { if (nPole >= 520) break; poles.setMatrixAt(nPole++, m4.compose(pos.set(x, gy, z), quat, scl)); }
             else { if (nPost >= 520) break; posts.setMatrixAt(nPost++, m4.compose(pos.set(x, gy, z), quat, scl)); }
             const reach = L.back ? 2.9 : 3.1, hy = gy + (L.back ? 8.9 : 11), hx = x - tz * sgn * reach, hz = z + tx * sgn * reach;
-            if (nHead < 1040) { heads.setMatrixAt(nHead, m4.compose(pos.set(hx, hy, hz), quat, scl)); scl.set(11, 1, 11); glows.setMatrixAt(nHead++, m4.compose(pos.set(hx, groundAt(hx, hz) + 2.2, hz), quat, scl)); }
+            if (nHead < 1040) { heads.setMatrixAt(nHead, m4.compose(pos.set(hx, hy, hz), quat, scl)); scl.set(11, 1, 11); glows.setMatrixAt(nHead++, m4.compose(pos.set(hx, groundAt(hx, hz) + 0.4, hz), quat, scl)); }
             if (L.back && prev) for (const off of [-1.1, 1.1]) {     // two wires from the last pole to this one
               if (nWire >= 1100) break;
               const ax = prev[0] + tz * off, az = prev[2] - tx * off, bx = x + tz * off, bz = z - tx * off;
@@ -2091,7 +2090,7 @@ function makeEggs(map, scene, B, worldOf, story) {
       bulb.position.set(car[0] + (Math.sin(turn) * z - Math.cos(turn) * 0.88) * CAR, groundAt(car[0], car[1]) + 3.95 * CAR, car[1] + (Math.cos(turn) * z + Math.sin(turn) * 0.88) * CAR);
       bulb.rotation.y = turn; scene.add(bulb); beacons.push(bulb);
       const pool = new THREE.Mesh(new THREE.CircleGeometry(5, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }));
-      pool.position.set(bulb.position.x, groundAt(car[0], car[1]) + 1.9, bulb.position.z); scene.add(pool); beacons.push(pool);
+      pool.position.set(bulb.position.x, groundAt(car[0], car[1]) + 0.4, bulb.position.z); scene.add(pool); beacons.push(pool);
     }
   }
   // A strawberry sundae at the showgrounds, for the Ekka.
@@ -2325,7 +2324,7 @@ function makeBirds(spots, scene) {
             else { b.x += dx / d * b.v * dt; b.z += dz / d * b.v * dt; b.head = Math.atan2(-dz, dx); }
           }
           quat.setFromAxisAngle(UP, b.head);
-          f.meshes[pose].setMatrixAt(used[pose]++, m4.compose(pos.set(b.x, groundAt(b.x, b.z) + 0.12, b.z), quat, scl.setScalar(b.size * BIRD * TOY)));
+          f.meshes[pose].setMatrixAt(used[pose]++, m4.compose(pos.set(b.x, groundAt(b.x, b.z) + 0.05, b.z), quat, scl.setScalar(b.size * BIRD * TOY)));
         }
         f.meshes.forEach((m, i) => { m.count = used[i]; m.instanceMatrix.needsUpdate = true; });
       }
@@ -2466,7 +2465,7 @@ function makeTrees(spots, scene, farthest, closeUp, square) {
 // ---------- decoration: cars on the main roads, people on the footbridges ----------
 // None of this is data. Cars keep left, as they do in Brisbane, and thin out at night.
 function makeTraffic(map, scene, B, heights) {
-  const BASE = [2.7, 1.8, 1.5, 1.2];
+  const BASE = [0.26, 0.2, 0.18, 0.16];                        // wheels on the road surface
   const roads = [], walks = [], joins = new Map();
   for (const [cls, flags, pts] of map.roads || []) {
     if ((flags & 2) || pts.length < 4) continue;
@@ -2477,15 +2476,15 @@ function makeTraffic(map, scene, B, heights) {
         (joins.get(k) || joins.set(k, []).get(k)).push({ i, atStart }), roads[i][atStart ? "ka" : "kb"] = k;
     }
     // People keep to the footpath beside ordinary streets, and to the middle of footbridges.
-    if (cls === 5 && (flags & 1) && T.length > 40) walks.push({ T, base: 2.1, lane: 0.9, deck: true });
-    else if (cls >= 1 && cls <= 3 && !(flags & 1) && T.length > 30) walks.push({ T, base: 0.3, lane: [0, 8.5, 7, 5.2][cls], deck: false });
+    if (cls === 5 && (flags & 1) && T.length > 40) walks.push({ T, base: 0.22, lane: 0.9, deck: true });
+    else if (cls >= 1 && cls <= 3 && !(flags & 1) && T.length > 30) walks.push({ T, base: 0.03, lane: [0, 8.5, 7, 5.2][cls], deck: false });
   }
   const rides = [];                                            // off-road paths: walkers on both kinds, riders on cycleways
   for (const [kind, pts] of map.paths || []) {
     if (pts.length < 4) continue;
     const T = B.track(pts); if (T.length < 40) continue;
-    walks.push({ T, base: 0.85, lane: 0.7, deck: false, path: true });
-    if (kind === 1 && T.length > 120) rides.push({ T, base: 0.9, lane: 1.0, deck: false, path: true });
+    walks.push({ T, base: 0.1, lane: 0.7, deck: false, path: true });
+    if (kind === 1 && T.length > 120) rides.push({ T, base: 0.12, lane: 1.0, deck: false, path: true });
   }
   // A coarse grid of which lines pass where, so agents can be dealt out around the camera.
   const CELL = 300;
@@ -2874,7 +2873,10 @@ function start(map, transit, flood) {
   if (ground.fine && ground.fine.userData.rock)                // bare rock on the faces, over any park or path painted across them
     add(ground.fine.userData.rock, lam("#dcb594", { polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -32 }), false, true);
   // Things painted on the ground are nudged toward the camera so they never flicker against the land.
-  const flatMat = colour => lam(colour, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
+  // rank: what is painted over what. Higher ranks win where layers overlap.
+  const bias = rank => ({ polygonOffset: true, polygonOffsetFactor: -1 - rank * 0.5, polygonOffsetUnits: -4 - rank * 4 });
+  const flatMat = (colour, rank) => lam(colour, bias(rank || 2));
+  const LIFT = rank => 0.02 * rank;                            // two centimetres a layer
   const M = { green: lam(PAL.green), water: lam(PAL.water), road: lam(PAL.road), foot: lam(PAL.foot), busway: lam(PAL.busway),
               motorway: lam(PAL.motorway), rail: lam(PAL.rail), building: new THREE.MeshLambertMaterial({ vertexColors: true }) };
   // Lit windows after dark: a grid of small squares on the walls, some on and some off.
@@ -2895,42 +2897,42 @@ function start(map, transit, flood) {
       .replace("#include <color_fragment>", `#include <color_fragment>
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.86, 0.95), pane * 0.62 * (1.0 - 0.7 * uNight));`);
   };
-  for (const m of [M.green, M.water, M.road, M.foot, M.busway, M.motorway, M.rail]) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -8; }
-  addChunked(B.flatPolys(map.green || [], 0.4), M.green, true);
-  addChunked(B.flatPolys(map.bush || [], 0.5), flatMat("#8fd08a"), true);       // woodland and reserves: a deeper green
-  addChunked(B.ribbons((map.paths || []).filter(q => q[0] === 0).map(q => q[1]), 3.2, 0.8), flatMat("#e6e8eb"), true);   // footpaths, paler than the roads
-  addChunked(B.ribbons((map.paths || []).filter(q => q[0] === 1).map(q => q[1]), 4.4, 0.9), flatMat("#a9b6f5"), true);   // cycleways
-  addChunked(B.flatPolys(map.wetland || [], 0.55), flatMat("#abd29f"), true);   // mangroves and marsh
-  addChunked(B.flatPolys(map.water || [], 0.8), M.water, true);
+  for (const [m, rank] of [[M.green, 1], [M.water, 6], [M.road, 8], [M.foot, 10], [M.busway, 11], [M.motorway, 12], [M.rail, 14]]) Object.assign(m, bias(rank));
+  addChunked(B.flatPolys(map.green || [], LIFT(1)), M.green, true);
+  addChunked(B.flatPolys(map.bush || [], LIFT(2)), flatMat("#8fd08a", 2), true);       // woodland and reserves: a deeper green
+  addChunked(B.ribbons((map.paths || []).filter(q => q[0] === 0).map(q => q[1]), 3.2, LIFT(4)), flatMat("#e6e8eb", 4), true);   // footpaths, paler than the roads
+  addChunked(B.ribbons((map.paths || []).filter(q => q[0] === 1).map(q => q[1]), 4.4, LIFT(5)), flatMat("#a9b6f5", 5), true);   // cycleways
+  addChunked(B.flatPolys(map.wetland || [], LIFT(3)), flatMat("#abd29f", 3), true);   // mangroves and marsh
+  addChunked(B.flatPolys(map.water || [], LIFT(6)), M.water, true);
   const roads = { road: [[], [], [], []], motorway: [], busway: [], foot: [] };
   for (const [cls, flags, pts] of map.roads || []) {
     if (flags & 3) continue;                                   // tunnels stay hidden; bridges are built below
     if (cls === 0) roads.motorway.push(pts); else if (cls === 4) roads.busway.push(pts);
     else if (cls === 5) roads.foot.push(pts); else roads.road[cls].push(pts);
   }
-  addChunked(B.ribbons(roads.road[3], 7, 1.2), M.road, true);
-  addChunked(B.ribbons(roads.road[2], 10, 1.5), M.road, true);
-  addChunked(B.ribbons(roads.road[1], 13, 1.8), M.road, true);
-  addChunked(B.ribbons(roads.foot, 5, 2.1), M.foot, true);
-  addChunked(B.ribbons(roads.busway, 9, 2.4), M.busway, true);
-  addChunked(B.ribbons(roads.motorway, 16, 2.7), M.motorway, true);
+  addChunked(B.ribbons(roads.road[3], 7, LIFT(7)), M.road, true);
+  addChunked(B.ribbons(roads.road[2], 10, LIFT(8)), M.road, true);
+  addChunked(B.ribbons(roads.road[1], 13, LIFT(9)), M.road, true);
+  addChunked(B.ribbons(roads.foot, 5, LIFT(10)), M.foot, true);
+  addChunked(B.ribbons(roads.busway, 9, LIFT(11)), M.busway, true);
+  addChunked(B.ribbons(roads.motorway, 16, LIFT(12)), M.motorway, true);
   // White lines: a broken centre line on main roads and on longer suburban streets, and lane and
   // edge lines on motorways. Short residential streets are left plain, as most are in real life.
-  const lineMat = lam("#ffffff", { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16 }), lineMeshes = [];
+  const lineMat = lam("#ffffff", bias(13)), lineMeshes = [];
   const painted = g => { for (const m of addChunked(g, lineMat, false)) lineMeshes.push(m); };
   if (DETAIL) {
-    painted(B.paint(roads.road[3], 0, 0.5, 1.45, 5, 9, 260));
-    painted(B.paint(roads.road[2], 0, 0.6, 1.75, 6, 8, 60));
-    painted(B.paint(roads.road[1], 0, 0.7, 2.05, 7, 7, 60));
-    for (const side of [-7.2, 7.2]) painted(B.paint(roads.motorway, side, 0.6, 2.95, 14, 0, 80));
-    for (const lane of [-2.5, 2.5]) painted(B.paint(roads.motorway, lane, 0.5, 2.95, 8, 12, 80));
+    painted(B.paint(roads.road[3], 0, 0.5, LIFT(13), 5, 9, 260));
+    painted(B.paint(roads.road[2], 0, 0.6, LIFT(13), 6, 8, 60));
+    painted(B.paint(roads.road[1], 0, 0.7, LIFT(13), 7, 7, 60));
+    for (const side of [-7.2, 7.2]) painted(B.paint(roads.motorway, side, 0.6, LIFT(13), 14, 0, 80));
+    for (const lane of [-2.5, 2.5]) painted(B.paint(roads.motorway, lane, 0.5, LIFT(13), 8, 12, 80));
   }
   let linesShown = true;
-  addChunked(B.ribbons((map.rail || []).filter(r => !(r[0] & 3)).map(r => r[1]), 5, 3.0), M.rail, true);
+  addChunked(B.ribbons((map.rail || []).filter(r => !(r[0] & 3)).map(r => r[1]), 5, LIFT(14)), M.rail, true);
   if (map.aero) {
-    addChunked(B.flatPolys(map.aero.aprons || [], 0.6), flatMat("#c9cbcc"), true);
-    addChunked(B.ribbons(map.aero.taxiways || [], 24, 0.9), flatMat("#a3a6aa"), true);
-    addChunked(B.ribbons(map.aero.runways || [], 55, 1.05), flatMat("#5d6066"), true);
+    addChunked(B.flatPolys(map.aero.aprons || [], LIFT(3)), flatMat("#c9cbcc", 3), true);
+    addChunked(B.ribbons(map.aero.taxiways || [], 24, LIFT(7)), flatMat("#a3a6aa", 7), true);
+    addChunked(B.ribbons(map.aero.runways || [], 55, LIFT(8)), flatMat("#5d6066", 8), true);
   }
   M.concrete = lam("#cfc8b8"); M.steel = null;
   const BR = B.bridges();
@@ -3273,7 +3275,7 @@ function start(map, transit, flood) {
             gl_FragColor = vec4(vec3(0.16, 0.45, 0.86) * light, a * 0.84);
           }`,
       });
-      if (TERRAIN) FLOOD.mesh = new THREE.Mesh(B.land(1.8, cols * flood.meta.cell, rows * flood.meta.cell, true).top, mat);   // lies on the land
+      if (TERRAIN) FLOOD.mesh = new THREE.Mesh(B.land(0.5, cols * flood.meta.cell, rows * flood.meta.cell, true).top, mat);   // lies on the land
       else {
         FLOOD.mesh = new THREE.Mesh(new THREE.PlaneGeometry(cols * flood.meta.cell, rows * flood.meta.cell), mat);
         FLOOD.mesh.rotation.x = -Math.PI / 2;
