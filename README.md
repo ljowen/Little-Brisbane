@@ -1,6 +1,11 @@
 # Tiny Brisbane
 
 A pocket-sized storybook model of Greater Brisbane that runs on a phone.
+
+It is a work of art, not a digital twin: a snapshot of the city taken once from open data (the map,
+the timetable, council records) and then kept, living the same day over and over. Nothing needs to
+stay current. The data is only downloaded again when someone asks for it (a manual run of the bake
+workflow with "refresh" ticked); the Live button is an extra on top.
 Live at https://ljowen.github.io/Tiny-Brisbane-/
 
 - Phase 1 (done): bake OpenStreetMap data into one small JSON file, with a 2D preview.
@@ -14,7 +19,9 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - Phase 5 (done): a Live button swaps the timetable for real vehicle positions.
 
 - Flood button (done): fills Brisbane City Council's mapped outlines of the 1974, 2011 and 2022
-  floods, rising lowest ground first. A picture of what happened, not a flood model.
+  floods, rising lowest ground first. A picture of what happened, not a flood model. While a flood
+  is showing, every person and animal wears a red and white flotation ring and tinnies and stand-up
+  paddleboards wander the floodwater, turning at its edges (invented, for fun).
 
 - Greater Brisbane (done): the map now runs from Mt Coot-tha to the Port of Brisbane and from the
   airport to Toohey Forest, about 29 km by 27 km. Every building is kept in the centre; outside it
@@ -64,16 +71,24 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   frame) and spreads out of a crush. Needs WebGL 2 with float render targets.
 - Water (done): the river reflects the city, bridges, boats and fireworks (the scene drawn mirrored
   into a half-size picture; `?reflect=off` turns it off), takes the sunset's colour, and CityCats
-  leave foam wakes.
+  leave foam wakes. It is a muddy brown-green, as the real river is. Kayakers and people in tinnies
+  work up and down the river through the day, and stand-up paddleboarders circle on Enoggera
+  Reservoir and the other water bodies over six hectares. Invented.
+- Tide (trial): the river and its creeks rise and fall twice a day. As the tide goes out, a strip of
+  wet mud shows along the banks (wider where the land behind is low, narrow under steep banks) and
+  is covered again as it comes in. The water itself stays put; the mud is drawn over its edge. The
+  tide times and heights are a stand-in for now, not the real predictions for the model's day, and
+  the width of the mud is invented.
 - Sound (done, off until the Sound button): magpies at dawn, kookaburras at dawn and dusk, cicadas
   in the heat of the day, flying foxes at the roost, a mower in whichever backyard is being mown, rain, and thunder delayed by distance. Real
-  recordings from Wikimedia Commons, fetched and prepared by `fetch_sounds.py` during the bake
+  recordings from Wikimedia Commons (the flying foxes from xeno-canto), fetched and prepared by `fetch_sounds.py` during the bake
   (cached; credits in `sounds/CREDITS.md` on the site), placed in 3D with the Web Audio API so they
   swell as you zoom in. The club music is synthesised in the browser.
   Add `?mixer` to the address for a slider per kind of sound; Copy gives the levels to paste into `MIX` in `app.html`.
-- Nightlife (done): from 7 pm the Brunswick Street Mall, Boundary Street in West End and Caxton
-  Street in Paddington fill with dancers, a few fights and, later, people lying on the footpath,
-  under coloured lights, with music thumping out of each. Invented crowds on real streets.
+- Nightlife (done): from 7 pm the Valley's entertainment heart (the council's "Valley heart" precinct,
+  its footpaths, lanes and malls) and Boundary Street in West End fill with dancers, a few fights and,
+  later, people lying on the footpath, with the windows around them flashing in colour on the beat and music you hear only when you are
+  close. Invented crowds in real places.
 - Buildings by kind (done): the bake gives every small building a use (house, flats, shop, works,
   church, school, shed; from OpenStreetMap and Overture tags, or by size) and the City Plan character
   overlay it stands in (traditional building character areas, pre-1911 sites, commercial character
@@ -97,6 +112,14 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   they run red lights and drive faster. Generic liveries, no badges or lettering.
 - Streets and services (done): grey roads with white lines, street lights and timber power poles
   along the streets, real transmission lines and towers, and every bus route on the timetable.
+- Bridges and junctions (done): roads and tracks are cut at every junction in the bake (keeping
+  OpenStreetMap's `layer` tag), so cars turn wherever roads meet instead of vanishing, and turn
+  around at dead ends. The app then works out every bridge's height at once: decks meet where they
+  join, the higher layer passes over the lower with room for a toy train underneath, river crossings
+  clear the water, and the roads and tracks leading on climb on embankments at a steady grade.
+  Trains, Metro and buses take their height from the mapped line they run along, so a bus under a
+  flyover stays on the street, and they vanish only in tunnels and under roofs. The heights are
+  invented (OpenStreetMap says which way goes over which, not how high); the order is real.
 
 ## Live positions
 
@@ -180,7 +203,7 @@ GitHub's servers. It is set up for a public repository.
 
 Map data (c) OpenStreetMap contributors, licensed under the ODbL. Regional extract by BBBike.org.
 Timetable data (c) State of Queensland (Translink), licensed under CC BY 4.0.
-Sound recordings from Wikimedia Commons (public domain, CC BY 3.0, CC BY-SA 3.0 and 4.0); see `fetch_sounds.py` for each file and author.
+Sound recordings from Wikimedia Commons (public domain, CC BY 3.0, CC BY-SA 3.0 and 4.0) and xeno-canto (the flying foxes: XC1072072 by Romuald Mikusek, CC BY-NC-SA 4.0); see `fetch_sounds.py` for each file and author.
 City Plan 2014 character overlays (c) Brisbane City Council, licensed under CC BY 4.0.
 Flood outlines (c) Brisbane City Council, licensed under CC BY 4.0. Peak heights from the Bureau of Meteorology.
 Extra building outlines from Overture Maps Foundation (Microsoft, Esri Community Maps), ODbL.

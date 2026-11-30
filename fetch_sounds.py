@@ -1,10 +1,11 @@
-"""Fetch the app's sound recordings from Wikimedia Commons and get them ready for the web.
+"""Fetch the app's sound recordings (Wikimedia Commons and xeno-canto) and get them ready for the web.
 
 Writes sounds/*.mp3 and sounds/CREDITS.md. Any original already in sounds_src/ (named as below, e.g.
 sounds_src/magpie-1.ogg) is used as it is; the rest are downloaded. Needs ffmpeg and numpy. The bake workflow runs it and caches
 the results (keyed on this file), so Commons is only asked again when the list here changes.
 
-Every recording is freely licensed (public domain, CC BY or CC BY-SA); the credits name each one.
+Every recording is freely licensed (public domain, CC BY or CC BY-SA, and the flying foxes CC BY-NC-SA,
+which allows this non-commercial site); the credits name each one.
 Calls have their long silences squeezed out, beds are cut into seamless loops, and everything is
 made mono, levelled and encoded as MP3, which every browser can play. Calls also have the wind and hiss
 behind them taken out (a high-pass and a spectral gate), so a dozen birds at once don't add up to a roar.
@@ -22,7 +23,7 @@ SOUNDS = [
     ("kookaburra-1", "call", 30, C + "c/ca/LaughingKookaburra.ogg", "LaughingKookaburra.ogg", "Public domain", "Kuco"),
     ("kookaburra-2", "call", 16, C + "5/57/Dacelo_novaeguineae_ANWC_X00520.opus", "Dacelo novaeguineae ANWC X00520.opus", "CC BY 3.0", "V. Powys (Australian National Wildlife Collection)"),
     ("kookaburra-3", "call", 30, C + "c/ca/Dacelo_novaeguineae_ANWC_X00521.opus", "Dacelo novaeguineae ANWC X00521.opus", "CC BY 3.0", "V. Powys (Australian National Wildlife Collection)"),
-    ("flying-foxes", "call", 40, C + "8/8e/Perrin_Park_Black_Flying_Foxes_-_2018-09-09_-_Andy_Mabbett_-_01.ogg", "Perrin Park Black Flying Foxes - 2018-09-09 - Andy Mabbett - 01.ogg", "CC BY-SA 4.0", "Andy Mabbett"),
+    ("flying-foxes", "call", 30, "https://xeno-canto.org/1072072/download", "XC1072072 Grey-headed flying foxes, Yarra Bend Park", "CC BY-NC-SA 4.0", "Romuald Mikusek"),
     ("cicadas", "loop", 24, C + "d/d4/Black-Prince-Cicada-_Psaltoda-plaga.wav", "Black-Prince-Cicada- Psaltoda-plaga.wav", "CC BY-SA 4.0", "7575u"),
     ("rain", "loop", 28, C + "e/e4/RAIN-1.ogg", "RAIN-1.ogg", "CC BY-SA 4.0", "Shirleen.Kay"),
     ("thunder-1", "thunder", 9, C + "f/fa/Thunder_01.ogg", "Thunder 01.ogg", "CC BY-SA 4.0", "Amuzujoe"),
@@ -30,12 +31,21 @@ SOUNDS = [
     ("mower", "loop", 20, C + "8/81/WWS_Lawnmower.ogg", "WWS Lawnmower.ogg", "CC BY 4.0", "Leena Ahonen (Work With Sounds)"),
     ("thunder-3", "thunder", 12, C + "1/13/Booming_Thunder_2023-10-09_2-07-34_am.ogg", "Booming Thunder 2023-10-09 2-07-34 am.ogg", "CC BY-SA 4.0", "KTerPalmers"),
 ]
+# Recordings that are not on Commons: the file type of the download, and the page to credit.
+EXT = {"flying-foxes": ".mp3"}
+PAGE = {"flying-foxes": "https://xeno-canto.org/1072072"}
 # Calls get the background behind them gated out: its spectrum is learnt from the quietest moments, and
 # anything not well above it is pulled down by DENOISE dB. The flying-fox camp is one long chorus, so
 # it is treated more gently.
 DENOISE = {"flying-foxes": 18}
-HIGHPASS = {"flying-foxes": 300}                               # Hz; below this in a call is wind and traffic
+HIGHPASS = {"flying-foxes": 1000}                              # Hz; below this in a call is wind and traffic
+# Only these stretches (seconds into the original) are used, where a recording needs it. (The flying-fox
+# camp is a steady chorus from end to end, so it is used whole.)
+KEEP = {}
 START = {"mower": 15}                                          # seconds to skip first (the mower starting up)
+# Filters run on a loop before it is levelled. The cicada recording is mostly wind below 200 Hz; the
+# cicadas themselves sing at about 2.5-8 kHz, so keep only that band (steeply, 36 dB/octave).
+BAND = {"cicadas": "highpass=f=2000:poles=2,highpass=f=2000:poles=2,highpass=f=2000:poles=2,lowpass=f=10000:poles=2"}
 OUT, RAW = "sounds", "sounds_src"                             # originals can be committed to sounds_src/ by hand
 RATE = 44100
 
@@ -103,14 +113,21 @@ def clean_call(src, dst, name):
     with tempfile.TemporaryDirectory() as tmp:
         w = os.path.join(tmp, "a.wav")
         ffmpeg("-i", src, "-ac", "1", "-ar", str(RATE), "-af", "highpass=f={0}:poles=2,highpass=f={0}:poles=2".format(HIGHPASS.get(name, 500)), "-sample_fmt", "s16", w)
-        write_wav(dst, gate(read_wav(w), DENOISE.get(name, 30), 2.0 if name in DENOISE else 3.0))
+        x = read_wav(w)
+        if name in KEEP:                                         # join the chosen stretches with short crossfades
+            n, parts = int(0.08 * RATE), [x[int(a * RATE):int(b * RATE)] for a, b in KEEP[name]]
+            ramp = np.linspace(0, 1, n, dtype=np.float32)
+            x = parts[0]
+            for p in parts[1:]:
+                x = np.concatenate([x[:-n], x[-n:] * (1 - ramp) + p[:n] * ramp, p[n:]])
+        write_wav(dst, gate(x, DENOISE.get(name, 30), 2.0 if name in DENOISE else 3.0))
 
 
-def loop(src, dst, seconds, start=0):
+def loop(src, dst, seconds, start=0, name=""):
     """A seamless loop: the last two seconds are crossfaded into the first two."""
     with tempfile.TemporaryDirectory() as tmp:
         w = os.path.join(tmp, "a.wav")
-        ffmpeg("-ss", str(start), "-i", src, "-ac", "1", "-ar", str(RATE), "-af", "loudnorm=I=-18:TP=-2", "-t", str(seconds + 2), "-sample_fmt", "s16", w)
+        ffmpeg("-ss", str(start), "-i", src, "-ac", "1", "-ar", str(RATE), "-af", ",".join(filter(None, [BAND.get(name), "loudnorm=I=-18:TP=-2"])), "-t", str(seconds + 2), "-sample_fmt", "s16", w)
         with wave.open(w) as f:
             x = np.frombuffer(f.readframes(f.getnframes()), dtype=np.int16).astype(np.float32)
         n = 2 * RATE
@@ -126,9 +143,9 @@ def loop(src, dst, seconds, start=0):
 
 def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(RAW, exist_ok=True)
-    credits = ["# Sound credits", "", "Recordings from Wikimedia Commons, trimmed, levelled and re-encoded by `fetch_sounds.py`.", ""]
+    credits = ["# Sound credits", "", "Recordings from Wikimedia Commons and xeno-canto, trimmed, levelled and re-encoded by `fetch_sounds.py`.", ""]
     for name, kind, most, url, title, licence, author in SOUNDS:
-        raw = os.path.join(RAW, name + os.path.splitext(url)[1])
+        raw = os.path.join(RAW, name + EXT.get(name, os.path.splitext(url)[1]))
         download(url, raw)
         dst = os.path.join(OUT, name + ".mp3")
         if kind == "call":                                      # clean, then squeeze out the long gaps between calls
@@ -140,9 +157,10 @@ def main():
         elif kind == "thunder":                                 # start at the crack, fade the rumble out
             to_mp3(raw, dst, f"silenceremove=start_periods=1:start_threshold=-40dB,loudnorm=I=-14:TP=-1,atrim=0:{most},areverse,afade=t=in:d=2,areverse")
         else:
-            loop(raw, dst, most, START.get(name, 0))
+            loop(raw, dst, most, START.get(name, 0), name)
         print(f"{dst}: {os.path.getsize(dst) // 1024} KB")
-        credits.append(f"- `{name}.mp3`: [{title}](https://commons.wikimedia.org/wiki/File:{title.replace(' ', '_')}) by {author}, {licence}")
+        page = PAGE.get(name, "https://commons.wikimedia.org/wiki/File:" + title.replace(" ", "_"))
+        credits.append(f"- `{name}.mp3`: [{title}]({page}) by {author}, {licence}")
         time.sleep(4)
     open(os.path.join(OUT, "CREDITS.md"), "w").write("\n".join(credits) + "\n")
 

@@ -55,8 +55,9 @@ def fixture(folder):
         way(12, [(0, 0), (5, 0), (5, 5), (0, 5), (0, 0)], {"leisure": "garden"})])   # too small
     write(folder, "roads", [
         way(20, [(-200, 1000), (1000, 1000)], {"highway": "primary"}),
-        way(21, [(1000, 1000), (2000, 1010)], {"highway": "primary"}),          # joins way 20
-        way(22, [(2000, 2000), (2000, 3200)], {"highway": "motorway", "bridge": "yes"}),
+        way(21, [(1000, 1000), (1500, 1005), (2000, 1010)], {"highway": "primary"}),   # joins way 20
+        way(25, [(1500, 1005), (1500, 1600)], {"highway": "secondary"}),       # a T-junction partway along way 21
+        way(22, [(2000, 2000), (2000, 3200)], {"highway": "motorway", "bridge": "yes", "layer": "2"}),
         way(23, [(2500, 2100), (2500, 3000)], {"highway": "footway", "bridge": "yes"}),
         way(24, [(100, 100), (300, 100)], {"highway": "service"})])             # not wanted
     write(folder, "rail", [
@@ -131,11 +132,16 @@ def main():
     green = ring_area(d["green"][0][0]) if d["green"] else 0
     check(f"merged park area is 310,000 m2 ({green:.0f})", abs(green - 310000) < 3000)
     prim = [r for r in d["roads"] if r[0] == 1]
-    check("two primary ways joined into one line", len(prim) == 1)
-    check("primary road clipped at the west edge", prim and min(prim[0][2][0::2]) == 0)
+    check("two primary ways joined, then cut at the T-junction", len(prim) == 2)
+    check("primary road clipped at the west edge", prim and min(min(p[2][0::2]) for p in prim) == 0)
+    sec = [r for r in d["roads"] if r[0] == 2]
+    ends = lambda p: {(p[0], p[1]), (p[-2], p[-1])}
+    check("the side road shares an end with both primary pieces",
+          len(sec) == 1 and len(prim) == 2 and len(ends(sec[0][2]) & ends(prim[0][2]) & ends(prim[1][2])) == 1)
     check("motorway bridge flagged", any(r[0] == 0 and r[1] & 1 for r in d["roads"]))
+    check("motorway bridge keeps its layer", any(r[0] == 0 and r[3] == 2 for r in d["roads"]))
     check("foot bridge kept as class 5", any(r[0] == 5 and r[1] & 1 for r in d["roads"]))
-    check("service road excluded (3 roads total)", len(d["roads"]) == 3)
+    check("service road excluded (5 roads total)", len(d["roads"]) == 5)
     check("rail yard track dropped", len(d["rail"]) == 1)
     check("ferry route present", len(d["ferry"]) == 1)
     names = {(l[2], l[3]) for l in d["labels"]}
