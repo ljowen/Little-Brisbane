@@ -80,6 +80,13 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   buildings). L- and T-shaped footprints become a main block and up to two wings. Queenslanders on
   stumps only in the character areas, brick and tile elsewhere, shopfronts with awnings, warehouses,
   churches and sheds, each facing the nearest street, in pastel versions of real-world colours.
+- Sport and the river (done): the Brisbane Lions against Collingwood at the Gabba (an AFL game with
+  kicks, marks, goals and behinds, and a board in goals and behinds), the State of Origin board fixed
+  on legs at the end of Suncorp Stadium, dinghy regattas off three sailing clubs (South Brisbane,
+  Bulimba, Chelmer) through the day, and rowing eights with coaches' tinnies at dawn between Toowong
+  and St Lucia. Invented games and races at real places.
+- Cranes (done): tower cranes at hand-picked building sites (Cross River Rail, Queen's Wharf, the
+  Olympic venues, the inner suburbs), slewing, trolleying and lifting, with red lights on top.
 - Backyard lawns (done): a striped lawn behind each house whose yard has room (stepped back until it
   meets a neighbour, a road or water), and someone mowing about one in twelve through the day, one
   hand on the mower and a tinnie in the other.
