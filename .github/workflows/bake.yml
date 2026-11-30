@@ -31,9 +31,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Bake only what a push changed. Each stage (the map, the timetable, the floods) runs when its own
-      # scripts, config.py or this workflow changed; otherwise its output and log are taken from the last
-      # bake on the 'baked' branch. A push that only touches the app or the sounds skips all three. A
+      # Bake only what changed since the last published bake (its commit is in source.txt on the 'baked'
+      # branch, so a cancelled run's changes are not lost). Each stage (the map, the timetable, the floods)
+      # runs when its own scripts, config.py or this workflow changed; otherwise its output and log are
+      # taken from that bake. A push that only touches the app or the sounds skips all three. A
       # manual run bakes everything. The council and Wikipedia fetches, kept with the raw OpenStreetMap
       # data, run again only when their own scripts change or a manual run asks for a refresh.
       - name: Plan
@@ -41,12 +42,12 @@ jobs:
         shell: bash
         run: |
           BRANCH=${{ github.ref == 'refs/heads/main' && 'baked' || 'baked-greater' }}
-          BEFORE="${{ github.event.before }}"
           map=true; transit=true; flood=true; council=${{ github.event_name == 'push' || inputs.refresh }}
-          if [ "${{ github.event_name }}" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
+          if [ "${{ github.event_name }}" = push ] && git fetch -q --no-tags --depth=1 origin "$BRANCH" \
+             && BEFORE=$(git show FETCH_HEAD:source.txt 2>/dev/null) && [ -n "$BEFORE" ] \
              && git fetch -q --no-tags --depth=1 origin "$BEFORE" && git fetch -q --no-tags --depth=1 origin "$BRANCH"; then
             changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
-            echo "Changed since the last push:"; echo "$changed" | sed 's/^/  /'
+            echo "Changed since the last bake (${BEFORE::7}):"; echo "$changed" | sed 's/^/  /'
             any() { echo "$changed" | grep -qE "^($1)$" && echo true || echo false; }
             shared='config\.py|\.github/workflows/bake\.yml'
             map=$(any "$shared|bake\.py|fetch_(osm|pbf|overture|council_trees|council_extras|art|heritage)\.py")
@@ -273,6 +274,7 @@ jobs:
         working-directory: dist
         run: |
           BRANCH=${{ github.ref == 'refs/heads/main' && 'baked' || 'baked-greater' }}
+          echo "$GITHUB_SHA" > source.txt                      # the commit this bake is up to date with
           git init -q -b $BRANCH
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
