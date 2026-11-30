@@ -73,6 +73,9 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - Nightlife (done): from 7 pm the Brunswick Street Mall, Boundary Street in West End and Caxton
   Street in Paddington fill with dancers, a few fights and, later, people lying on the footpath,
   under coloured lights, with music thumping out of each. Invented crowds on real streets.
+- Backyard lawns (done): a striped lawn behind each house whose yard has room (stepped back until it
+  meets a neighbour, a road or water), and someone mowing about one in twelve through the day, one
+  hand on the mower and a tinnie in the other.
 - Walkers in the rain hold an umbrella in their free hand and keep sipping; cyclists and scooter
   riders sip too.
 - Share e-scooters lie on their sides beside inner-city footpaths, and a few are in the river.
