@@ -66,7 +66,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   in the evening), kids on the real playgrounds and sausage sizzles at the real park barbecues;
   the BRISBANE sign where OpenStreetMap has it beside QPAC, lit in colour at night; Watermark
   (Richard Tipping, 2000), the word FLOOD in red letters half sunk in the ground by the Brisbane Powerhouse; The World Turns
-  (Michael Parekowhai, 2011), the upturned bronze elephant outside GOMA (pose simplified); sunbathers on towels on
+  (Michael Parekowhai, 2011), the bronze elephant upside down against a rock outside GOMA (shaped after a photo); sunbathers on towels on
   the sand at Streets Beach from 8 am, packed up for the storm (invented); an
   evening gig at the Riverstage, a lunchtime rally in King George Square (invented slogans) and the
   Ekka at the Showgrounds (rides, stalls and crowds; really held in August). Overhead, a rescue
