@@ -31,21 +31,63 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Bake only what a push changed. Each stage (the map, the timetable, the floods) runs when its own
+      # scripts, config.py or this workflow changed; otherwise its output and log are taken from the last
+      # bake on the 'baked' branch. A push that only touches the app or the sounds skips all three. The
+      # weekly run and a manual run bake everything. The council and Wikipedia fetches, kept with the raw
+      # OpenStreetMap data, are refreshed only by those runs or when their own scripts change.
+      - name: Plan
+        id: plan
+        shell: bash
+        run: |
+          BRANCH=${{ github.ref == 'refs/heads/main' && 'baked' || 'baked-greater' }}
+          BEFORE="${{ github.event.before }}"
+          map=true; transit=true; flood=true; council=true
+          if [ "${{ github.event_name }}" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
+             && git fetch -q --no-tags --depth=1 origin "$BEFORE" && git fetch -q --no-tags --depth=1 origin "$BRANCH"; then
+            changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+            echo "Changed since the last push:"; echo "$changed" | sed 's/^/  /'
+            any() { echo "$changed" | grep -qE "^($1)$" && echo true || echo false; }
+            shared='config\.py|\.github/workflows/bake\.yml'
+            map=$(any "$shared|bake\.py|fetch_(osm|pbf|overture|council_trees|council_extras|art|heritage)\.py")
+            transit=$(any "$shared|bake_gtfs\.py")
+            flood=$(any "$shared|bake_flood\.py")
+            council=$(any "$shared|fetch_(council_trees|council_extras|art|heritage)\.py")
+            mkdir -p data
+            reuse() {                                          # reuse <stage> <data file> <logs...>
+              local stage=$1 file=$2; shift 2
+              if git show "FETCH_HEAD:$file" > "data/$file" 2>/dev/null; then
+                for log in "$@"; do git show "FETCH_HEAD:$log" > "$log" 2>/dev/null || true; done
+                echo "  $stage: reused from the last bake"
+              else
+                rm -f "data/$file"; eval "$stage=true"; echo "  $stage: nothing to reuse, baking"
+              fi
+            }
+            [ "$map" = false ] && reuse map tiny_brisbane.json bake_log.txt fetch_log.txt overture_log.txt trees_log.txt extras_log.txt
+            [ "$transit" = false ] && reuse transit tiny_transit.json gtfs_log.txt
+            [ "$flood" = false ] && reuse flood tiny_flood.json flood_log.txt
+          else
+            echo "Not an ordinary push: baking everything."
+          fi
+          echo "map=$map transit=$transit flood=$flood council=$council"
+          { echo "map=$map"; echo "transit=$transit"; echo "flood=$flood"; echo "council=$council"; } >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install shapely
+        if: steps.plan.outputs.map == 'true' || steps.plan.outputs.transit == 'true'
         run: pip install shapely osmium
 
       - name: Self-test
-        if: hashFiles('tests/test_bake.py') != ''
+        if: (steps.plan.outputs.map == 'true' || steps.plan.outputs.transit == 'true') && hashFiles('tests/test_bake.py') != ''
         run: |
           python3 tests/test_bake.py
           if [ -f tests/test_gtfs.py ]; then python3 tests/test_gtfs.py; fi
 
       - name: Restore raw OpenStreetMap data
-        if: ${{ !inputs.refresh }}
+        if: ${{ !inputs.refresh && steps.plan.outputs.map == 'true' }}
         uses: actions/cache/restore@v4
         with:
           path: data/raw
@@ -55,6 +97,7 @@ jobs:
 
       # One regional extract, read locally. (fetch_osm.py, which asks Overpass, still works for a small box.)
       - name: Fetch OpenStreetMap data
+        if: steps.plan.outputs.map == 'true'
         shell: bash
         timeout-minutes: 30
         run: |
@@ -64,7 +107,7 @@ jobs:
       # Buildings OpenStreetMap is missing. Optional: without them the map just has fewer houses.
       # Kept in its own cache, so a change to another script does not force a fresh download.
       - name: Restore extra buildings
-        if: ${{ !inputs.refresh }}
+        if: ${{ !inputs.refresh && steps.plan.outputs.map == 'true' }}
         uses: actions/cache/restore@v4
         with:
           path: data/raw/buildings_extra.json
@@ -74,6 +117,7 @@ jobs:
             overture-
 
       - name: Fetch extra buildings from Overture
+        if: steps.plan.outputs.map == 'true'
         continue-on-error: true
         timeout-minutes: 20
         shell: bash
@@ -83,7 +127,7 @@ jobs:
           python3 -u fetch_overture.py ${{ inputs.refresh && '--force' || '' }} 2>&1 | tee overture_log.txt
 
       - name: Save extra buildings
-        if: always() && hashFiles('data/raw/buildings_extra.json') != ''
+        if: always() && steps.plan.outputs.map == 'true' && hashFiles('data/raw/buildings_extra.json') != ''
         uses: actions/cache/save@v4
         with:
           path: data/raw/buildings_extra.json
@@ -91,6 +135,7 @@ jobs:
 
       # The council's tree-by-tree records. Optional: the bake carries on without them.
       - name: Fetch council trees
+        if: steps.plan.outputs.map == 'true' && (steps.plan.outputs.council == 'true' || hashFiles('data/raw/council_trees.json') == '')
         continue-on-error: true
         timeout-minutes: 6
         shell: bash
@@ -100,6 +145,10 @@ jobs:
 
       # Dog parks and bin days. Optional.
       - name: Fetch council extras
+        if: >-
+          steps.plan.outputs.map == 'true' && (steps.plan.outputs.council == 'true' || hashFiles('data/raw/bin_days.json') == '' ||
+          hashFiles('data/raw/character.json') == '' || hashFiles('data/raw/dog_parks.json') == '' ||
+          hashFiles('data/raw/wiki_art.json') == '' || hashFiles('data/raw/heritage.json') == '')
         continue-on-error: true
         timeout-minutes: 8
         shell: bash
@@ -110,7 +159,7 @@ jobs:
           python3 -u fetch_heritage.py 2>&1 | tee -a extras_log.txt
 
       - name: Save raw OpenStreetMap data
-        if: always() && hashFiles('data/raw/*.json') != ''
+        if: always() && steps.plan.outputs.map == 'true' && hashFiles('data/raw/*.json') != ''
         uses: actions/cache/save@v4
         with:
           path: data/raw
@@ -118,6 +167,7 @@ jobs:
 
       - name: Bake
         id: bake
+        if: steps.plan.outputs.map == 'true'
         shell: bash
         run: |
           set -o pipefail
@@ -125,7 +175,7 @@ jobs:
 
       # The map still ships if the timetable step fails; the app just shows no vehicles.
       - name: Bake the timetable
-        if: always() && hashFiles('bake_gtfs.py') != ''
+        if: always() && steps.plan.outputs.transit == 'true' && hashFiles('bake_gtfs.py') != ''
         continue-on-error: true
         timeout-minutes: 12
         shell: bash
@@ -135,7 +185,7 @@ jobs:
 
       # Flood outlines and terrain. The app hides its Flood button if this step fails.
       - name: Bake the floods
-        if: always() && hashFiles('bake_flood.py') != ''
+        if: always() && steps.plan.outputs.flood == 'true' && hashFiles('bake_flood.py') != ''
         continue-on-error: true
         timeout-minutes: 10
         shell: bash

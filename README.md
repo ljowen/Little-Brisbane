@@ -76,9 +76,10 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   (cached; credits in `sounds/CREDITS.md` on the site), placed in 3D with the Web Audio API so they
   swell as you zoom in. The club music is synthesised in the browser.
   Add `?mixer` to the address for a slider per kind of sound; Copy gives the levels to paste into `MIX` in `app.html`.
-- Nightlife (done): from 7 pm the Brunswick Street Mall, Boundary Street in West End and Caxton
-  Street in Paddington fill with dancers, a few fights and, later, people lying on the footpath,
-  under coloured lights, with music thumping out of each. Invented crowds on real streets.
+- Nightlife (done): from 7 pm the Valley's entertainment heart (the council's "Valley heart" precinct,
+  its footpaths, lanes and malls) and Boundary Street in West End fill with dancers, a few fights and,
+  later, people lying on the footpath, with the windows around them flashing in colour on the beat and music you hear only when you are
+  close. Invented crowds in real places.
 - Buildings by kind (done): the bake gives every small building a use (house, flats, shop, works,
   church, school, shed; from OpenStreetMap and Overture tags, or by size) and the City Plan character
   overlay it stands in (traditional building character areas, pre-1911 sites, commercial character
