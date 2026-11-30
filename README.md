@@ -70,10 +70,11 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   heads off over the city, returning before dawn. A GPU flocking simulation: each bat keeps to
   its place in the flock, matches its neighbours' heading (from a grid every bat is splatted into each
   frame) and spreads out of a crush. Needs WebGL 2 with float render targets.
-- Water (done): the river reflects the city, bridges, boats and fireworks (the scene drawn mirrored
+- Water (done): the river reflects the city, bridges and fireworks, but not the boats (the scene drawn mirrored
   into a half-size picture; `?reflect=off` turns it off), takes the sunset's colour, and CityCats
   leave foam wakes. It is a muddy brown-green, as the real river is. Kayakers and people in tinnies
-  work up and down the river through the day, and stand-up paddleboarders circle on Enoggera
+  work up and down the river through the day, single scullers from first light until 8 am (kayaks,
+  sculls and the rowing eights keep to the edges, just clear of the low-tide mud), and stand-up paddleboarders circle on Enoggera
   Reservoir and the other water bodies over six hectares. Invented.
 - Tide (trial): the river and its creeks rise and fall twice a day. As the tide goes out, a strip of
   wet mud shows along the banks (wider where the land behind is low, narrow under steep banks) and
