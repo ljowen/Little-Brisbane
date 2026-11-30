@@ -54,6 +54,8 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   C-17 pass. Public art (OpenStreetMap, council data and Wikipedia's list) and heritage places
   (Wikipedia's Heritage of Brisbane category) are marked and labelled.
 
+- Emergency vehicles: police cars, ambulances and fire engines among the traffic, lights flashing;
+  they run red lights and drive faster. Generic liveries, no badges or lettering.
 - Streets and services (done): grey roads with white lines, street lights and timber power poles
   along the streets, real transmission lines and towers, and every bus route on the timetable.
 
