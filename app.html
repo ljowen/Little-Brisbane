@@ -1102,27 +1102,50 @@ function readFeed(buf) {
 // ---------- vehicles that follow the timetable ----------
 // Sizes are about twice real life so they read at model scale.
 const KIND = {                                                 // real sizes in metres
-  ferry: { cars: 1, len: 33, wide: 10, high: 3.2, y: 0.25, gap: 0, colour: "#1f74c4", body: "#ffffff", max: 96 },
+  ferry: { cars: 1, len: 25, wide: 8, high: 3.2, y: 0.25, gap: 0, colour: "#1f74c4", body: "#ffffff", max: 96 },
   rail:  { cars: 6, len: 24, wide: 3.1, high: 4.0, y: 0.34, gap: 0.8, colour: "#f2c230", body: "#dfe3e6", max: 600 },
   metro: { cars: 3, len: 8, wide: 2.6, high: 3.4, y: 0.26, gap: 0.4, colour: "#19a7b8", body: "#19a7b8", max: 240 },
-  bus:   { cars: 1, len: 12.5, wide: 2.6, high: 3.2, y: 0.24, gap: 0, colour: "#3d7fc4", body: "#3d7fc4", max: 1500 },
+  bus:   { cars: 1, len: 12.5, wide: 2.6, high: 3.2, y: 0.24, gap: 0, colour: "#f6f6f2", body: "#f6f6f2", max: 1500 },
 };
 // Each fits a 1 x 1 x 1 box and is stretched to size, like the plain boxes they replace.
 function fleetModels() {
   const glass = "#2d3a4a";
-  const ferry = (() => {                                       // a river catamaran: two hulls, a deck and a cabin
-    const k = Kit();
-    for (const z of [-0.34, 0.34]) {
-      k.box(-0.04, -0.36, z, 0.86, 0.26, 0.24, "#ffffff");
-      const bow = new THREE.BufferGeometry();                  // a pointed bow on each hull
-      bow.setAttribute("position", new THREE.Float32BufferAttribute([0.39, -0.49, z - 0.12, 0.39, -0.49, z + 0.12, 0.5, -0.25, z, 0.39, -0.23, z + 0.12, 0.39, -0.23, z - 0.12, 0.5, -0.25, z,
-        0.39, -0.49, z + 0.12, 0.39, -0.23, z + 0.12, 0.5, -0.25, z, 0.39, -0.23, z - 0.12, 0.39, -0.49, z - 0.12, 0.5, -0.25, z], 3));
-      bow.computeVertexNormals(); k.add(bow, "#ffffff");
+  // A CityCat: long, low twin hulls in dark blue, a white cabin with windows right round, a livery
+  // band along the sides (tinted, so a couple of boats can wear a special colour), an open bow deck and
+  // a raised wheelhouse forward. x runs bow-ward; the box is stretched to the boat's real size.
+  const ferry = (() => {
+    const k = Kit(), navy = "#1d3557", white = "#f7f8f8";
+    for (const z of [-0.36, 0.36]) {
+      k.box(-0.06, -0.39, z, 0.82, 0.2, 0.2, navy);
+      const bow = new THREE.BufferGeometry();                  // a long raked bow on each hull
+      bow.setAttribute("position", new THREE.Float32BufferAttribute([0.35, -0.49, z - 0.1, 0.35, -0.49, z + 0.1, 0.52, -0.3, z, 0.35, -0.29, z + 0.1, 0.35, -0.29, z - 0.1, 0.52, -0.3, z,
+        0.35, -0.49, z + 0.1, 0.35, -0.29, z + 0.1, 0.52, -0.3, z, 0.35, -0.29, z - 0.1, 0.35, -0.49, z - 0.1, 0.52, -0.3, z], 3));
+      bow.computeVertexNormals(); k.add(bow, navy);
     }
-    k.box(0, -0.2, 0, 0.94, 0.07, 0.96, "#f2f4f5");
-    k.box(-0.05, 0.06, 0, 0.66, 0.44, 0.8, "#ffffff", true);                                       // cabin, in the fleet's colour
-    k.box(-0.05, 0.1, 0, 0.6, 0.18, 0.82, glass).box(0.285, 0.1, 0, 0.012, 0.2, 0.7, glass);       // windows right round
-    k.box(-0.08, 0.31, 0, 0.5, 0.06, 0.6, "#f2f4f5").box(-0.2, 0.42, 0, 0.05, 0.16, 0.05, "#c9ced3");
+    k.box(-0.02, -0.25, 0, 0.92, 0.08, 0.94, white);                                               // the deck spanning the hulls
+    k.box(-0.1, -0.02, 0, 0.6, 0.38, 0.86, white);                                                 // passenger cabin
+    k.box(-0.1, -0.15, 0, 0.61, 0.07, 0.872, "#ffffff", true);                                     // livery band along both sides
+    k.box(-0.1, 0.04, 0, 0.56, 0.16, 0.874, glass).box(0.205, 0.04, 0, 0.012, 0.16, 0.76, glass).box(-0.405, 0.04, 0, 0.012, 0.16, 0.76, glass);
+    k.box(-0.1, 0.18, 0, 0.62, 0.04, 0.88, white);                                                 // cabin roof
+    k.box(0.08, 0.28, 0, 0.18, 0.16, 0.5, white).box(0.175, 0.29, 0, 0.012, 0.09, 0.42, glass);    // wheelhouse up top, forward
+    k.box(-0.03, 0.4, 0, 0.03, 0.12, 0.03, "#c9ced3");                                             // mast
+    for (const z of [-0.43, 0.43]) k.box(-0.44, -0.16, z, 0.12, 0.1, 0.012, "#c9ced3");             // rails round the open stern
+    k.box(-0.5, -0.16, 0, 0.012, 0.1, 0.86, "#c9ced3");
+    return k.done();
+  })();
+  // A Brisbane bus: a low-floor single-decker, white, with a dark skirt, a yellow stripe, tinted side
+  // windows, two doors on the kerb side, a lit destination sign and the air-conditioning pod on the roof.
+  const bus = (() => {
+    const k = Kit(), dark = "#2a3340";
+    k.box(0, 0.0, 0, 1, 0.82, 1, "#ffffff", true);                                                 // body (white, from the fleet colour)
+    k.box(0, -0.36, 0, 1.006, 0.12, 1.006, dark);                                                  // skirt
+    k.box(0, -0.27, 0, 1.008, 0.04, 1.008, "#f2c230");                                             // stripe
+    k.box(-0.03, 0.12, 0, 0.9, 0.32, 1.012, "#24303d");                                            // side windows
+    k.box(0.503, 0.08, 0, 0.012, 0.5, 0.9, "#24303d");                                             // windscreen
+    k.box(0.505, 0.37, 0, 0.012, 0.08, 0.7, "#ffb02e");                                            // destination sign
+    for (const x of [0.38, -0.02]) k.box(x, -0.07, 0.504, 0.1, 0.6, 0.012, "#3a4654");             // doors, kerb side
+    for (const x of [0.3, -0.3]) for (const z of [-0.43, 0.43]) k.add(new THREE.CylinderGeometry(0.13, 0.13, 0.1, 10).rotateX(Math.PI / 2).translate(x, -0.4, z), "#1d1f22");
+    k.box(-0.1, 0.46, 0, 0.42, 0.1, 0.7, "#e4e6e8");                                               // air-conditioning pod
     return k.done();
   })();
   const car = (bodyTop, win, roof) => {
@@ -1133,7 +1156,7 @@ function fleetModels() {
     for (const z of [-0.3, 0.3]) k.box(0.503, -0.18, z, 0.01, 0.08, 0.14, "#fff3c4");
     return k.done();
   };
-  return { ferry, rail: car(0.4, 0.14, "#c5ccd2"), metro: car(0.42, 0.1, "#f4f6f7"), bus: car(0.4, 0.12, "#f4f6f7") };
+  return { ferry, rail: car(0.4, 0.14, "#c5ccd2"), metro: car(0.42, 0.1, "#f4f6f7"), bus };
 }
 function makeFleet(transit, map, scene, heights) {
   const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
@@ -1154,7 +1177,7 @@ function makeFleet(transit, map, scene, heights) {
     patterns.push({ id: patterns.length, name: route[1], long: route[2], head: headsign || "",
                     mode: route[0], path, keys, k, starts, t0: keys[0], t1: keys[keys.length - 2],
                     // Translink colours every ferry teal, which vanishes against the river, so ferries keep CityCat blue.
-                    // Its one colour for all buses is the Metro's pink, so buses get their own blue.
+                    // Its one colour for all buses is the Metro's pink, so buses keep council white.
                     colour: new THREE.Color(route[0] !== "ferry" && route[0] !== "bus" && /^[0-9a-f]{6}$/.test(route[3]) ? "#" + route[3] : kind.colour) });
   }
   const box = new THREE.BoxGeometry(1, 1, 1), meshes = {}, used = {};
@@ -1241,7 +1264,7 @@ function makeFleet(transit, map, scene, heights) {
       const kind = KIND[v.mode];
       let lead = false;
       if (v.mode === "ferry" && shapes) {                      // one model, cabin and all
-        lead = place("ferry", v.path, v.d, kind.len, kind.high * 2.7, kind.wide, kind.y - 0.6, v.colour, v.side);
+        lead = place("ferry", v.path, v.d, kind.len, kind.high * 2.2, kind.wide, kind.y - 0.5, v.colour, v.side);
         if (lead) { v.x = pos.x; v.z = pos.z; }
       } else if (v.mode === "ferry") {
         lead = place("ferry", v.path, v.d, kind.len, kind.high, kind.wide, kind.y, body.ferry, v.side);
@@ -1296,12 +1319,15 @@ function makeFleet(transit, map, scene, heights) {
     for (const key of [...state.keys()]) if (!seen.has(key)) state.delete(key);
   }
   const ferryBlue = new THREE.Color(KIND.ferry.colour);
+  // Two CityCats wear special colours of this model's own: jacaranda purple and poinciana red.
+  const SPECIAL = [new THREE.Color("#8a5fd0"), new THREE.Color("#e2513f")];
+  const special = key => { let h = 0; for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) | 0; h = Math.abs(h) % 9; return h < 2 ? SPECIAL[h] : null; };
   function updateLive(now) {
     for (const mode in KIND) { used[mode] = 0; counts[mode] = 0; }
     let n = 0; const free = [];
     for (const v of state.values()) {
       const kind = KIND[v.mode], f = Math.min(1, (now - v.t0) / v.glide), e = f * f * (3 - 2 * f);
-      v.colour = v.mode === "ferry" ? ferryBlue : (colourOf[v.p.name] || (colourOf[v.p.name] = new THREE.Color(kind.colour)));
+      v.colour = v.mode === "ferry" ? (special(v.label || v.id) || ferryBlue) : (colourOf[v.p.name] || (colourOf[v.p.name] = new THREE.Color(kind.colour)));
       counts[v.mode]++;
       if (v.path) { v.d = v.d0 + (v.d1 - v.d0) * e; queue[n++] = v; }
       else { v.e = e; free.push(v); }
@@ -1343,7 +1369,7 @@ function makeFleet(transit, map, scene, heights) {
           const dt = keys[j + 2] - keys[j], f = dt > 0 ? Math.min(1, Math.max(0, (rel - keys[j]) / dt)) : 0;
           counts[p.mode]++;
           const v = pool[n] || (pool[n] = {});
-          v.id = p.id * 4096 + i * 2 + (day ? 1 : 0); v.p = p; v.mode = p.mode; v.path = p.path; v.dir = 1; v.colour = p.colour;
+          v.id = p.id * 4096 + i * 2 + (day ? 1 : 0); v.p = p; v.mode = p.mode; v.path = p.path; v.dir = 1; v.colour = p.mode === "ferry" && i % 11 === 4 ? SPECIAL[p.id % 2] : p.colour;
           v.d = (keys[j + 1] + (keys[j + 3] - keys[j + 1]) * f) * p.k;
           queue[n++] = v;
         }
