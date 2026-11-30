@@ -2896,10 +2896,21 @@ function makeHouses(map, scene) {
     return g;
   };
   // In the back yard: a rotary clothesline behind about one house in four, a pool behind one in eleven.
-  const hoist = (() => { const k = Kit().limb(V(0, 0, 0), V(0, 2.3, 0), 0.07, 0.06, "#b9bfc6", 4);
-    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; k.limb(V(0, 2.2, 0), V(Math.cos(a) * 1.9, 2.5, Math.sin(a) * 1.9), 0.04, 0.03, "#b9bfc6", 3); }
-    k.add(new THREE.BoxGeometry(2.4, 0.03, 2.4).rotateY(0.4).translate(0, 2.45, 0), "#eef1f3");
-    for (const [x, c] of [[-0.6, "#e8574a"], [0.2, "#3d7fc4"], [0.8, "#f4efe6"]]) k.box(x, 2.0, 0.5, 0.5, 0.75, 0.04, c);       // washing
+  // A Hills Hoist: a centre post, four arms sloping up and out, each held by a brace from lower on the
+  // post, and wire lines strung from arm to arm in squares, with the washing pegged on the outer lines.
+  const hoist = (() => {
+    const k = Kit().limb(V(0, 0, 0), V(0, 2.25, 0), 0.06, 0.05, "#b9bfc6", 5), R = 1.9, arm = [];
+    const at = (i, f) => { const a = i * Math.PI / 2 + 0.4; return V(Math.cos(a) * R * f, 2.2 + 0.32 * f, Math.sin(a) * R * f); };
+    for (let i = 0; i < 4; i++) {
+      k.limb(V(0, 2.2, 0), at(i, 1), 0.035, 0.03, "#b9bfc6", 4);                      // the arm
+      k.limb(V(0, 1.55, 0), at(i, 0.55), 0.025, 0.025, "#b9bfc6", 4);                 // its brace
+    }
+    for (const f of [0.3, 0.47, 0.64, 0.81, 0.98]) for (let i = 0; i < 4; i++) k.limb(at(i, f), at((i + 1) % 4, f), 0.012, 0.012, "#e4e7ea", 3);
+    // The washing: a shirt, a towel and a sheet hanging from the lines on two sides.
+    for (const [side, f, t, w, h, c] of [[0, 0.98, 0.3, 0.5, 0.7, "#e8574a"], [0, 0.81, 0.68, 0.55, 0.8, "#3d7fc4"], [2, 0.98, 0.5, 1.1, 0.95, "#f4efe6"], [1, 0.64, 0.4, 0.35, 0.45, "#f2c94c"]]) {
+      const a = at(side, f), b = at((side + 1) % 4, f), m = a.clone().lerp(b, t), yaw = Math.atan2(-(b.z - a.z), b.x - a.x);
+      k.add(new THREE.BoxGeometry(w, h, 0.03).rotateY(yaw).translate(m.x, m.y - h / 2, m.z), c);
+    }
     return k.done(); })();
   const pool = Kit().box(0, 0.18, 0, 8, 0.36, 4.4, "#f1ece0").box(0, 0.2, 0, 7.2, 0.36, 3.6, "#6fc8e8").done();
   const yardMat = new THREE.MeshLambertMaterial({ vertexColors: true });
