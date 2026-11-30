@@ -66,13 +66,20 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   into a half-size picture; `?reflect=off` turns it off), takes the sunset's colour, and CityCats
   leave foam wakes.
 - Sound (done, off until the Sound button): magpies at dawn, kookaburras at dawn and dusk, cicadas
-  in the heat of the day, flying foxes at the roost, rain, and thunder delayed by distance. Real
+  in the heat of the day, flying foxes at the roost, a mower in whichever backyard is being mown, rain, and thunder delayed by distance. Real
   recordings from Wikimedia Commons, fetched and prepared by `fetch_sounds.py` during the bake
   (cached; credits in `sounds/CREDITS.md` on the site), placed in 3D with the Web Audio API so they
   swell as you zoom in. The club music is synthesised in the browser.
+  Add `?mixer` to the address for a slider per kind of sound; Copy gives the levels to paste into `MIX` in `app.html`.
 - Nightlife (done): from 7 pm the Brunswick Street Mall, Boundary Street in West End and Caxton
   Street in Paddington fill with dancers, a few fights and, later, people lying on the footpath,
   under coloured lights, with music thumping out of each. Invented crowds on real streets.
+- Buildings by kind (done): the bake gives every small building a use (house, flats, shop, works,
+  church, school, shed; from OpenStreetMap and Overture tags, or by size) and the City Plan character
+  overlay it stands in (traditional building character areas, pre-1911 sites, commercial character
+  buildings). L- and T-shaped footprints become a main block and up to two wings. Queenslanders on
+  stumps only in the character areas, brick and tile elsewhere, shopfronts with awnings, warehouses,
+  churches and sheds, each facing the nearest street, in pastel versions of real-world colours.
 - Backyard lawns (done): a striped lawn behind each house whose yard has room (stepped back until it
   meets a neighbour, a road or water), and someone mowing about one in twelve through the day, one
   hand on the mower and a tinnie in the other.
@@ -175,6 +182,7 @@ GitHub's servers. It is set up for a public repository.
 Map data (c) OpenStreetMap contributors, licensed under the ODbL. Regional extract by BBBike.org.
 Timetable data (c) State of Queensland (Translink), licensed under CC BY 4.0.
 Sound recordings from Wikimedia Commons (public domain, CC BY 3.0, CC BY-SA 3.0 and 4.0); see `fetch_sounds.py` for each file and author.
+City Plan 2014 character overlays (c) Brisbane City Council, licensed under CC BY 4.0.
 Flood outlines (c) Brisbane City Council, licensed under CC BY 4.0. Peak heights from the Bureau of Meteorology.
 Extra building outlines from Overture Maps Foundation (Microsoft, Esri Community Maps), ODbL.
 Public art and heritage details from Wikipedia, CC BY-SA 4.0.

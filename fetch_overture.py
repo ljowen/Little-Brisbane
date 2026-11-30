@@ -69,7 +69,9 @@ def main():
                 rings = [poly[0] for poly in g["coordinates"]]
             else:
                 continue
-            tags = {"building": "yes"}
+            # What kind of building, where Overture knows: its class (house, warehouse, church...) or broader subtype.
+            kind = next((str(p[k]) for k in ("class", "subtype") if isinstance(p.get(k), str) and p.get(k)), "yes")
+            tags = {"building": kind}
             if isinstance(p.get("height"), (int, float)) and p["height"] > 0:
                 tags["height"] = str(round(p["height"], 1))
             elif isinstance(p.get("num_floors"), (int, float)) and p["num_floors"] > 0:

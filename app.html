@@ -62,6 +62,13 @@
   #credit a { color: inherit; }
   #wx { position: fixed; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 8px); font-size: 12px; display: none;
         background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; }
+  #mixer { position: fixed; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 44px); z-index: 5; display: grid; gap: 4px;
+           background: var(--chip); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 12px;
+           backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #mixer small { color: var(--muted); }
+  #mixer label { display: grid; grid-template-columns: 6.5em 1fr 2.6em; align-items: center; gap: 6px; }
+  #mixer input { width: 130px; }
+  #mixer output { font-variant-numeric: tabular-nums; text-align: right; }
   #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
   .lab { position: absolute; left: 0; top: 0; display: none; white-space: nowrap; font-size: 11px; font-weight: 600;
          background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px 2px 6px; will-change: transform; }
@@ -140,11 +147,11 @@
     <li>Drag the clock to see another time of day.</li>
     <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b>, <b>?trees=off</b>, <b>?yards=off</b>, <b>?terrain=off</b>, <b>?reflect=off</b> or <b>?detail=low</b> if it runs slowly.</li>
     <li>Live swaps the timetable for where ferries, trains, Metro and buses really are. Without a relay of your own it is a snapshot a few minutes old.</li>
-    <li>Sound turns on the birds, the cicadas, the rain, the thunder and, after 7 pm, the music in the Valley, West End and Paddington. Zoom in to hear more; each sound comes from where it is on the map.</li>
+    <li>Sound turns on the birds, the cicadas, the rain, the thunder, the mowers and, after 7 pm, the music in the Valley, West End and Paddington. Zoom in to hear more; each sound comes from where it is on the map.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The model lives the same day over and over, whatever today's date: a Wednesday in early November, with the jacarandas and poincianas out and the magpies still swooping. Every afternoon at about half past three a storm line comes in from the west: the sky darkens ahead of it, the rain sweeps across, lightning strikes near its leading edge (thunder follows at the speed of sound), walkers put up umbrellas, and the roads stay wet and shiny into the evening. The storm and the weather label are the model's own, not a forecast. A little after sunset a flock of about fifty flying foxes leaves the roost on Indooroopilly Island and heads off over the city, and before dawn it comes home; each bat is steered on the graphics card to keep its place in the flock, fly with its neighbours and avoid a crush. The colony is real (or was: it has come and gone over the years), but the flock and its route here are invented. The river reflects the city, the bridges, the boats and the sunset, and CityCats leave wakes. The birds, flying foxes, cicadas, rain and thunder are real recordings from Wikimedia Commons (see the credits below; the flying foxes were recorded at Perrin Park in Toowong), played at invented times and places; the dance music is made in the browser. From 7 pm the Brunswick Street Mall in Fortitude Valley, Boundary Street in West End and Caxton Street in Paddington fill with people dancing, the odd pair throwing punches and, later on, a few laid out on the footpath, under coloured lights; the venues are real streets, the crowds are invented. Walkers caught in the storm hold an umbrella in one hand and keep the tinnie in the other, and the cyclists and scooter riders stop for a sip too. Share e-scooters lie where they fell beside footpaths in the inner city, and a few are in the river; they are placed by rule.</p>
-  <p>The map, the timetable and the sun's path (for early November) are real. People, animals and vehicles are their real size when you zoom in close, and grow as you pull back so you can still see them. Most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); every one gets the same simple shape and a roof colour picked at random. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census, though their skin tones are mixed roughly in line with the 2021 Census ancestry figures; so are the cyclists and the pairs doubling on lime-green scooters, tinnies in hand. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the police cars, ambulances and fire engines, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the magpies, the kookaburras, the possums, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds and a State of Origin match, Queensland against New South Wales, is always on at Suncorp Stadium (the score is invented), anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. The William Jolly, Eleanor Schonell, Goodwill, Kurilpa, Merivale, Walter Taylor, Indooroopilly railway, Albert, Kangaroo Point and Neville Bonner bridges are each given the shape of their real structure, stylised and sized from the map. Backyard lawns (where the yard has room), trees, clotheslines and pools are placed by rule behind real houses, and through the day someone is out mowing about one lawn in twelve, tinnie in hand; they pack it in when it rains. A handful of local legends are tucked around the map for you to find. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar for the model's Wednesday: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Which bridge passes over which comes from the map, but bridge heights and the embankments climbing to them are invented, worked out so that decks meet where they join and clear what runs underneath. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
+  <p>The model lives the same day over and over, whatever today's date: a Wednesday in early November, with the jacarandas and poincianas out and the magpies still swooping. Every afternoon at about half past three a storm line comes in from the west: the sky darkens ahead of it, the rain sweeps across, lightning strikes near its leading edge (thunder follows at the speed of sound), walkers put up umbrellas, and the roads stay wet and shiny into the evening. The storm and the weather label are the model's own, not a forecast. A little after sunset a flock of about fifty flying foxes leaves the roost on Indooroopilly Island and heads off over the city, and before dawn it comes home; each bat is steered on the graphics card to keep its place in the flock, fly with its neighbours and avoid a crush. The colony is real (or was: it has come and gone over the years), but the flock and its route here are invented. The river reflects the city, the bridges, the boats and the sunset, and CityCats leave wakes. The birds, flying foxes, cicadas, rain, thunder and lawn mower are real recordings from Wikimedia Commons (see the credits below; the flying foxes were recorded at Perrin Park in Toowong), played at invented times and places; the dance music is made in the browser. From 7 pm the Brunswick Street Mall in Fortitude Valley, Boundary Street in West End and Caxton Street in Paddington fill with people dancing, the odd pair throwing punches and, later on, a few laid out on the footpath, under coloured lights; the venues are real streets, the crowds are invented. Walkers caught in the storm hold an umbrella in one hand and keep the tinnie in the other, and the cyclists and scooter riders stop for a sip too. Share e-scooters lie where they fell beside footpaths in the inner city, and a few are in the river; they are placed by rule.</p>
+  <p>The map, the timetable and the sun's path (for early November) are real. People, animals and vehicles are their real size when you zoom in close, and grow as you pull back so you can still see them. Most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); an L- or T-shaped outline becomes a main block and its wings, and each faces the nearest street. Houses in Brisbane City Council's traditional building character areas (mostly built before 1947) are drawn as Queenslanders on stumps under tin roofs, and houses elsewhere as low-set brick and tile; shops, warehouses, churches and sheds get shapes of their own where OpenStreetMap or Overture says what a building is, or going by its size. Colours are real-world choices (Colorbond-style steel, terracotta and grey tile, painted weatherboard and brick) washed to pastel, picked at random within each kind; they are not each building's real colours. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census, though their skin tones are mixed roughly in line with the 2021 Census ancestry figures; so are the cyclists and the pairs doubling on lime-green scooters, tinnies in hand. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the police cars, ambulances and fire engines, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the magpies, the kookaburras, the possums, the bull sharks, the planes and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds and a State of Origin match, Queensland against New South Wales, is always on at Suncorp Stadium (the score is invented), anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. The William Jolly, Eleanor Schonell, Goodwill, Kurilpa, Merivale, Walter Taylor, Indooroopilly railway, Albert, Kangaroo Point and Neville Bonner bridges are each given the shape of their real structure, stylised and sized from the map. Backyard lawns (where the yard has room), trees, clotheslines and pools are placed by rule behind real houses, and through the day someone is out mowing about one lawn in twelve, tinnie in hand; they pack it in when it rains. A handful of local legends are tucked around the map for you to find. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar for the model's Wednesday: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Which bridge passes over which comes from the map, but bridge heights and the embankments climbing to them are invented, worked out so that decks meet where they join and clear what runs underneath. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>Riverfire is a re-creation of the fireworks night, with a C-17 Globemaster flying low along the river as the Air Force has done at the real event. It is not live and not a schedule.</p>
   <p>The blue water fills Brisbane City Council's mapped outline of each real flood. It rises lowest ground first, using open terrain data that is too coarse to trust street by street. It is a picture of what happened, not a flood model, and not advice about any property.</p>
@@ -157,6 +164,7 @@
     <li>Public art and heritage details from <a href="https://en.wikipedia.org/wiki/List_of_public_art_in_Brisbane">Wikipedia</a>, CC BY-SA 4.0</li>
     <li>Terrain from Mapzen / AWS Terrain Tiles</li>
     <li>Botanic collection trees © Brisbane City Council, CC BY 4.0</li>
+    <li>Character areas, pre-1911 and commercial character buildings: City Plan 2014 overlays © Brisbane City Council, CC BY 4.0</li>
     <li>Sound recordings from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a> (public domain, CC BY and CC BY-SA): <a href="sounds/CREDITS.md">who made each one</a></li>
     <li>Drawn with <a href="https://threejs.org/">three.js</a></li>
   </ul>
@@ -218,6 +226,34 @@ let isWater = () => false, isBuilt = () => false, roadAt = () => null;
 // People, animals and vehicles are modelled at their real size. TOY enlarges them as the camera pulls
 // back (1 within about 400 m, up to 2.6 from 3 km), because a real-size person seen from 3 km is a speck.
 let TOY = 1;
+// What each small building is, from the bake: its use in bits 0-2 (0 not known, 1 house, 2 flats, 3 shop or office,
+// 4 warehouse or works, 5 church, 6 school or hall, 7 shed or garage), the City Plan character overlay it stands in,
+// in bits 3-4 (1 a character-house area, 2 a pre-1911 site, 3 a commercial character building), and bit 7 set on
+// a wing of the building listed just before it. i is an offset into the rects (a multiple of 6).
+let KINDS = null;
+const kindAt = i => KINDS ? KINDS[i / 6] : 0;
+const isWing = i => (kindAt(i) & 128) !== 0;
+const ownerOf = i => { while (i > 0 && isWing(i)) i -= 6; return i; };   // the main block a wing belongs to
+// Which way a small building faces: its front (+z in its own frame) toward the nearest street within reach, or
+// either way when there is none. Returns [width across the front, depth, angle]. The house, its verandah, its bins
+// and everything in its back yard all ask this, so they agree.
+let FRAMES = null;
+function houseFrame(R, i, U, W, H) {
+  const n = i / 6;
+  if (!FRAMES || FRAMES.length !== R.length / 2) FRAMES = new Float32Array(R.length / 2).fill(NaN);
+  if (!isNaN(FRAMES[n * 3])) return [FRAMES[n * 3], FRAMES[n * 3 + 1], FRAMES[n * 3 + 2]];
+  let w = R[i + 2] * U, d = R[i + 3] * U, a = R[i + 4] * Math.PI / 180;
+  if (d > w) { const t = w; w = d; d = t; a += Math.PI / 2; }  // ridge along the longer side
+  const r = roadAt(R[i] * U - W / 2, H / 2 - R[i + 1] * U);
+  if (r) {                                                     // of the four ways it could face, the one most squarely at the street
+    let best = -2, pick = 0;
+    for (let k = 0; k < 4; k++) { const b = a + k * Math.PI / 2, f = -(Math.sin(b) * r.nx + Math.cos(b) * r.nz); if (f > best + 0.05) { best = f; pick = k; } }
+    a += pick * Math.PI / 2;
+    if (pick % 2) { const t = w; w = d; d = t; }
+  } else if (rnd(i + 2) < 0.5) a += Math.PI;
+  FRAMES[n * 3] = w; FRAMES[n * 3 + 1] = d; FRAMES[n * 3 + 2] = a;
+  return [w, d, a];
+}
 // The model runs the same day on a loop, whatever today's date: a Wednesday in early November, when the
 // jacarandas and poincianas are out, the magpies are still swooping and a storm builds most afternoons.
 const DAY = { ms: Date.UTC(2025, 10, 5), month: 11, ofYear: 309 };
@@ -1344,11 +1380,9 @@ function builders(map) {
     const R = map.buildings.rects || [], out = [];
     const MIX = [0, 0.3, 4, 0.16, 5, 0.18, 1, 0.12, 2, 0.1, 3, 0.08, 6, 0.06];    // type, share: plain, mango-like dome, palm, gum, jacaranda, poinciana, pine
     for (let i = 0; i < R.length; i += 6) {
-      if (R[i + 5] >= 9) continue;
-      let w = R[i + 2] * U, d = R[i + 3] * U, a = R[i + 4] * Math.PI / 180;
+      if (R[i + 5] >= 9 || isWing(i) || (kindAt(i) & 7) > 1) continue;   // houses only, and only once each
+      const [w, d, a] = houseFrame(R, i, U, W, H);
       if (w < 5 || d < 5) continue;
-      if (d > w) { const t = w; w = d; d = t; a += Math.PI / 2; }
-      if (rnd(i + 2) < 0.5) a += Math.PI;                      // must match the way makeHouses turns the house
       const hx = X(R[i]), hz = Z(R[i + 1]), sa = Math.sin(a), ca = Math.cos(a);
       const n = rnd(i + 11) < 0.34 ? 0 : rnd(i + 12) < 0.3 ? 2 : 1;
       for (let k = 0; k < n; k++) {
@@ -2476,7 +2510,109 @@ function makeHouses(map, scene) {
     }
     return setTint(k.done(), a, count(k), 2);
   })();
+  // A gable roof (ridge along x) from eaves at e up to top, with the end triangles in the wall colour.
+  const gableOn = (k, e, top, x, z, overhang) => {
+    const g = new THREE.BufferGeometry(), o = overhang || 0;
+    g.setAttribute("position", new THREE.Float32BufferAttribute([
+      -x - o, e, z + o, x + o, e, z + o, x + o, top, 0, -x - o, e, z + o, x + o, top, 0, -x - o, top, 0,
+      x + o, e, -z - o, -x - o, e, -z - o, -x - o, top, 0, x + o, e, -z - o, -x - o, top, 0, x + o, top, 0], 3));
+    g.computeVertexNormals(); k.add(g, "#ffffff", true);
+    const ends = new THREE.BufferGeometry();
+    ends.setAttribute("position", new THREE.Float32BufferAttribute([x, e, z, x, e, -z, x, top, 0, -x, e, -z, -x, e, z, -x, top, 0], 3));
+    ends.computeVertexNormals(); return k.add(ends, "#ffffff");
+  };
+  const fixedParts = (k, fn) => { const a = count(k); fn(); return [a, count(k)]; };
+  // A wing of a Queenslander: the same body on stumps and the same roof, without the verandah.
+  const qwing = (() => {
+    const k = Kit(), f = fixedParts(k, () => k.box(0, 0.07, 0, 0.9, 0.14, 0.9, "#8d8377"));
+    k.box(0, 0.4, 0, 1, 0.52, 1, "#ffffff"); roofOn(k, 0.64, 1, 0.56, 0.58, 0.2);
+    const w = fixedParts(k, () => { k.box(0.505, 0.4, 0, 0.012, 0.18, 0.3, "#a9cfe6", 5); k.box(-0.505, 0.4, 0, 0.012, 0.18, 0.3, "#a9cfe6", 5); k.box(0, 0.4, 0.505, 0.3, 0.18, 0.012, "#a9cfe6", 5); });
+    const g = k.done(); setTint(g, f[0], f[1], 2); return setTint(g, w[0], w[1], 2);
+  })();
+  // Brick and tile, set low on a slab: a low hip roof, a garage door at one end, windows and a front door.
+  const brickBody = garage => {
+    const k = Kit();
+    k.box(0, 0.31, 0, 1, 0.62, 1, "#ffffff");
+    roofOn(k, 0.6, 0.86, 0.54, 0.56, 0.24);
+    const f = fixedParts(k, () => {
+      if (garage) { k.box(-0.3, 0.37, 0.505, 0.32, 0.2, 0.014, "#d9d4cc"); k.box(-0.3, 0.37, 0.512, 0.32, 0.012, 0.006, "#b9b2a8"); }
+      k.box(garage ? 0.08 : -0.1, 0.38, 0.505, 0.1, 0.2, 0.012, "#7a5a44");                         // front door
+      for (const x of garage ? [0.3] : [0.15, 0.35]) k.box(x, 0.42, 0.505, 0.18, 0.13, 0.012, "#a9cfe6", 5);
+      k.box(0.505, 0.42, 0, 0.012, 0.13, 0.3, "#a9cfe6", 5); k.box(-0.505, 0.42, 0, 0.012, 0.13, 0.3, "#a9cfe6", 5);
+      k.box(0, 0.42, -0.505, 0.3, 0.13, 0.012, "#a9cfe6", 5);
+    });
+    return setTint(k.done(), f[0], f[1], 2);
+  };
+  const brick = brickBody(true), brickWing = brickBody(false);
+  // A shop: a parapet hiding a flat roof, an awning over the footpath in the roof colour, shop windows below.
+  const shop = (() => {
+    const k = Kit();
+    k.box(0, 0.42, 0, 1, 0.84, 1, "#ffffff").box(0, 0.85, 0, 0.98, 0.02, 0.98, "#ffffff", true);
+    k.box(0, 0.93, 0.48, 1, 0.18, 0.04, "#ffffff");                                                 // the parapet
+    k.box(0, 0.52, 0.62, 1, 0.025, 0.26, "#ffffff", true);                                          // the awning
+    const f = fixedParts(k, () => {
+      for (const x of [-0.5, 0.5]) k.box(x * 0.94, 0.4, 0.74, 0.02, 0.24, 0.02, "#e8e4dc");          // awning posts
+      k.box(0, 0.36, 0.505, 0.86, 0.22, 0.012, "#a9cfe6", 5);                                       // shop window
+      for (const x of [-0.25, 0.25]) k.box(x, 0.7, 0.505, 0.22, 0.12, 0.012, "#a9cfe6", 5);
+    });
+    return setTint(k.done(), f[0], f[1], 2);
+  })();
+  // A warehouse or works: low steel walls, a shallow gable roof, roller doors on the front.
+  const works = (() => {
+    const k = Kit();
+    k.box(0, 0.36, 0, 1, 0.72, 1, "#ffffff"); gableOn(k, 0.72, 0.86, 0.5, 0.5, 0.02);
+    const f = fixedParts(k, () => { for (const x of [-0.25, 0.2]) k.box(x, 0.4, 0.505, 0.26, 0.3, 0.012, "#c6ccd2"); k.box(0.505, 0.6, 0, 0.012, 0.06, 0.7, "#a9cfe6", 5); });
+    return setTint(k.done(), f[0], f[1], 2);
+  })();
+  // A church: a steep gable roof and a little bell tower over the door.
+  const church = (() => {
+    const k = Kit();
+    k.box(0, 0.3, 0, 1, 0.6, 0.86, "#ffffff"); gableOn(k, 0.6, 1.0, 0.5, 0.43, 0.02);
+    k.box(-0.5, 0.48, 0, 0.16, 0.96, 0.2, "#ffffff");
+    const tip = new THREE.ConeGeometry(0.14, 0.32, 4).rotateY(Math.PI / 4).translate(-0.5, 1.12, 0); k.add(tip, "#ffffff", true);
+    const f = fixedParts(k, () => { for (const x of [-0.25, 0, 0.25]) for (const z of [-0.435, 0.435]) k.box(x, 0.36, z, 0.08, 0.22, 0.012, "#c4b5e8", 5); k.box(-0.585, 0.25, 0, 0.012, 0.22, 0.1, "#7a5a44"); });
+    return setTint(k.done(), f[0], f[1], 2);
+  })();
+  // A garden shed or garage: a box with a skillion roof.
+  const shed = (() => {
+    const k = Kit(); k.box(0, 0.35, 0, 1, 0.7, 1, "#ffffff");
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute([-0.54, 0.86, 0.54, 0.54, 0.86, 0.54, 0.54, 0.7, -0.54, -0.54, 0.86, 0.54, 0.54, 0.7, -0.54, -0.54, 0.7, -0.54], 3));
+    g.computeVertexNormals(); k.add(g, "#ffffff", true);
+    const f = fixedParts(k, () => k.box(0, 0.32, 0.505, 0.5, 0.42, 0.012, "#c6ccd2"));
+    return setTint(k.done(), f[0], f[1], 2);
+  })();
+  const MODELS = { queenslander, qwing, brick, brickWing, shop, works, church, shed, block, pitched, flat };
   const mat = tintMaterial(true);
+  // Colours by kind of building: real-world choices, washed to pastel. Character houses are weatherboard under
+  // tin roofs in the Colorbond-style colours; newer houses are brick or render under terracotta or grey tile.
+  const C = list => list.map(c => new THREE.Color(c));
+  const PAINT = {
+    tin: { roofs: C(["#e7ecef", "#d5dde2", "#e2725b", "#a9c7b3", "#c4ccd3", "#f3efe6", "#9fb0c0", "#d9846c"]),
+           walls: C(["#fffaf0", "#fdf3d7", "#f9e1d2", "#dcedf5", "#e2f0dc", "#fff7ea", "#f6e3ee", "#fbe9c4"]) },
+    tile: { roofs: C(["#e39477", "#d98b6f", "#e9a98c", "#a5aeb9", "#bcc3cb", "#c9806a", "#8f9aa8", "#efc4a8"]),
+            walls: C(["#f3d2b6", "#efc7aa", "#f8e3cc", "#f1e6d8", "#f6ddd0", "#e9d6c3", "#fbeee0", "#f0d9c0"]) },
+    shop: { roofs: C(["#f28f6b", "#6fb3d9", "#f2c14e", "#8fcf8a", "#e88fb8", "#b49be0", "#4fb7a8", "#f5a55a"]),
+            walls: C(["#fff1d6", "#d6eef8", "#fbd9e6", "#e1f3d6", "#fff6b8", "#e8def8", "#ffe3cc", "#d9f2ee"]) },
+    works: { roofs: C(["#eef1f3", "#dde3e8", "#cfd8e0"]), walls: C(["#d3dde6", "#e4e9ee", "#cfdccf", "#ece4d6", "#d9d4e6"]) },
+    church: { roofs: C(["#9fb0c0", "#d9846c", "#a9c7b3"]), walls: C(["#f3e3c3", "#f6eedc", "#efe0c8"]) },
+    shed: { roofs: C(["#e7ecef", "#d5dde2", "#a9c7b3"]), walls: C(["#d0d6da", "#b9d1b4", "#e8e2d6", "#c9d3e0"]) },
+  };
+  const FAMILY = { queenslander: "tin", qwing: "tin", brick: "tile", brickWing: "tile", shop: "shop", works: "works", church: "church", shed: "shed" };
+  // Which model each building gets, near (fancy) and far.
+  const modelFor = (i, fancy) => {
+    const k = kindAt(i), use = k & 7, ch = (k >> 3) & 3;
+    if (R[i + 5] >= 9) return fancy ? "block" : "flat";
+    if (use === 3 || ch === 3) return fancy ? "shop" : "flat";
+    if (use === 4) return fancy ? "works" : "flat";
+    if (use === 2 || use === 6) return fancy ? "block" : "flat";
+    if (use === 5) return fancy ? "church" : "pitched";
+    if (use === 7) return fancy ? "shed" : "pitched";
+    if (!KINDS) return fancy ? "queenslander" : "pitched";
+    const old = ch === 1 || ch === 2;                             // in a character area: a Queenslander on stumps
+    if (k & 128) return fancy ? (old ? "qwing" : "brickWing") : "pitched";
+    return fancy ? (old ? "queenslander" : "brick") : "pitched";
+  };
   const ROOFS = ["#e2725b", "#d5dde2", "#93c2b0", "#8ea2b8", "#e9b08c", "#f3efe6", "#c9d3d9", "#a9b8c4", "#b9a7d6", "#d5dde2", "#9fc4d8", "#e8c98a"].map(c => new THREE.Color(c));
   const WALLS = ["#fdf3d7", "#f9d9c8", "#d7ecf5", "#dff0d8", "#f6e3ee", "#fff7ea", "#e6def5", "#fbe3b9"].map(c => new THREE.Color(c));
   const CELL = 500, cells = new Map();
@@ -2508,11 +2644,10 @@ function makeHouses(map, scene) {
   function binsFor(list, dayOffset, slot) {
     const spots = [];
     for (const i of list) {
+      if (isWing(i) || (kindAt(i) & 7) > 1) continue;             // one set of bins per house
       const hx = R[i] * U - W / 2, hz = H / 2 - R[i + 1] * U, lids = lidsOut(suburbAt(hx, hz), dayOffset);
       if (!lids) continue;
-      let w = R[i + 2] * U, d = R[i + 3] * U, a = R[i + 4] * Math.PI / 180;
-      if (d > w) { const t = w; w = d; d = t; a += Math.PI / 2; }
-      if (rnd(i + 2) < 0.5) a += Math.PI;
+      const [w, d, a] = houseFrame(R, i, U, W, H);
       const fx = Math.sin(a), fz = Math.cos(a), sx = Math.cos(a), sz = -Math.sin(a), out = d / 2 + d * 0.3 + 3.5;   // out past the verandah, toward the street
       lids.forEach((lid, k) => spots.push(hx + fx * out + sx * (k * 1.9 - 1.9), hz + fz * out + sz * (k * 1.9 - 1.9), a, lid));
     }
@@ -2553,9 +2688,8 @@ function makeHouses(map, scene) {
   function yardThings(low) {
     const made = [], lawns = [];
     for (const i of low) {
-      let w = R[i + 2] * U, d = R[i + 3] * U, a = R[i + 4] * Math.PI / 180;
-      if (d > w) { const t = w; w = d; d = t; a += Math.PI / 2; }
-      if (rnd(i + 2) < 0.5) a += Math.PI;
+      if (isWing(i) || (kindAt(i) & 7) > 1) continue;            // back yards are for houses
+      const [w, d, a] = houseFrame(R, i, U, W, H);
       if (w < 6) continue;
       const hx = R[i] * U - W / 2, hz = H / 2 - R[i + 1] * U, sa = Math.sin(a), ca = Math.cos(a);
       let deep = 0;
@@ -2582,13 +2716,11 @@ function makeHouses(map, scene) {
       mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; scene.add(mesh); made.push(mesh);
     }
     for (const [shape, seed, chance, lx0, back] of [[hoist, 31, 0.24, 0.28, 3.6], [pool, 37, 0.09, -0.15, 6.5]]) {
-      const list = low.filter(i => rnd(i + seed) < chance && R[i + 2] > 9 && R[i + 3] > 9);
+      const list = low.filter(i => !isWing(i) && (kindAt(i) & 7) <= 1 && rnd(i + seed) < chance && R[i + 2] > 9 && R[i + 3] > 9);
       if (!list.length) continue;
       const mesh = new THREE.InstancedMesh(shape.clone(), yardMat, list.length);
       list.forEach((i, n) => {
-        let w = R[i + 2] * U, d = R[i + 3] * U, a = R[i + 4] * Math.PI / 180;
-        if (d > w) { const t = w; w = d; d = t; a += Math.PI / 2; }
-        if (rnd(i + 2) < 0.5) a += Math.PI;
+        const [w, d, a] = houseFrame(R, i, U, W, H);
         const lx = lx0 * w, lz = -(d / 2 + back), sa = Math.sin(a), ca = Math.cos(a);
         const x = R[i] * U - W / 2 + ca * lx + sa * lz, z = H / 2 - R[i + 1] * U - sa * lx + ca * lz;
         q.setFromAxisAngle(UP, a); mesh.setMatrixAt(n, m4.compose(p.set(x, groundAt(x, z) + 0.15, z), q, sc.set(1, 1, 1)));
@@ -2598,18 +2730,18 @@ function makeHouses(map, scene) {
     return made;
   }
   function build(ch, fancy) {
-    const low = ch.list.filter(i => R[i + 5] < 9), high = ch.list.filter(i => R[i + 5] >= 9);
+    const low = ch.list.filter(i => R[i + 5] < 9), groups = new Map();
+    for (const i of ch.list) { const m = modelFor(i, fancy); (groups.get(m) || groups.set(m, []).get(m)).push(i); }
     const extras = (fancy && BINS ? [binsFor(low, 0, "am"), binsFor(low, 1, "pm")].filter(Boolean) : []).concat(fancy ? yardThings(low) : []);
-    return extras.concat([[low, fancy ? queenslander : pitched], [high, fancy ? block : flat]].filter(a => a[0].length).map(([list, geo]) => {
-      const g = copyOf(geo, list.length), wall = g.attributes.wallColor.array, mesh = new THREE.InstancedMesh(g, mat, list.length);
+    return extras.concat([...groups].map(([model, list]) => {
+      const g = copyOf(MODELS[model], list.length), wall = g.attributes.wallColor.array, mesh = new THREE.InstancedMesh(g, mat, list.length);
       list.forEach((i, n) => {
-        let w = R[i + 2] * U, d = R[i + 3] * U, a = R[i + 4] * Math.PI / 180;
-        if (d > w) { const t = w; w = d; d = t; a += Math.PI / 2; }      // ridge along the longer side
-        if (rnd(i + 2) < 0.5) a += Math.PI;                              // the verandah faces either way
+        const [w, d, a] = houseFrame(R, i, U, W, H), o = ownerOf(i);   // a wing takes its main block's colours
         const hx = R[i] * U - W / 2, hz = H / 2 - R[i + 1] * U;
         q.setFromAxisAngle(UP, a); p.set(hx, groundAt(hx, hz) - 1.1, hz); sc.set(w, R[i + 5] + 1.3, d);   // sunk a little, for sloping blocks
-        mesh.setMatrixAt(n, m4.compose(p, q, sc)); mesh.setColorAt(n, ROOFS[Math.floor(rnd(i) * ROOFS.length)]);
-        const c = WALLS[Math.floor(rnd(i + 1) * WALLS.length)]; wall[n * 3] = c.r; wall[n * 3 + 1] = c.g; wall[n * 3 + 2] = c.b;
+        const fam = KINDS && PAINT[FAMILY[modelFor(o, true)]], roofs = fam ? fam.roofs : ROOFS, walls = fam ? fam.walls : WALLS;
+        mesh.setMatrixAt(n, m4.compose(p, q, sc)); mesh.setColorAt(n, roofs[Math.floor(rnd(o) * roofs.length)]);
+        const c = walls[Math.floor(rnd(o + 1) * walls.length)]; wall[n * 3] = c.r; wall[n * 3 + 1] = c.g; wall[n * 3 + 2] = c.b;
       });
       mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false;
       scene.add(mesh); return mesh;
@@ -4627,8 +4759,10 @@ function makeMowers(scene) {
   const SHIRTS = ["#ffffff", "#2b2a26", "#3d7fc4", "#e8574a", "#49a36b", "#f2c230"].map(c => new THREE.Color(c));
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   return {
+    nearest: null,                                             // where the nearest mower is, for the sound
     update(view, clockT, wall) {
       const used = [0, 0, 0, 0], h = clockT / 3600;
+      let best = 1e18; this.nearest = null;
       if (view.dist < 1500 && h > 7.5 && h < 17.5) {
         const R = Math.min(900, Math.max(250, view.dist * 0.7)), sc = PERSON * TOY, SPEED = 0.8, LANE = 0.6;
         for (const [i, m] of MOWING) {
@@ -4644,6 +4778,8 @@ function makeMowers(scene) {
           // The person walks behind the mower: shift back by the mower's reach so the deck is on the lane.
           const reach = 3.1 * sc, dirx = back ? -ca : ca, dirz = back ? sa : -sa;
           p.set(x - dirx * reach, groundAt(x, z) + 0.1, z - dirz * reach);
+          const d2 = (x - view.tx) ** 2 + (z - view.tz) ** 2;
+          if (d2 < best) { best = d2; this.nearest = { x, y: p.y + 0.5, z }; }
           const mesh = meshes[k], n = used[k]++;
           mesh.setMatrixAt(n, m4.compose(p, q, s.setScalar(sc))); mesh.setColorAt(n, SHIRTS[i % SHIRTS.length]);
           const wc = mesh.geometry.attributes.wallColor.array, skin = skinOf(i); wc[n * 3] = skin.r; wc[n * 3 + 1] = skin.g; wc[n * 3 + 2] = skin.b;
@@ -4801,16 +4937,20 @@ function makeNightlife(map, scene, worldOf) {
 // and are heard from the camera, so they swell as you zoom in and pan across as you turn. Magpies carol at
 // dawn, kookaburras laugh at dawn and dusk, cicadas buzz through the heat of the day (and stop for the storm),
 // the flying foxes squabble as they leave the roost, and thunder
-// follows the lightning at the speed of sound. The dance music thumping out of the Valley, West End and
+// follows the lightning at the speed of sound; a mower drones from the nearest backyard being mown. The dance music thumping out of the Valley, West End and
 // Paddington after 7 pm is made in the browser.
 const SOUNDS = {
   magpie: ["sounds/magpie-1.mp3", "sounds/magpie-2.mp3"],
   kookaburra: ["sounds/kookaburra-1.mp3", "sounds/kookaburra-2.mp3", "sounds/kookaburra-3.mp3"],
   bats: ["sounds/flying-foxes.mp3"],
   thunder: ["sounds/thunder-1.mp3", "sounds/thunder-2.mp3", "sounds/thunder-3.mp3"],
-  cicadas: "sounds/cicadas.mp3", rain: "sounds/rain.mp3",
+  cicadas: "sounds/cicadas.mp3", rain: "sounds/rain.mp3", mower: "sounds/mower.mp3",
 };
+// The mix: a level for each kind of sound (1 is as recorded and levelled). Open the page with ?mixer to try
+// other levels with sliders; "Copy" gives the numbers to paste in here.
+const MIX = { master: 0.9, magpie: 0.45, kookaburra: 0.8, bats: 1, cicadas: 1, rain: 1, thunder: 1, mower: 0.3, club: 1 };
 function makeSound(getState) {
+  const chan = {};                                             // one fader per kind of sound
   let ctx = null, master = null, verb = null, noise = null, beds = null, club = null, timer = 0, on = false;
   const buf = {}, next = { magpie: 0, kookaburra: 0, bats: 0 };
   const bell = (h, mid, wide) => Math.exp(-(((((h - mid + 36) % 24) - 12) / wide) ** 2));   // h and mid in hours, across midnight
@@ -4822,20 +4962,25 @@ function makeSound(getState) {
   function setup() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
-    master = ctx.createGain(); master.gain.value = 0.9; master.connect(comp);
+    master = ctx.createGain(); master.gain.value = MIX.master; master.connect(comp);
+    for (const k in MIX) if (k !== "master") { const g = ctx.createGain(); g.gain.value = MIX[k]; g.connect(master); chan[k] = g; }
     verb = ctx.createConvolver();                                // a short outdoor reverb, made from decaying noise
     const len = Math.floor(ctx.sampleRate * 2.2), ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
     verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = 0.3; verb.connect(wet); wet.connect(master);
     noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    beds = { cicadas: bed(SOUNDS.cicadas), rain: bed(SOUNDS.rain) };
+    beds = { cicadas: bed(SOUNDS.cicadas, "cicadas"), rain: bed(SOUNDS.rain, "rain") };
+    // The mower: one loop, moved to whichever mower is nearest the middle of the view.
+    beds.mowerAt = placed(0, 0, 0, 0.1, 60, "mower"); beds.mower = ctx.createGain(); beds.mower.gain.value = 0; beds.mower.connect(beds.mowerAt);
+    (function start() { const b = buf[SOUNDS.mower]; if (!b) return setTimeout(start, 500);
+      const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.connect(beds.mower); s.start(0, Math.random() * b.duration); })();
     for (const k in SOUNDS) for (const url of [].concat(SOUNDS[k])) if (!buf[url]) load(url);
     club = clubSetup();
   }
   // A looping recording whose volume is turned up and down; it starts once the file has arrived.
-  function bed(url) {
-    const out = ctx.createGain(); out.gain.value = 0; out.connect(master);
+  function bed(url, channel) {
+    const out = ctx.createGain(); out.gain.value = 0; out.connect(chan[channel]);
     const start = () => {
       if (!buf[url]) return setTimeout(start, 500);
       const s = ctx.createBufferSource(); s.buffer = buf[url]; s.loop = true; s.connect(out); s.start(0, Math.random() * buf[url].duration);
@@ -4844,11 +4989,11 @@ function makeSound(getState) {
     return out;
   }
   // A sound source somewhere in the world. Gain falls off with distance from the camera.
-  function placed(x, y, z, send, ref) {
+  function placed(x, y, z, send, ref, channel) {
     const p = ctx.createPanner();
     p.panningModel = "equalpower"; p.distanceModel = "inverse"; p.refDistance = ref || 220; p.rolloffFactor = 1.3; p.maxDistance = 30000;
     if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z);
-    p.connect(master);
+    p.connect(chan[channel] || master);
     if (send) { const s = ctx.createGain(); s.gain.value = send; p.connect(s); s.connect(verb); }
     return p;
   }
@@ -4867,7 +5012,7 @@ function makeSound(getState) {
     const dist = Math.hypot(x - cam.x, z - cam.z, cam.y), t0 = ctx.currentTime + Math.min(9, dist / 343);   // light first, then the sound
     const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 300 + 6000 * Math.max(0, 1 - dist / 5000);   // duller from further off
     const g = ctx.createGain(); g.gain.value = Math.min(1.2, 2000 / (dist + 700));
-    lp.connect(g); g.connect(master);
+    lp.connect(g); g.connect(chan.thunder);
     const s = ctx.createGain(); s.gain.value = 0.4; g.connect(s); s.connect(verb);
     play(url, lp, t0, 9);
   }
@@ -4878,7 +5023,7 @@ function makeSound(getState) {
     const outs = NIGHT_SPOTS.map(sp => {
       const g = ctx.createGain(); g.gain.value = 0; lp.connect(g);
       const st = getState(), [x, z] = st && st.worldOf ? st.worldOf(sp.lat, sp.lon) : [0, 0];
-      g.connect(placed(x, groundAt(x, z) + 6, z, 0.15, 300)); return g;
+      g.connect(placed(x, groundAt(x, z) + 6, z, 0.15, 300, "club")); return g;
     });
     return { bus, lp, outs, nextBeat: 0, beat: 0 };
   }
@@ -4914,13 +5059,15 @@ function makeSound(getState) {
   function tick() {
     if (!on || !ctx) return;
     const st = getState(); if (!st) return;
-    const { camera, view, t, rain, land, birds, bats: batsOut, roost, crowd } = st, h = t / 3600, now = ctx.currentTime, wall = performance.now() / 1000;
+    const { camera, view, t, rain, land, birds, bats: batsOut, roost, crowd, mower } = st, h = t / 3600, now = ctx.currentTime, wall = performance.now() / 1000;
     const L = ctx.listener, cp = camera.position, f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
     if (L.positionX) { L.positionX.value = cp.x; L.positionY.value = cp.y; L.positionZ.value = cp.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = u.x; L.upY.value = u.y; L.upZ.value = u.z; }
     else { L.setPosition(cp.x, cp.y, cp.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
     const close = 1 - Math.min(1, Math.max(0, (view.dist - 350) / 3500));   // the beds fade as you pull away
     const heat = bell(h, 13.5, 3.2) * (1 - Math.min(1, rain * 4)) * land;
     beds.cicadas.gain.setTargetAtTime(0.5 * heat * close, now, 0.8);
+    if (mower) { const P = beds.mowerAt; if (P.positionX) { P.positionX.value = mower.x; P.positionY.value = mower.y; P.positionZ.value = mower.z; } else P.setPosition(mower.x, mower.y, mower.z); }
+    beds.mower.gain.setTargetAtTime(mower ? 0.8 : 0, now, 0.4);
     beds.rain.gain.setTargetAtTime(0.9 * Math.min(1, rain * 1.6) * (0.35 + 0.65 * close), now, 0.5);
     const spot = name => {                                     // where a call comes from: a bird of that kind, or near the middle of the view
       const b = birds && birds.some(name);
@@ -4931,7 +5078,7 @@ function makeSound(getState) {
     const call = (name, rate, most, send, gain, where) => {   // rate: calls a second at full chorus
       if (rate < 0.002 || wall < next[name]) return;
       const [x, y, z] = where || spot(name);
-      const len = play(pick(SOUNDS[name]), placed(x, y, z, send), now + 0.05, most, gain);
+      const len = play(pick(SOUNDS[name]), placed(x, y, z, send, 0, name), now + 0.05, most, gain);
       next[name] = wall + Math.max(len * 0.8, (0.4 + Math.random() * 1.2) / rate);
     };
     const dry = 1 - Math.min(1, rain * 5);
@@ -4951,13 +5098,39 @@ function makeSound(getState) {
       on = !on;
       if (on) {
         if (!ctx) setup();
-        ctx.resume(); master.gain.setTargetAtTime(0.9, ctx.currentTime, 0.2);
+        ctx.resume(); master.gain.setTargetAtTime(MIX.master, ctx.currentTime, 0.2);
         timer = setInterval(tick, 100);
       } else { clearInterval(timer); if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, 0.1); setTimeout(() => { if (!on) ctx.suspend(); }, 400); } }
       return on;
     },
     thunder(x, z, cam) { if (on && ctx) thunder(x, z, cam); },
+    level(k, v) {                                              // set one fader live, from the mixer
+      MIX[k] = v;
+      if (!ctx) return;
+      if (k === "master") master.gain.setTargetAtTime(on ? v : 0, ctx.currentTime, 0.05);
+      else if (chan[k]) chan[k].gain.setTargetAtTime(v, ctx.currentTime, 0.05);
+    },
   };
+}
+// The mixer: a slider for each fader, kept in this browser, and a button that copies the numbers.
+function makeMixer(sound) {
+  try { Object.assign(MIX, JSON.parse(localStorage.getItem("tinyBrisbaneMix") || "{}")); } catch (e) { /* nothing saved */ }
+  const box = document.createElement("div"); box.id = "mixer";
+  box.innerHTML = "<b>Mixer</b><small>Turn Sound on, then slide.</small>";
+  for (const k in MIX) {
+    const row = document.createElement("label"), out = document.createElement("output"), r = document.createElement("input");
+    r.type = "range"; r.min = 0; r.max = 2; r.step = 0.05; r.value = MIX[k]; out.textContent = (+MIX[k]).toFixed(2);
+    r.oninput = () => { out.textContent = (+r.value).toFixed(2); sound.level(k, +r.value); try { localStorage.setItem("tinyBrisbaneMix", JSON.stringify(MIX)); } catch (e) { /* private browsing */ } };
+    row.append(k, r, out); box.append(row);
+    sound.level(k, MIX[k]);
+  }
+  const copy = document.createElement("button"); copy.className = "chip"; copy.textContent = "Copy";
+  copy.onclick = () => {
+    const text = "const MIX = " + JSON.stringify(MIX).replace(/"/g, "").replace(/,/g, ", ").replace(/:/g, ": ") + ";";
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => { copy.textContent = "Copied"; }, () => prompt("Copy this:", text));
+    setTimeout(() => { copy.textContent = "Copy"; }, 1500);
+  };
+  box.append(copy); document.body.append(box);
 }
 
 const VERT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
@@ -4993,6 +5166,12 @@ function start(map, transit, flood) {
       R[i * 6 + 2] = bin.charCodeAt(o + 4); R[i * 6 + 3] = bin.charCodeAt(o + 5); R[i * 6 + 4] = bin.charCodeAt(o + 6); R[i * 6 + 5] = bin.charCodeAt(o + 7);
     }
     map.buildings.rects = R; map.buildings.packed = null;
+  }
+
+  if (map.buildings && map.buildings.kinds) {                 // what each small building is (see KINDS)
+    const k = map.buildings.kinds;
+    KINDS = typeof k === "string" ? Uint8Array.from(atob(k), c => c.charCodeAt(0)) : Uint8Array.from(k);
+    if (KINDS.length * 6 !== (map.buildings.rects || []).length) { console.warn("Building kinds do not match the buildings; ignoring them"); KINDS = null; }
   }
 
   const canvas = $("c");
@@ -5606,9 +5785,10 @@ function start(map, transit, flood) {
   } catch (e) { console.warn("No flying foxes:", e); }
   // Sound: off until asked for, as browsers insist.
   const sound = makeSound(() => ({ camera, view, t: clock.t, rain: STORM.rainAt(view.tx), land: isWater(view.tx, view.tz) ? 0.5 : 1, worldOf,
-                                   birds, bats: bats && bats.out, roost: bats && bats.roost, crowd: nightlife ? nightlife.crowd(clock.t / 3600) : 0 }));
+                                   birds, bats: bats && bats.out, roost: bats && bats.roost, crowd: nightlife ? nightlife.crowd(clock.t / 3600) : 0, mower: mowers && mowers.nearest }));
   STORM.strike = (x, z) => sound.thunder(x, z, camera.position);
   $("soundBtn").onclick = () => $("soundBtn").setAttribute("aria-pressed", sound.toggle());
+  if (QUERY.has("mixer")) makeMixer(sound);                    // ?mixer: sliders for each kind of sound
   const setFire = on => {
     if (!riverfire) return;
     $("fireBtn").setAttribute("aria-pressed", on); $("fireCard").style.display = on ? "flex" : "none";
@@ -5784,7 +5964,7 @@ function start(map, transit, flood) {
   DARK.addEventListener("change", setTable);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
   setTable(); resize();
-  window.tinyBrisbane = { eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, riverfire, view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
+  window.tinyBrisbane = { eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
