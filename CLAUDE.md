@@ -1,0 +1,26 @@
+# Tiny Brisbane: notes for agents
+
+## Git workflow
+- Commit straight to `main` and push it. No feature branches and no pull requests: a push to `main`
+  runs `.github/workflows/bake.yml`, which bakes the map and deploys the site to GitHub Pages.
+- If a session is set up on another branch, still push the finished work to `main`
+  (`git push origin HEAD:main`, fast-forward only; never force-push `main`).
+- `baked` and `live` are written by the workflows. Don't commit to them by hand.
+
+## Project layout
+- `app.html` is the whole three.js app (one file, three.js r128 from cdnjs). `bake*.py` and `fetch_*.py`
+  build `tiny_brisbane.json`, `tiny_transit.json` and `tiny_flood.json`, which land on the `baked` branch.
+- Python self-tests: `python3 tests/test_bake.py` and `python3 tests/test_gtfs.py`.
+
+## Testing the app locally
+- Copy `app.html` to `index.html` in a scratch folder, and put the baked data beside it under `data/`
+  (`git show origin/baked:tiny_brisbane.json > data/tiny_brisbane.json`, and the same for `tiny_transit.json`).
+  Serve the folder with `python3 -m http.server`.
+- If cdnjs is blocked, get three.js r128 with `npm pack three@0.128.0` and have Playwright fulfil the
+  cdnjs request from `package/build/three.min.js`. Launch Chromium with `--use-gl=swiftshader`.
+- `window.tinyBrisbane` exposes `view`, `clock`, `worldOf`, `birds`, `origin` and more, so a test can move
+  the camera (`view.tx`, `view.tz`, `view.dist`) and set the time (`clock.t`, in seconds after midnight).
+
+## Style
+- Comments and on-page text are in plain English. People, animals and vehicles are decoration; anything
+  invented is described as invented in the About text (`app.html`) and the README.
