@@ -3609,7 +3609,7 @@ function makeStreets(map, scene, B, addChunked) {
   const wireMat = new THREE.MeshBasicMaterial({ color: "#4f5560" });
   const inst = (geo, mat, n, shadow) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = !!shadow; scene.add(m); return m; };
   const poles = inst(timber, steel, 520, true), posts = inst(post, steel, 520, true), heads = inst(head, lampMat, 1040), glows = inst(disc, glowMat, 1040), wires = inst(box, wireMat, 1100);
-  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), X1 = new THREE.Vector3(1, 0, 0), dir = new THREE.Vector3(), tilt = new THREE.Vector3(), day = new THREE.Color("#d9dde2"), lit = new THREE.Color("#ffe2a6");
+  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), X1 = new THREE.Vector3(1, 0, 0), dir = new THREE.Vector3(), tilt = new THREE.Vector3(), fadeC = new THREE.Color(), day = new THREE.Color("#d9dde2"), lit = new THREE.Color("#ffe2a6");
   // The spans of wire drawn just now, for the possums that walk them at night: "line:pole:side" → the span
   // from the pole before to this one, its ends at the top of the wire.
   const spans = new Map();
@@ -3643,6 +3643,8 @@ function makeStreets(map, scene, B, addChunked) {
               const gh = groundAt(hx, hz);                      // the pool of light lies on the slope, not through it
               tilt.set(groundAt(hx - 4, hz) - groundAt(hx + 4, hz), 8, groundAt(hx, hz - 4) - groundAt(hx, hz + 4)).normalize();
               quat.setFromUnitVectors(UP, tilt); scl.set(13, 1, 13);
+              const edge = Math.hypot(hx - view.tx, hz - view.tz) / R;   // the pools fade out toward the edge of the lit patch, so it has no rim
+              glows.setColorAt(nHead, fadeC.setScalar(Math.min(1, Math.max(0, (1 - edge) / 0.35))));
               glows.setMatrixAt(nHead++, m4.compose(pos.set(hx, gh + 0.4, hz), quat, scl));
               quat.setFromAxisAngle(UP, turn); scl.set(1, 1, 1);
             }
@@ -3657,6 +3659,7 @@ function makeStreets(map, scene, B, addChunked) {
           }
         }
       for (const [m, n] of [[poles, nPole], [posts, nPost], [heads, nHead], [glows, nHead], [wires, nWire]]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+      if (glows.instanceColor) glows.instanceColor.needsUpdate = true;
     },
   };
 }
@@ -4880,9 +4883,10 @@ function makeBirds(parkSpots, scene, yardSpots) {
         for (let i = 0; i < count; i++) {
           const b = f.birds[i], scale = b.size * BIRD * TOY;   // scale: for placing things around the model
           if (b.home < 0 || (spots[b.home] - view.tx) ** 2 + (spots[b.home + 1] - view.tz) ** 2 > (R * 1.4) ** 2) {
-            b.home = -1;                                       // find a tree near where you are looking
+            b.home = -1;                                       // find a tree near where you are looking: anywhere the first time,
+            const rim = !!b.been; b.been = true; b.born = wall;  // out at the edge of the view after that, so none appear mid-screen
             for (let tries = 0; tries < 3 && b.home < 0; tries++) {
-              const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * R;
+              const a = Math.random() * 6.283, r = rim ? R * (0.95 + Math.random() * 0.3) : Math.sqrt(Math.random()) * R;
               const list = f.grid.get(Math.floor((view.tx + Math.cos(a) * r) / CELL) + "," + Math.floor((view.tz + Math.sin(a) * r) / CELL));
               if (list) b.home = list[Math.floor(Math.random() * list.length)];
             }
@@ -4973,7 +4977,8 @@ function makeBirds(parkSpots, scene, yardSpots) {
           }
           quat.setFromAxisAngle(UP, b.head);
           if (pitch) quat.multiply(tilt.setFromAxisAngle(FWD, pitch));
-          m4.compose(pos.set(b.x, b.y, b.z), quat, scl.setScalar(b.size * BIRD * TOY));
+          const age = Math.min(1, (wall - (b.born === undefined ? -1 : b.born)) / 0.5);   // growing in
+          m4.compose(pos.set(b.x, b.y, b.z), quat, scl.setScalar(b.size * BIRD * TOY * age * age * (3 - 2 * age)));
           const n = f.used[pose]++;
           f.meshes[pose].setMatrixAt(n, m4);
           if (f.eyes) f.eyes[pose].setMatrixAt(n, m4);
@@ -5291,9 +5296,13 @@ function makeTraffic(map, scene, B) {
   }
   let wall = 0;
 
-  function spawn(g, it, cx, cz, R) {                           // somewhere within R of the camera's target
+  // Somewhere within R of the camera's target: anywhere when the street first fills, but out at the rim (mostly off
+  // screen) when one wanders off and comes back, so nobody appears out of thin air in the middle of the view. Either
+  // way it grows in over half a second rather than popping up.
+  function spawn(g, it, cx, cz, R, rim) {
+    it.born = wall;
     for (let tries = 0; tries < 4; tries++) {
-      const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * R;
+      const a = Math.random() * 6.283, r = rim ? R * (0.95 + Math.random() * 0.35) : Math.sqrt(Math.random()) * R;
       const list = g.grid.get(Math.floor((cx + Math.cos(a) * r) / CELL) + "," + Math.floor((cz + Math.sin(a) * r) / CELL));
       if (!list) continue;
       it.line = g.lines[list[Math.floor(Math.random() * list.length)]];
@@ -5368,7 +5377,7 @@ function makeTraffic(map, scene, B) {
         }
       }
       const c0 = L.T.at(it.d);
-      if ((c0[0] - cx) ** 2 + (c0[1] - cz) ** 2 > keep) { spawn(g, it, cx, cz, R); continue; }
+      if ((c0[0] - cx) ** 2 + (c0[1] - cz) ** 2 > keep) { spawn(g, it, cx, cz, R, true); continue; }
       active.push(it);
     }
     if (!turnAtEnds) {                                         // cars queue behind the one ahead instead of driving through it
@@ -5409,7 +5418,8 @@ function makeTraffic(map, scene, B) {
       quat.setFromAxisAngle(UP, Math.atan2(-tz, tx) + (it.panic > 0 ? Math.sin(wall * 15 + it.seed) * 0.2 : 0));   // a wobble while ducking a magpie
       if (!turnAtEnds) { it.wx = x; it.wz = z; it.wy = pos.y; it.hx = tx; it.hz = tz; it.r = it.half * g.real * it.grow * TOY; seen.push(it); }
       if (g === riders) { it.px = x; it.pz = z; it.hx = tx; it.hz = tz; it.top = pos.y + 4.9 * g.real * it.grow * TOY; CYCLISTS.push(it); }
-      if (g.model) scl.setScalar(it.grow * g.real * TOY); else scl.set(g.size[0] * 0.5 * TOY, g.size[1] * 0.5 * TOY, g.size[2] * 0.5 * TOY);
+      const age = Math.min(1, (wall - (it.born === undefined ? -1 : it.born)) / 0.5), up = age * age * (3 - 2 * age);   // growing in
+      if (g.model) scl.setScalar(it.grow * g.real * TOY * up); else scl.set(g.size[0] * 0.5 * TOY * up, g.size[1] * 0.5 * TOY * up, g.size[2] * 0.5 * TOY * up);
       // One walker in eighteen is a pig in blue, and about one in thirty a heeler on its hind legs.
       const pig = g.poses && g.meshes.length > 4 && it.seed < 0.55, heeler = g.poses && g.meshes.length > 10 && it.seed >= 0.55 && it.seed < 0.9;
       if (g.poses && HOOKS.dog) {                              // about one walker in six has a dog trotting ahead
