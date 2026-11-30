@@ -137,6 +137,13 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   saying what it is (a named place, a building and its rough height, a house in a character area, a mapped
   tree, the river, the suburb and its bin day); the Spotted chip opens a guide to twenty things to find,
   ticked off as you zoom in on them and kept on the device.
+- Sky and night (done): a sky over the model, seen when you tilt down to the horizon. Pale blue by day with a few
+  clouds; at sunset a deep orange band on the horizon to the west, gold toward the sun, the clouds left by the storm
+  lit orange, pink and then purple from underneath, a pink band low in the east, and the whole city tinted pink in
+  the afterglow; then stars, with the Southern Cross and the Pointers at their real positions over Brisbane for the
+  model's day and hour. The clouds are invented. The Story Bridge is lit maroon (it is State of Origin night) and
+  the Wheel glows in slowly changing colours after dark; the roads glow less at night so the windows and street
+  lights carry the scene.
 - Streets and services (done): grey roads with white lines, street lights and timber power poles
   along the streets, real transmission lines and towers, and every bus route on the timetable.
 - Bridges and junctions (done): roads and tracks are cut at every junction in the bake (keeping
