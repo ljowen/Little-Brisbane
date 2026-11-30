@@ -106,6 +106,19 @@
          gap: 10px; background: var(--table); }
   #msg p { margin: 0; max-width: 34ch; color: var(--muted); }
   #msg a { color: var(--jacaranda); font-weight: 600; }
+  #msg { transition: opacity .7s ease; } #msg.gone { opacity: 0; pointer-events: none; }
+  #load { display: grid; justify-items: center; gap: 12px; }
+  #load svg { width: min(72vw, 340px); height: auto; overflow: visible; }
+  #load .river { fill: none; stroke: #9db4a0; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round;
+                 stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 3.2s ease-in-out forwards; }
+  #load .bank { fill: none; stroke: var(--line); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+  #load .cat { fill: #fffaf0; stroke: #2b6cb0; stroke-width: 1.2; }
+  #load h2 { margin: 0; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: var(--ink); }
+  #load h2 span { color: var(--jacaranda); }
+  #loadStep { font-weight: 600; color: var(--ink) !important; font-variant-numeric: tabular-nums; }
+  #loadFact { font-size: 12.5px; min-height: 2.8em; transition: opacity .5s ease; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { #load .river { animation: none; stroke-dashoffset: 0; } #load .cat { display: none; } }
 </style>
 </head>
 <body>
@@ -150,7 +163,7 @@
     <li>Sound turns on the birds, the cicadas, the rain, the thunder, the mowers and, after 7 pm, the music in the Valley and West End, which you hear only when you are close to the party. Zoom in to hear more; each sound comes from where it is on the map.</li>
   </ul>
   <h3>What is real</h3>
-  <p>The model lives the same day over and over, whatever today's date: a Wednesday in early November, with the jacarandas and poincianas out and the magpies still swooping. Every afternoon at about half past three a storm line comes in from the west: the sky darkens ahead of it, the rain sweeps across, lightning strikes near its leading edge (thunder follows at the speed of sound), walkers put up umbrellas, and the roads stay wet and shiny into the evening. The storm and the weather label are the model's own, not a forecast. A little after sunset a flock of about fifty flying foxes leaves the roost on Indooroopilly Island and heads off over the city, and before dawn it comes home; each bat is steered on the graphics card to keep its place in the flock, fly with its neighbours and avoid a crush. The colony is real (or was: it has come and gone over the years), but the flock and its route here are invented. The river reflects the city, the bridges, the boats and the sunset, and CityCats leave wakes. Kayakers and people in tinnies work up and down the river through the day, and stand-up paddleboarders potter about on Enoggera Reservoir and the bigger lakes; all of them are invented. The river is tidal: at low water a strip of mud shows along the banks, and the rising tide covers it again. For now the tide's times are a stand-in rather than the real predictions for the day, and how wide the mud is is invented. The birds, flying foxes, cicadas, rain, thunder and lawn mower are real recordings from Wikimedia Commons and xeno-canto (see the credits below; the flying foxes are a grey-headed flying fox camp recorded at Yarra Bend Park in Melbourne), played at invented times and places; the dance music is made in the browser. From 7 pm the streets, malls and footpaths of the Valley's entertainment heart (the "Valley heart" precinct of the council's Fortitude Valley neighbourhood plan) and Boundary Street in West End fill with people dancing, the odd pair throwing punches and, later on, a few laid out on the footpath, while the windows of the buildings around them flash in colour on the beat; the places are real, the crowds are invented. Walkers caught in the storm hold an umbrella in one hand and keep the tinnie in the other, and the cyclists and scooter riders stop for a sip too. Share e-scooters lie where they fell beside footpaths in the inner city, and a few are in the river; they are placed by rule.</p>
+  <p>The model lives the same day over and over, whatever today's date: a Wednesday in early November, with the jacarandas and poincianas out and the magpies still swooping. Every afternoon at about half past three a storm line comes in from the west: the sky darkens ahead of it, the rain sweeps across, lightning strikes near its leading edge (thunder follows at the speed of sound), walkers put up umbrellas, and the roads stay wet and shiny into the evening. The storm and the weather label are the model's own, not a forecast. A little after sunset a flock of about fifty flying foxes leaves the roost on Indooroopilly Island and heads off over the city, and before dawn it comes home; each bat is steered on the graphics card to keep its place in the flock, fly with its neighbours and avoid a crush. The colony is real (or was: it has come and gone over the years), but the flock and its route here are invented. The river reflects the city, the bridges and the sunset, and CityCats leave wakes. Kayakers and people in tinnies work up and down the river through the day, with single scullers out early from first light until 8 am; the kayaks and sculls keep to the edges, clear of the low-tide mud, and stand-up paddleboarders potter about on Enoggera Reservoir and the bigger lakes; all of them are invented. The river is tidal: at low water a strip of mud shows along the banks, and the rising tide covers it again. For now the tide's times are a stand-in rather than the real predictions for the day, and how wide the mud is is invented. The birds, flying foxes, cicadas, rain, thunder and lawn mower are real recordings from Wikimedia Commons and xeno-canto (see the credits below; the flying foxes are a grey-headed flying fox camp recorded at Yarra Bend Park in Melbourne), played at invented times and places; the dance music is made in the browser. From 7 pm the streets, malls and footpaths of the Valley's entertainment heart (the "Valley heart" precinct of the council's Fortitude Valley neighbourhood plan) and Boundary Street in West End fill with people dancing (by eleven the Valley's footpaths are packed with a couple of thousand of them), pairs throwing punches up and down the street and, later on, a few laid out on the footpath, while the windows of the buildings around them flash in colour on the beat; the places are real, the crowds are invented. Walkers caught in the storm hold an umbrella in one hand and keep the tinnie in the other, and the cyclists and scooter riders stop for a sip too. Share e-scooters lie where they fell beside footpaths in the inner city, and a few are in the river; they are placed by rule.</p>
   <p>The map, the timetable and the sun's path (for early November) are real. People, animals and vehicles are their real size when you zoom in close, and grow as you pull back so you can still see them. Most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); an L- or T-shaped outline becomes a main block and its wings, and each faces the nearest street. Houses in Brisbane City Council's traditional building character areas (mostly built before 1947) are drawn as Queenslanders on stumps under tin roofs, and houses elsewhere as low-set brick and tile; shops, warehouses, churches and sheds get shapes of their own where OpenStreetMap or Overture says what a building is, or going by its size. Colours are real-world choices (Colorbond-style steel, terracotta and grey tile, painted weatherboard and brick) washed to pastel, picked at random within each kind; they are not each building's real colours. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census, though their skin tones are mixed roughly in line with the 2021 Census ancestry figures; so are the cyclists and the pairs doubling on lime-green scooters, tinnies in hand. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the police cars, ambulances and fire engines, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the magpies, the kookaburras, the possums, the bull sharks, the planes, the helicopters, the bin trucks and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, a State of Origin match, Queensland against New South Wales, is always on at Suncorp Stadium, and the Brisbane Lions are always playing Collingwood at the Gabba (both scores are invented, and both boards stand at the end of the ground). Dinghy fleets race off the South Brisbane Sailing Club, the Brisbane Sailing Squadron at Bulimba and Oxley Sailing Club at Chelmer through the day, and rowing eights train between Toowong and St Lucia at dawn; the clubs and reaches are real, the races and crews invented. Tower cranes stand where Brisbane is building or is likely to be (Cross River Rail stations, Queen's Wharf, the 2032 Olympic sites, the busier inner suburbs); the places are picked by hand and the cranes set down by rule. anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. Juniors train on the real soccer fields after school, the real tennis courts are busy early and in the evening, and the real bowling greens play in whites by day and barefoot after work; kids fill the real playgrounds, and at lunch and tea someone is on the tongs at the park barbecues. The pitches, courts, greens, playgrounds and barbecues come from OpenStreetMap; the games and the people are invented. The big BRISBANE letters stand where OpenStreetMap puts them beside QPAC, lit in colour after dark, and a flood marker on the bank by the Brisbane Powerhouse shows the 1893, 1974, 2011 and 2022 peaks at the city gauge (the post itself is invented). A band plays the Riverstage in the evening, a lunchtime rally with invented slogans fills King George Square, and the Ekka is on at the Showgrounds, rides and all, though the real one is in August. A rescue helicopter calls at the Royal Brisbane and Women's Hospital, a police helicopter circles the city, a sightseeing one follows the river, light aircraft fly circuits at Archerfield, jets climb away over the city, and ibises, lorikeets and pelicans cross the sky; all invented. Bin trucks work the streets until noon in the suburbs whose bin day is Wednesday by the council's calendar. And a few of the walkers are heelers on their hind legs, blue or red, a nod to a certain Brisbane-made cartoon family. The William Jolly, Eleanor Schonell, Goodwill, Kurilpa, Merivale, Walter Taylor, Indooroopilly railway, Albert, Kangaroo Point and Neville Bonner bridges are each given the shape of their real structure, stylised and sized from the map. Backyard lawns (where the yard has room), trees, clotheslines and pools are placed by rule behind real houses, and through the day someone is out mowing about one lawn in twelve, tinnie in hand; they pack it in when it rains. A handful of local legends are tucked around the map for you to find. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar for the model's Wednesday: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Which bridge passes over which comes from the map, but bridge heights and the embankments climbing to them are invented, worked out so that decks meet where they join and clear what runs underneath. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. From dusk to dawn brushtail possums sit up in the park and backyard trees, climb down to scamper about, and walk the wires between the timber poles; they are invented. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush. No open service lets a web page read live aircraft or ship positions directly; with a relay of your own, Live shows real aircraft.</p>
   <h3>The Flood button</h3>
   <p>Riverfire is a re-creation of the fireworks night, with a C-17 Globemaster flying low along the river as the Air Force has done at the real event. It is not live and not a schedule.</p>
@@ -171,7 +184,16 @@
   <p><a href="tiny-brisbane-preview.html">Flat 2D map</a> · <a href="https://github.com/ljowen/Tiny-Brisbane-">Source code</a></p>
   <form method="dialog"><button class="chip">Close</button></form>
 </dialog>
-<div id="msg"><p>Building the model…</p></div>
+<div id="msg"><div id="load">
+  <svg viewBox="-6 70 262 186" aria-hidden="true">
+    <path class="bank" d="M0.0 243.7 L15.6 241.5 L17.0 238.2 L17.2 229.6 L18.9 226.8 L25.9 225.2 L32.2 225.1 L40.0 226.1 L45.8 229.5 L52.3 235.4 L53.9 241.4 L55.5 243.7 L58.3 244.8 L63.9 244.6 L65.4 243.1 L65.5 241.1 L61.7 232.9 L63.0 224.6 L58.5 214.7 L57.6 209.5 L60.7 201.2 L63.8 200.2 L68.2 202.2 L81.8 216.5 L86.2 219.7 L94.3 220.6 L100.5 219.3 L102.4 216.2 L100.7 213.4 L93.6 212.8 L90.7 211.2 L90.3 208.3 L92.7 203.1 L96.7 200.1 L108.1 198.7 L113.1 196.6 L113.2 192.5 L111.9 189.4 L107.0 184.7 L102.6 183.7 L90.2 184.0 L86.9 181.8 L86.6 180.4 L90.3 172.3 L99.3 163.0 L105.6 158.4 L108.9 158.1 L118.9 171.6 L123.1 171.8 L125.0 168.7 L124.4 155.9 L126.4 152.8 L127.7 152.5 L129.9 153.9 L133.6 165.6 L135.5 167.0 L138.4 167.4 L142.6 165.4 L147.8 160.5 L148.2 158.0 L144.7 149.4 L141.6 132.8 L141.5 128.5 L142.7 127.2 L148.6 126.1 L152.8 126.7 L179.8 134.1 L183.0 134.2 L186.8 133.7 L200.9 128.4 L206.2 124.6 L211.4 117.7 L216.5 112.9 L229.2 106.8 L235.4 101.3 L239.9 94.0 L247.2 78.6"/>
+    <path class="river" pathLength="1" id="riverLine" d="M0.0 243.7 L15.6 241.5 L17.0 238.2 L17.2 229.6 L18.9 226.8 L25.9 225.2 L32.2 225.1 L40.0 226.1 L45.8 229.5 L52.3 235.4 L53.9 241.4 L55.5 243.7 L58.3 244.8 L63.9 244.6 L65.4 243.1 L65.5 241.1 L61.7 232.9 L63.0 224.6 L58.5 214.7 L57.6 209.5 L60.7 201.2 L63.8 200.2 L68.2 202.2 L81.8 216.5 L86.2 219.7 L94.3 220.6 L100.5 219.3 L102.4 216.2 L100.7 213.4 L93.6 212.8 L90.7 211.2 L90.3 208.3 L92.7 203.1 L96.7 200.1 L108.1 198.7 L113.1 196.6 L113.2 192.5 L111.9 189.4 L107.0 184.7 L102.6 183.7 L90.2 184.0 L86.9 181.8 L86.6 180.4 L90.3 172.3 L99.3 163.0 L105.6 158.4 L108.9 158.1 L118.9 171.6 L123.1 171.8 L125.0 168.7 L124.4 155.9 L126.4 152.8 L127.7 152.5 L129.9 153.9 L133.6 165.6 L135.5 167.0 L138.4 167.4 L142.6 165.4 L147.8 160.5 L148.2 158.0 L144.7 149.4 L141.6 132.8 L141.5 128.5 L142.7 127.2 L148.6 126.1 L152.8 126.7 L179.8 134.1 L183.0 134.2 L186.8 133.7 L200.9 128.4 L206.2 124.6 L211.4 117.7 L216.5 112.9 L229.2 106.8 L235.4 101.3 L239.9 94.0 L247.2 78.6"/>
+    <rect class="cat" x="-3.5" y="-1.8" width="7" height="3.6" rx="1.6"><animateMotion dur="9s" repeatCount="indefinite" rotate="auto" keyPoints="0.35;0.85;0.35" keyTimes="0;0.5;1" calcMode="linear"><mpath href="#riverLine"/></animateMotion></rect>
+  </svg>
+  <h2>Tiny <span>Brisbane</span></h2>
+  <p id="loadStep">Fetching the map…</p>
+  <p id="loadFact"></p>
+</div></div>
 <script id="inline-data" type="application/json"></script>
 <script id="inline-transit" type="application/json"></script>
 <script id="inline-flood" type="application/json"></script>
@@ -179,7 +201,43 @@
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const fail = html => { $("msg").style.display = "grid"; $("msg").innerHTML = "<p>" + html + '</p><p><a href="tiny-brisbane-preview.html">Open the 2D map instead</a></p>'; };
+// While it loads: what it is doing, and a few things about Brisbane, one at a time.
+const LOADING = { bytes: 0, timer: 0 };
+const FACTS = [
+  "The Brisbane River winds about 344 km from the ranges to Moreton Bay.",
+  "The Story Bridge opened in 1940.",
+  "CityCats have run on the river since 1996.",
+  "Jacarandas turn the city purple in October and November.",
+  "World Expo 88 was held at South Bank. The Skyneedle is still there.",
+  "Magpies swoop from late winter into spring, guarding their nests.",
+  "Queenslanders stand on stumps to catch the breeze underneath.",
+  "Bin night: red lids every week, yellow and green every other week.",
+  "Queensland does not do daylight saving.",
+  "Meanjin is an Aboriginal name for the place where the city centre stands.",
+  "Mt Coot-tha's name is said to come from a word for native honey.",
+  "The Wheel of Brisbane is 60 metres tall.",
+];
+const loadStep = text => { const el = $("loadStep"); if (el) el.textContent = text;
+  return new Promise(r => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 120); }); };
+{
+  let k = Math.floor(Math.random() * FACTS.length);
+  const show = () => { const el = $("loadFact"); if (!el) return clearInterval(LOADING.timer); el.style.opacity = 0; setTimeout(() => { el.textContent = FACTS[k++ % FACTS.length]; el.style.opacity = 1; }, 450); };
+  const first = $("loadFact"); if (first) first.textContent = FACTS[k++ % FACTS.length];   // straight away: the build can hold up timers
+  LOADING.timer = setInterval(show, 4200);
+}
+// Reads a JSON file, counting the bytes as they come in so the loading screen can show progress.
+async function readJSON(r) {
+  if (!r.body || !r.body.getReader) return r.json();
+  const reader = r.body.getReader(), parts = []; let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read(); if (done) break;
+    parts.push(value); n += value.length; LOADING.bytes += value.length;
+    const el = $("loadStep"); if (el) el.textContent = "Fetching the map · " + (LOADING.bytes / 1e6).toFixed(1) + " MB";
+  }
+  const all = new Uint8Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+  return JSON.parse(new TextDecoder().decode(all));
+}
+const fail = html => { clearInterval(LOADING.timer); $("msg").classList.remove("gone"); $("msg").style.display = "grid"; $("msg").innerHTML = "<p>" + html + '</p><p><a href="tiny-brisbane-preview.html">Open the 2D map instead</a></p>'; };
 const DARK = matchMedia("(prefers-color-scheme: dark)");
 const QUERY = new URLSearchParams(location.search);
 const SHOW_STATS = QUERY.has("stats");
@@ -189,7 +247,7 @@ async function loadMap() {
   const inline = $("inline-data").textContent.trim();
   if (inline) return JSON.parse(inline);
   for (const url of ["data/tiny_brisbane.json", "data/test_map.json"]) {
-    try { const r = await fetch(url, { cache: "no-store" }); if (r.ok) return await r.json(); } catch (e) { /* next */ }
+    try { const r = await fetch(url, { cache: "no-cache" }); if (r.ok) return await readJSON(r); } catch (e) { /* next */ }   // no-cache: ask whether it changed, reuse it if not
   }
   throw new Error("No baked map found. Run bake.py first.");
 }
@@ -199,7 +257,7 @@ async function loadTransit() {
     const inline = $("inline-transit").textContent.trim();
     if (inline) return JSON.parse(inline);
     for (const url of ["data/tiny_transit.json", "data/test_transit.json"]) {
-      try { const r = await fetch(url, { cache: "no-store" }); if (r.ok) return await r.json(); } catch (e) { /* next */ }
+      try { const r = await fetch(url, { cache: "no-cache" }); if (r.ok) return await readJSON(r); } catch (e) { /* next */ }   // no-cache: ask whether it changed, reuse it if not
     }
   } catch (e) { console.warn("Timetable not usable:", e); }
   return null;                                                // the model still works without vehicles
@@ -210,7 +268,7 @@ async function loadFlood() {
     const inline = $("inline-flood").textContent.trim();
     if (inline) return JSON.parse(inline);
     for (const url of ["data/tiny_flood.json", "data/test_flood.json"]) {
-      try { const r = await fetch(url, { cache: "no-store" }); if (r.ok) return await r.json(); } catch (e) { /* next */ }
+      try { const r = await fetch(url, { cache: "no-cache" }); if (r.ok) return await readJSON(r); } catch (e) { /* next */ }   // no-cache: ask whether it changed, reuse it if not
     }
   } catch (e) { console.warn("Flood data not usable:", e); }
   return null;
@@ -222,7 +280,7 @@ async function loadFlood() {
 let groundAt = () => 0, TERRAIN = null;
 // Three quick questions about a spot, filled in once the map is loaded: is it water, is it inside a
 // building, and is there a road here (and how wide, how high, and which way is off it)?
-let isWater = () => false, isBuilt = () => false, roadAt = () => null;
+let isWater = () => false, isBuilt = () => false, roadAt = () => null, roofNear = () => -1e9;
 // People, animals and vehicles are modelled at their real size. TOY enlarges them as the camera pulls
 // back (1 within about 400 m, up to 2.6 from 3 km), because a real-size person seen from 3 km is a speck.
 let TOY = 1;
@@ -322,6 +380,45 @@ function useGrids(map) {
     const c = Math.floor((x + W / 2) / BC), r = Math.floor((z + H / 2) / BC);
     if (c < 0 || r < 0 || c >= bc || r >= br) return false;
     const i = r * bc + c; return (built[i >> 3] >> (i & 7) & 1) === 1;
+  };
+  // Buildings of 8 m or more, in 60 m squares, so the camera can tell when it is about to go through a roof or a wall.
+  // roofNear(x, z, m): the highest roof (above sea level) of any of them within m metres of the spot, or -1e9.
+  const TC = 60, tall = new Map(), tkey = (c, r) => c * 8192 + r;
+  const file = (box, item) => { for (let r = Math.floor((box[2] + H / 2) / TC); r <= Math.floor((box[3] + H / 2) / TC); r++) for (let c = Math.floor((box[0] + W / 2) / TC); c <= Math.floor((box[1] + W / 2) / TC); c++) { const k = tkey(c, r); (tall.get(k) || tall.set(k, []).get(k)).push(item); } };
+  for (let i = 0; i < R.length; i += 6) {
+    if (R[i + 5] < 8) continue;
+    const cx = R[i] * U - W / 2, cz = H / 2 - R[i + 1] * U, hw = R[i + 2] * U / 2, hd = R[i + 3] * U / 2, reach = Math.hypot(hw, hd);
+    file([cx - reach, cx + reach, cz - reach, cz + reach], { rect: [cx, cz, hw, hd, R[i + 4] * Math.PI / 180], h: R[i + 5] + 0.3 });
+  }
+  for (const poly of map.buildings.polys || []) {
+    if (poly[0] < 8) continue;
+    const ring = poly[1], n = ring.length / 2, px = new Float32Array(n), pz = new Float32Array(n);
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < n; i++) { px[i] = ring[2 * i] * U - W / 2; pz[i] = H / 2 - ring[2 * i + 1] * U; x0 = Math.min(x0, px[i]); x1 = Math.max(x1, px[i]); z0 = Math.min(z0, pz[i]); z1 = Math.max(z1, pz[i]); }
+    file([x0, x1, z0, z1], { px, pz, h: poly[0] });
+  }
+  const gapTo = (b, x, z) => {                                 // how far the spot is outside the footprint (0 inside)
+    if (b.rect) {
+      const [cx, cz, hw, hd, a] = b.rect, dx = x - cx, dz = z - cz, ca = Math.cos(a), sa = Math.sin(a);
+      return Math.hypot(Math.max(0, Math.abs(dx * ca - dz * sa) - hw), Math.max(0, Math.abs(dx * sa + dz * ca) - hd));
+    }
+    const { px, pz } = b, n = px.length; let inside = false, best = 1e9;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      if ((pz[i] > z) !== (pz[j] > z) && x < (px[j] - px[i]) * (z - pz[i]) / (pz[j] - pz[i]) + px[i]) inside = !inside;
+      const ex = px[i] - px[j], ez = pz[i] - pz[j], l2 = ex * ex + ez * ez, t = l2 ? Math.min(1, Math.max(0, ((x - px[j]) * ex + (z - pz[j]) * ez) / l2)) : 0;
+      best = Math.min(best, Math.hypot(x - px[j] - ex * t, z - pz[j] - ez * t));
+    }
+    return inside ? 0 : best;
+  };
+  roofNear = (x, z, m) => {
+    let top = -1e9; const seen = new Set();
+    for (let r = Math.floor((z - m + H / 2) / TC); r <= Math.floor((z + m + H / 2) / TC); r++) for (let c = Math.floor((x - m + W / 2) / TC); c <= Math.floor((x + m + W / 2) / TC); c++) {
+      for (const b of tall.get(tkey(c, r)) || []) {
+        if (seen.has(b)) continue; seen.add(b);
+        if (gapTo(b, x, z) < m) top = Math.max(top, groundAt(x, z) + b.h);
+      }
+    }
+    return top;
   };
   // Road centre lines, in 40 m squares. Half-widths and surface heights match how the roads are drawn.
   const HALF = [8, 6.5, 5, 3.5, 4.5], TOP = [0.24, 0.18, 0.16, 0.14, 0.22], RC = 40, cells = new Map(), seg = [];
@@ -1396,7 +1493,16 @@ function builders(map) {
         let type = 0, sum = 0; for (let m = 0; m < MIX.length; m += 2) { sum += MIX[m + 1]; if (r < sum) { type = MIX[m]; break; } }
         const tx = hx + ca * lx + sa * lz, tz = hz - sa * lx + ca * lz, road = roadAt(tx, tz);
         if (isWater(tx, tz) || isBuilt(tx, tz) || (road && road.d < road.half + 2)) continue;       // not in the creek, the neighbour's lounge or the street
-        out.push(tx, tz, type, 0.5 + rnd(i + 25 + k) * 0.4);
+        // Not in the pool or tangled in the clothesline (the same draws makeHouses uses to place them).
+        const big = R[i + 2] > 9 && R[i + 3] > 9, hoistIn = big && rnd(i + 31) < 0.24, poolIn = big && rnd(i + 37) < 0.09;
+        if (hoistIn && Math.hypot(lx - 0.28 * w, lz + d / 2 + 3.6) < 3.6) continue;
+        if (poolIn && Math.abs(lx + 0.15 * w) < 5.5 && Math.abs(lz + d / 2 + 6.5) < 3.8) continue;
+        // A canopy that would push through a roof (its own or the neighbour's) grows smaller, or not at all.
+        let size = 0.5 + rnd(i + 25 + k) * 0.4;
+        const crowds = sz => { const rr = [6, 5.5, 7.5, 9.5, 12, 3.4, 4.2, 4][type] * sz * 0.8;   // the crown radii in makeTrees
+          for (let q = 0; q < 6; q++) { const t = q * Math.PI / 3; if (isBuilt(tx + Math.cos(t) * rr, tz + Math.sin(t) * rr)) return true; } return false; };
+        if (crowds(size)) { size = 0.5; if (crowds(size)) continue; }
+        out.push(tx, tz, type, size);
       }
     }
     return out;
@@ -2522,6 +2628,27 @@ function makeSights(map, scene, B, worldOf) {
 // Kayakers and people in tinnies (little aluminium dinghies with an outboard) work up and down the river
 // through the day, and stand-up paddleboarders potter about on the reservoirs and the bigger lakes. When a
 // flood is showing, tinnies and paddleboards come out on the floodwater too, wherever it lies. All invented.
+// How far small boats keep from the river's edge: clear of the widest strip of mud the low tide uncovers
+// (makeTide: up to 28 m, varied by up to a fifth), with a few metres over for the coarse water grid.
+const MUD_CLEAR = 40;
+// How far it is from a point on the river's centre line out to each bank, measured every 25 m by walking
+// across the water. The returned function takes a distance along the line and a direction across it.
+function riverBanks(line) {
+  const STEP = 25, out = [], back = [];
+  const across = d => { const a = line.at(d - 5), b = line.at(d + 5), fx = b[0] - a[0], fz = b[1] - a[1], l = Math.hypot(fx, fz) || 1; return [fx / l, fz / l]; };
+  for (let d = 0; d <= line.length; d += STEP) {
+    const c = line.at(d), [fx, fz] = across(d);
+    const walk = sgn => { let w = 0; while (w < 600 && isWater(c[0] + fz * sgn * (w + 3), c[1] - fx * sgn * (w + 3))) w += 3; return w; };
+    out.push(walk(1)); back.push(walk(-1));
+  }
+  // sgn: 1 for the bank on the side of (fz, -fx), where (fx, fz) runs along the line; -1 for the other.
+  // Take the nearest of the neighbouring readings, so a bend in the bank is never cut.
+  return (d, sgn) => {
+    const i = Math.round(d / STEP), list = sgn > 0 ? out : back;
+    let w = 1e9; for (let k = Math.max(0, i - 1); k <= Math.min(list.length - 1, i + 1); k++) w = Math.min(w, list[k]);
+    return w;
+  };
+}
 function boatModels() {                                        // in metres, bow along +x
   const skin = "#dcae86", hair = "#7a5230", can = "#e6b422";
   const lerp = (a, b, u) => V(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.z + (b.z - a.z) * u);
@@ -2575,7 +2702,26 @@ function boatModels() {                                        // in metres, bow
     k.limb(V(0.06, 1.42, -0.2 * side), top, 0.05, 0.045, skin, 4).limb(V(0.06, 1.42, 0.2 * side), lerp(top, blade, 0.42), 0.05, 0.045, skin, 4);
     return k.done();
   };
-  return { kayak: [kayak(1), kayak(-1)], tinny: [tinny(false), tinny(true)], sup: [sup(1, 1), sup(-1, 1), sup(1, -1), sup(-1, -1)] };
+  // A single scull: a long needle of a shell, one rower facing the stern and a pair of oars, at the catch
+  // (blades toward the bow, body reaching) or the finish (blades back, leaning away). Rower's top in club colours.
+  const scull = finish => {
+    const k = Kit(), lean = finish ? 0.28 : -0.3, lock = 0.15;
+    k.add(new THREE.CylinderGeometry(0.17, 0.05, 8.2, 8, 1).rotateZ(Math.PI / 2).scale(1, 0.55, 1).translate(0, 0.08, 0), "#fbfbf8");
+    for (const z of [-1, 1]) k.limb(V(lock, 0.2, z * 0.12), V(lock, 0.36, z * 0.8), 0.02, 0.02, "#b9c0c6", 3);   // riggers
+    const seat = finish ? 0.45 : -0.25;                                                                         // the seat slides
+    for (const z of [-0.1, 0.1]) k.limb(V(seat, 0.28, z), V(seat - (finish ? 0.85 : 0.4), finish ? 0.25 : 0.55, z), 0.07, 0.06, "#1f2a3a", 4);   // legs to the foot stretcher
+    k.limb(V(seat, 0.28, 0), V(seat + lean, 0.86, 0), 0.15, 0.16, "#ffffff", 5, true);
+    k.blob(seat + lean * 1.15, 1.0, 0, 0.11, 1, skin, 1).blob(seat + lean * 1.15, 1.06, 0, 0.12, 0.5, "#ffffff", 0);
+    const bladeX = finish ? lock - 1.1 : lock + 1.4;
+    for (const z of [-1, 1]) {
+      const blade = V(bladeX, 0.02, z * 2.9);
+      const grip = V(lock - (bladeX - lock) * 0.38, 0.5, z * 0.08);
+      k.limb(grip, blade, 0.02, 0.02, "#e9e6df", 3).box(blade.x, blade.y, blade.z, 0.45, 0.04, 0.2, "#ffffff", true);
+      k.limb(V(seat + lean * 0.85, 0.75, z * 0.18), grip, 0.045, 0.04, skin, 4);
+    }
+    return k.done();
+  };
+  return { kayak: [kayak(1), kayak(-1)], scull: [scull(false), scull(true)], tinny: [tinny(false), tinny(true)], sup: [sup(1, 1), sup(-1, 1), sup(1, -1), sup(-1, -1)] };
 }
 function makeBoats(map, scene, B, FLOOD) {
   const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
@@ -2587,6 +2733,7 @@ function makeBoats(map, scene, B, FLOOD) {
   };
   const meshes = {
     kayak: models.kayak.map(g => make(g, 60, [-0.15, 0.52, 0, 0.3, 0.08])),
+    scull: models.scull.map(g => make(g, 40, [0.1, 0.55, 0, 0.3, 0.08])),
     tinny: models.tinny.map(g => make(g, 70, [-1.42, 1.0, 0, 0.33, 0.09])),
     sup: models.sup.map(g => make(g, 70, [0.03, 1.02, 0, 0.3, 0.08])),
   };
@@ -2606,14 +2753,16 @@ function makeBoats(map, scene, B, FLOOD) {
   // --- the river: one long line, with kayaks and tinnies spread all along it, each going up and back ---
   const lane = (map.river || []).map(p => B.track(p)).sort((a, b) => b.length - a.length)[0];
   const marks = [], river = [];
+  let banks = null;
   if (lane && lane.length > 2000) {
     for (let d = 0; d <= lane.length; d += 40) marks.push(lane.at(d));
-    const nK = Math.floor(lane.length / 350), nT = Math.floor(lane.length / 450);
-    for (let i = 0; i < nK + nT; i++) {
-      const tin = i >= nK;
-      river.push({ kind: tin ? "tinny" : "kayak", seed: rnd(i + 7100), v: tin ? 4.5 + rnd(i + 7200) * 3.5 : 1.5 + rnd(i + 7300) * 1.0,
-                   side: (rnd(i + 7400) - 0.5) * (tin ? 90 : 120), start: rnd(i + 7500) });
+    const nK = Math.floor(lane.length / 350), nT = Math.floor(lane.length / 450), nS = Math.floor(lane.length / 500);
+    for (let i = 0; i < nK + nT + nS; i++) {
+      const kind = i < nK ? "kayak" : i < nK + nT ? "tinny" : "scull";
+      river.push({ kind, seed: rnd(i + 7100), v: kind === "tinny" ? 4.5 + rnd(i + 7200) * 3.5 : kind === "scull" ? 3 + rnd(i + 7200) * 1.2 : 1.5 + rnd(i + 7300) * 1.0,
+                   side: (rnd(i + 7400) - 0.5) * 90, edge: rnd(i + 7600) * 10, start: rnd(i + 7500) });
     }
+    banks = riverBanks(lane);
   }
   // --- the reservoirs and bigger lakes: every water body but the river-and-sea one, over 6 hectares ---
   const lakes = [];
@@ -2643,30 +2792,39 @@ function makeBoats(map, scene, B, FLOOD) {
 
   let wall = 0, last = performance.now();
   return {
-    meshes: [].concat(meshes.kayak, meshes.tinny, meshes.sup),
+    meshes: [].concat(meshes.kayak, meshes.scull, meshes.tinny, meshes.sup),
     count: () => ({ river: river.length, lakes: lakes.length }),
     update(view, t, playing) {
       const nowMs = performance.now(), dt = playing ? Math.min(0.1, (nowMs - last) / 1000) : 0; last = nowMs; wall += dt;
-      used = { kayak: [0, 0], tinny: [0, 0], sup: [0, 0, 0, 0] };
+      used = { kayak: [0, 0], scull: [0, 0], tinny: [0, 0], sup: [0, 0, 0, 0] };
       const h = t / 3600, near = view.dist < 3200, R = Math.min(1500, Math.max(300, view.dist * 0.6));
       if (near && marks.length) {
         let best = 1e18, dv = 0;                                 // how far along the river the view is
         for (let i = 0; i < marks.length; i++) { const d2 = (marks[i][0] - view.tx) ** 2 + (marks[i][1] - view.tz) ** 2; if (d2 < best) { best = d2; dv = i * 40; } }
         if (best < (R + 400) ** 2) for (const b of river) {
-          if (b.kind === "kayak" ? h < 5.5 || h > 18.6 : h < 5 || h > 19.8) continue;   // kayaks by daylight, tinnies into the dusk
+          const o = (b.seed * 7.31) % 1;                         // each boat keeps its own hours, so they come and go a few at a time
+          if (b.kind === "kayak" ? h < 5.3 + o * 1.2 || h > 17.6 + o * 1.2 : b.kind === "scull" ? h < 4.9 + o * 0.6 || h > 7.5 + o * 0.6 : h < 4.8 + o * 1.5 || h > 18.4 + o * 1.5) continue;   // kayaks by daylight, scullers early, tinnies into the dusk
           const loop = 2 * lane.length, d0 = (b.start * loop + wall * b.v) % loop, back = d0 > lane.length, d = back ? loop - d0 : d0;
           if (Math.abs(d - dv) > R * 1.3) continue;
           const a = lane.at(d - 8), c = lane.at(d), e = lane.at(d + 8);
-          let hx = (e[0] - a[0]) * (back ? -1 : 1), hz = (e[1] - a[1]) * (back ? -1 : 1); const len = Math.hypot(hx, hz) || 1; hx /= len; hz /= len;
-          let side = b.side + Math.sin(wall * 0.05 + b.seed * 20) * 6, x = c[0] + hz * side, z = c[1] - hx * side;
-          if (!isWater(x, z)) { side *= 0.4; x = c[0] + hz * side; z = c[1] - hx * side; if (!isWater(x, z)) continue; }   // too near the bank: come in, or sit out this reach
+          let fx = e[0] - a[0], fz = e[1] - a[1]; const len = Math.hypot(fx, fz) || 1; fx /= len; fz /= len;
+          const dir = back ? -1 : 1, hx = fx * dir, hz = fz * dir;
+          // Kayaks and sculls keep to the edge of the river on their right, just outside the low-tide mud;
+          // tinnies run out in the stream, but never over the mud either.
+          const sgn = b.kind === "tinny" ? (b.side >= 0 ? 1 : -1) : -dir, bank = banks(d, sgn);
+          let off;
+          if (b.kind === "tinny") off = Math.max(0, Math.min(Math.abs(b.side), bank - MUD_CLEAR - 4));
+          else { off = bank - MUD_CLEAR - (b.kind === "scull" ? 4 : 0) - b.edge - 2 * (1 + Math.sin(wall * 0.05 + b.seed * 20)); if (off < 4) continue; }   // too narrow here to keep off the mud: sit out this reach
+          const x = c[0] + fz * sgn * off, z = c[1] - fx * sgn * off;
+          if (!isWater(x, z)) continue;
           if ((x - view.tx) ** 2 + (z - view.tz) ** 2 > R * R) continue;
-          const pose = b.kind === "kayak" ? Math.floor(wall * 1.4 + b.seed * 10) % 2 : (wall * 0.12 + b.seed * 3) % 1 < 0.2 ? 1 : 0;
-          put(b.kind, pose, x, groundAt(x, z) + 0.12, z, hx, hz, b.seed, b.kind === "kayak" ? HULLS : SINGLETS);
+          const pose = b.kind === "kayak" ? Math.floor(wall * 1.4 + b.seed * 10) % 2 : b.kind === "scull" ? Math.floor(wall * 0.75 + b.seed * 10) % 2 : (wall * 0.12 + b.seed * 3) % 1 < 0.2 ? 1 : 0;
+          put(b.kind, pose, x, groundAt(x, z) + 0.12, z, hx, hz, b.seed, b.kind === "tinny" ? SINGLETS : HULLS);
         }
       }
-      if (near && h > 6 && h < 18.3) for (const p of lakes) {
+      if (near && h > 5.8 && h < 18.6) for (const p of lakes) {
         if ((p.x - view.tx) ** 2 + (p.z - view.tz) ** 2 > (R + 40) ** 2) continue;
+        { const o = (p.seed * 5.17) % 1; if (h < 5.8 + o * 0.8 || h > 17.6 + o * 1) continue; }
         const ang = p.seed * 6.283 + p.dir * wall * p.v / p.rr, x = p.x + Math.cos(ang) * p.rr, z = p.z + Math.sin(ang) * p.rr;
         const stroke = Math.floor(wall * 0.9 + p.seed * 10), side = Math.floor(stroke / 4) % 2;   // four strokes a side, then swap
         put("sup", (stroke % 2) + side * 2, x, groundAt(x, z) + 0.12, z, -Math.sin(ang) * p.dir, Math.cos(ang) * p.dir, p.seed, HULLS);
@@ -2742,7 +2900,7 @@ function makeHouses(map, scene) {
     k.box(0, 0.4, 0, 1, 0.52, 1, "#ffffff");                                                       // walls
     roofOn(k, 0.64, 1, 0.56, 0.58, 0.2);
     const v = new THREE.BufferGeometry();                                                          // verandah roof, sloping off the front
-    v.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0.62, 0.5, 0.5, 0.62, 0.5, 0.5, 0.5, 0.8, -0.5, 0.62, 0.5, 0.5, 0.5, 0.8, -0.5, 0.5, 0.8], 3));
+    v.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0.62, 0.5, 0.5, 0.5, 0.8, 0.5, 0.62, 0.5, -0.5, 0.62, 0.5, -0.5, 0.5, 0.8, 0.5, 0.5, 0.8], 3));   // wound to face up, or it vanishes from above
     v.computeVertexNormals(); k.add(v, "#eeeeee", true);
     k.box(0, 0.15, 0.65, 1, 0.03, 0.3, "#f3ead8");                                                 // verandah floor, in the wall colour
     mark(() => {
@@ -2754,6 +2912,11 @@ function makeHouses(map, scene) {
     });
     const g = k.done();
     for (const [from, to] of fixed) setTint(g, from, to, 2);
+    // The mapped outline already takes in the verandah and the steps, so squeeze the whole house, verandah and
+    // all, front to back into the outline instead of letting the verandah stick out over the footpath.
+    const P = g.attributes.position.array;
+    for (let i = 2; i < P.length; i += 3) P[i] = (P[i] + 0.5) / 1.42 - 0.5;
+    g.computeVertexNormals();
     return g;
   })();
   const block = (() => {                                       // a taller small building, with rows of windows
@@ -2809,7 +2972,11 @@ function makeHouses(map, scene) {
       k.box(0, 0.2, 0.505, 0.86, 0.36, 0.012, "#a9cfe6", 5);                                        // shop window
       for (const x of [-0.25, 0.25]) k.box(x, 0.7, 0.505, 0.22, 0.12, 0.012, "#a9cfe6", 5);
     });
-    return setTint(k.done(), f[0], f[1], 2);
+    // Keep the awning inside the mapped outline too, or on a narrow street it reaches over the traffic.
+    const g = setTint(k.done(), f[0], f[1], 2), P = g.attributes.position.array;
+    for (let i = 2; i < P.length; i += 3) P[i] = (P[i] + 0.5) / 1.25 - 0.5;
+    g.computeVertexNormals();
+    return g;
   })();
   // A warehouse or works: low steel walls, a shallow gable roof, roller doors on the front.
   const works = (() => {
@@ -2901,9 +3068,19 @@ function makeHouses(map, scene) {
       if (isWing(i) || (kindAt(i) & 7) > 1) continue;             // one set of bins per house
       const hx = R[i] * U - W / 2, hz = H / 2 - R[i + 1] * U, lids = lidsOut(suburbAt(hx, hz), dayOffset);
       if (!lids) continue;
-      const [w, d, a] = houseFrame(R, i, U, W, H);
-      const fx = Math.sin(a), fz = Math.cos(a), sx = Math.cos(a), sz = -Math.sin(a), out = d / 2 + d * 0.3 + 3.5;   // out past the verandah, toward the street
-      lids.forEach((lid, k) => spots.push(hx + fx * out + sx * (k * 1.9 - 1.9), hz + fz * out + sz * (k * 1.9 - 1.9), a, lid));
+      // On the verge just back from the kerb of the nearest street, on the house's own side, in a row along it.
+      // A house with no street in reach, or whose kerb spot lands on another road or a building, keeps its bins in.
+      const r = roadAt(hx, hz);
+      if (!r || r.d < r.half + 2.2) continue;
+      const nx = r.nx, nz = r.nz, back = r.d - r.half - 1.4, cx = hx - nx * back, cz = hz - nz * back, tx = -nz, tz = nx;
+      const face = Math.atan2(-nx, -nz) + (rnd(i + 51) - 0.5) * 0.5;   // turned to the street, not quite square
+      let clear = true;
+      for (let k = 0; k < lids.length && clear; k++) {
+        const x = cx + tx * (k * 1.3 - 1.3), z = cz + tz * (k * 1.3 - 1.3), q2 = roadAt(x, z);
+        if (isBuilt(x, z) || isWater(x, z) || (q2 && q2.d < q2.half + 0.9)) clear = false;
+      }
+      if (!clear) continue;
+      lids.forEach((lid, k) => spots.push(cx + tx * (k * 1.3 - 1.3), cz + tz * (k * 1.3 - 1.3), face + (rnd(i + 53 + k) - 0.5) * 0.4, lid));
     }
     if (!spots.length) return null;
     const mesh = new THREE.InstancedMesh(binShape, binMat, spots.length / 4);
@@ -2922,10 +3099,21 @@ function makeHouses(map, scene) {
     return g;
   };
   // In the back yard: a rotary clothesline behind about one house in four, a pool behind one in eleven.
-  const hoist = (() => { const k = Kit().limb(V(0, 0, 0), V(0, 2.3, 0), 0.07, 0.06, "#b9bfc6", 4);
-    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; k.limb(V(0, 2.2, 0), V(Math.cos(a) * 1.9, 2.5, Math.sin(a) * 1.9), 0.04, 0.03, "#b9bfc6", 3); }
-    k.add(new THREE.BoxGeometry(2.4, 0.03, 2.4).rotateY(0.4).translate(0, 2.45, 0), "#eef1f3");
-    for (const [x, c] of [[-0.6, "#e8574a"], [0.2, "#3d7fc4"], [0.8, "#f4efe6"]]) k.box(x, 2.0, 0.5, 0.5, 0.75, 0.04, c);       // washing
+  // A Hills Hoist: a centre post, four arms sloping up and out, each held by a brace from lower on the
+  // post, and wire lines strung from arm to arm in squares, with the washing pegged on the outer lines.
+  const hoist = (() => {
+    const k = Kit().limb(V(0, 0, 0), V(0, 2.25, 0), 0.06, 0.05, "#b9bfc6", 5), R = 1.9, arm = [];
+    const at = (i, f) => { const a = i * Math.PI / 2 + 0.4; return V(Math.cos(a) * R * f, 2.2 + 0.32 * f, Math.sin(a) * R * f); };
+    for (let i = 0; i < 4; i++) {
+      k.limb(V(0, 2.2, 0), at(i, 1), 0.035, 0.03, "#b9bfc6", 4);                      // the arm
+      k.limb(V(0, 1.55, 0), at(i, 0.55), 0.025, 0.025, "#b9bfc6", 4);                 // its brace
+    }
+    for (const f of [0.3, 0.47, 0.64, 0.81, 0.98]) for (let i = 0; i < 4; i++) k.limb(at(i, f), at((i + 1) % 4, f), 0.012, 0.012, "#e4e7ea", 3);
+    // The washing: a shirt, a towel and a sheet hanging from the lines on two sides.
+    for (const [side, f, t, w, h, c] of [[0, 0.98, 0.3, 0.5, 0.7, "#e8574a"], [0, 0.81, 0.68, 0.55, 0.8, "#3d7fc4"], [2, 0.98, 0.5, 1.1, 0.95, "#f4efe6"], [1, 0.64, 0.4, 0.35, 0.45, "#f2c94c"]]) {
+      const a = at(side, f), b = at((side + 1) % 4, f), m = a.clone().lerp(b, t), yaw = Math.atan2(-(b.z - a.z), b.x - a.x);
+      k.add(new THREE.BoxGeometry(w, h, 0.03).rotateY(yaw).translate(m.x, m.y - h / 2, m.z), c);
+    }
     return k.done(); })();
   const pool = Kit().box(0, 0.18, 0, 8, 0.36, 4.4, "#f1ece0").box(0, 0.2, 0, 7.2, 0.36, 3.6, "#6fc8e8").done();
   const yardMat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -3237,20 +3425,27 @@ function makeStreets(map, scene, B, addChunked) {
   }
   // --- along the streets: timber poles with a lamp and two wires on back streets, steel lamp posts on main roads ---
   const lines = [], CELL = 300, grid = new Map();
+  // The city centre and South Bank have their power underground: steel lamp posts there, not timber poles and wires.
+  const b = map.meta.bbox, centre = [(153.0245 - b[1]) / (b[3] - b[1]) * W - W / 2, H / 2 - (-27.4715 - b[0]) / (b[2] - b[0]) * H];
   for (const [cls, flags, pts] of map.roads || []) {
     if (cls < 1 || cls > 3 || (flags & 11) || pts.length < 4) continue;
     const T = B.track(pts); if (T.length < 50) continue;
-    const i = lines.push({ T, back: cls === 3, side: [0, 9, 7.5, 5.6][cls], seed: rnd(lines.length + 17) }) - 1;
+    const mid = T.at(T.length / 2), inner = Math.hypot(mid[0] - centre[0], mid[1] - centre[1]) < 1400;
+    const i = lines.push({ T, back: cls === 3 && !inner, side: [0, 9, 7.5, cls === 3 && inner ? 4.6 : 5.6][cls], seed: rnd(lines.length + 17) }) - 1;
     for (let d = 0; d <= T.length; d += 150) { const c = T.at(d), k = Math.floor(c[0] / CELL) + "," + Math.floor(c[1] / CELL), list = grid.get(k) || grid.set(k, []).get(k); if (list[list.length - 1] !== i) list.push(i); }
   }
   const timber = Kit().limb(V(0, 0, 0), V(0, 10, 0), 0.3, 0.2, "#8a6f55", 5).box(0, 9.3, 0, 0.25, 0.25, 2.6, "#8a6f55").limb(V(0, 8.2, 0), V(2.6, 8.9, 0), 0.09, 0.07, "#8f959d", 4).done();
   const post = Kit().limb(V(0, 0, 0), V(0, 10.5, 0), 0.22, 0.14, "#9aa1ab", 5).limb(V(0, 10.4, 0), V(2.8, 11, 0), 0.1, 0.08, "#9aa1ab", 4).done();
   const head = new THREE.BoxGeometry(1.5, 0.3, 0.7), disc = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), box = new THREE.BoxGeometry(1, 1, 1);
-  const lampMat = new THREE.MeshBasicMaterial({ color: "#d9dde2" }), glowMat = new THREE.MeshBasicMaterial({ color: "#000000", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 });
+  // Each lamp's pool of light fades out from the middle instead of ending in a hard edge.
+  const soft = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.45, "rgba(255,255,255,0.75)"); g.addColorStop(0.8, "rgba(255,255,255,0.22)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const lampMat = new THREE.MeshBasicMaterial({ color: "#d9dde2" }), glowMat = new THREE.MeshBasicMaterial({ color: "#000000", map: soft, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 });
   const wireMat = new THREE.MeshBasicMaterial({ color: "#4f5560" });
   const inst = (geo, mat, n, shadow) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = !!shadow; scene.add(m); return m; };
   const poles = inst(timber, steel, 520, true), posts = inst(post, steel, 520, true), heads = inst(head, lampMat, 1040), glows = inst(disc, glowMat, 1040), wires = inst(box, wireMat, 1100);
-  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), X1 = new THREE.Vector3(1, 0, 0), dir = new THREE.Vector3(), day = new THREE.Color("#d9dde2"), lit = new THREE.Color("#ffe2a6");
+  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), X1 = new THREE.Vector3(1, 0, 0), dir = new THREE.Vector3(), tilt = new THREE.Vector3(), day = new THREE.Color("#d9dde2"), lit = new THREE.Color("#ffe2a6");
   // The spans of wire drawn just now, for the possums that walk them at night: "line:pole:side" → the span
   // from the pole before to this one, its ends at the top of the wire.
   const spans = new Map();
@@ -3273,12 +3468,20 @@ function makeStreets(map, scene, B, addChunked) {
             if ((c[0] - view.tx) ** 2 + (c[1] - view.tz) ** 2 > R * R) { prev = null; continue; }
             const p0 = T.at(d - 2), p1 = T.at(d + 2); let tx = p1[0] - p0[0], tz = p1[1] - p0[1]; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
             const sgn = L.back ? 1 : (n % 2 ? 1 : -1), x = c[0] + tz * L.side * sgn, z = c[1] - tx * L.side * sgn, gy = groundAt(x, z);
+            if (isBuilt(x, z) || isWater(x, z)) { prev = null; continue; }   // not through a shop front or into the creek
             const turn = Math.atan2(sgn * tx, -sgn * tz);       // the lamp arm reaches back over the road
             quat.setFromAxisAngle(UP, turn); scl.set(1, 1, 1);
             if (L.back) { if (nPole >= 520) break; poles.setMatrixAt(nPole++, m4.compose(pos.set(x, gy, z), quat, scl)); }
             else { if (nPost >= 520) break; posts.setMatrixAt(nPost++, m4.compose(pos.set(x, gy, z), quat, scl)); }
             const reach = L.back ? 2.9 : 3.1, hy = gy + (L.back ? 8.9 : 11), hx = x - tz * sgn * reach, hz = z + tx * sgn * reach;
-            if (nHead < 1040) { heads.setMatrixAt(nHead, m4.compose(pos.set(hx, hy, hz), quat, scl)); scl.set(11, 1, 11); glows.setMatrixAt(nHead++, m4.compose(pos.set(hx, groundAt(hx, hz) + 0.4, hz), quat, scl)); }
+            if (nHead < 1040) {
+              heads.setMatrixAt(nHead, m4.compose(pos.set(hx, hy, hz), quat, scl));
+              const gh = groundAt(hx, hz);                      // the pool of light lies on the slope, not through it
+              tilt.set(groundAt(hx - 4, hz) - groundAt(hx + 4, hz), 8, groundAt(hx, hz - 4) - groundAt(hx, hz + 4)).normalize();
+              quat.setFromUnitVectors(UP, tilt); scl.set(13, 1, 13);
+              glows.setMatrixAt(nHead++, m4.compose(pos.set(hx, gh + 0.4, hz), quat, scl));
+              quat.setFromAxisAngle(UP, turn); scl.set(1, 1, 1);
+            }
             if (L.back && prev) for (const off of [-1.1, 1.1]) {     // two wires from the last pole to this one
               if (nWire >= 1100) break;
               const ax = prev[0] + tz * off, az = prev[2] - tx * off, bx = x + tz * off, bz = z - tx * off;
@@ -4122,7 +4325,8 @@ function makeRegattas(map, scene, B, worldOf) {
   const CLUB = ["#1f3a5f", "#7b1e3c", "#49a36b", "#f2c230", "#3d7fc4", "#e8574a"].map(c => new THREE.Color(c));
   const toowong = nearest(worldOf(-27.4868, 152.9935)), stLucia = nearest(worldOf(-27.5005, 153.0045));
   const rowLo = Math.max(50, Math.min(toowong, stLucia) - 600), rowHi = Math.min(line.length - 50, Math.max(toowong, stLucia) + 600);
-  const rowing = Array.from({ length: 6 }, (_, i) => ({ colour: CLUB[i], speed: 4.2 + rnd(900 + i) * 0.8, start: rnd(910 + i) * 2 * (rowHi - rowLo), lane: (i % 3 - 1) * 14 }));
+  const rowing = Array.from({ length: 6 }, (_, i) => ({ colour: CLUB[i], speed: 4.2 + rnd(900 + i) * 0.8, start: rnd(910 + i) * 2 * (rowHi - rowLo), lane: rnd(920 + i) * 8 }));
+  const banks = riverBanks(line);
   for (const m of [...fleets, ...crews]) m.setColorAt(0, new THREE.Color("#ffffff"));   // so the shader is made with a colour per boat
   for (const m of [...fleets, marks, startBoat, ...crews, tinnie]) { m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m); }
   const SAILS = ["#e8574a", "#3d7fc4", "#f2c230", "#49a36b", "#8a5fd0", "#f08a3c", "#e0409a", "#19a7b8", "#ffffff", "#2b2a26"].map(c => new THREE.Color(c));
@@ -4135,6 +4339,7 @@ function makeRegattas(map, scene, B, worldOf) {
     return { lo, hi, width: Math.max(12, half * 0.55), boats: Array.from({ length: r.boats }, (_, i) => ({ sail: SAILS[(i + ri * 3) % SAILS.length], speed: 2.4 + rnd(ri * 50 + i) * 0.7, lead: i * 9, lane: (rnd(ri * 50 + i + 7) - 0.5) * 0.5 })) };
   });
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), tilt = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(1, 0, 0);
+  // Heights are taken from the water surface, which lies on the terrain and is not at zero everywhere.
   const place = (r, d, side) => {                                // a point on the course: along the river, and across it
     const c = r.line.at(d), a = r.line.at(d - 4), b = r.line.at(d + 4), tx = b[0] - a[0], tz = b[1] - a[1], tl = Math.hypot(tx, tz) || 1;
     return [c[0] - tz / tl * side, c[1] + tx / tl * side, tx / tl, tz / tl];
@@ -4149,8 +4354,8 @@ function makeRegattas(map, scene, B, worldOf) {
         const mid = place(r, (r.lo + r.hi) / 2, 0);
         if ((mid[0] - view.tx) ** 2 + (mid[1] - view.tz) ** 2 > (view.dist * 1.6 + 800) ** 2 || STORM.wetAt(mid[0]) > 0.05) continue;
         const L = r.hi - r.lo, sc = TOY;
-        for (const [d, side] of [[r.lo, 0], [r.hi, 0]]) { const [x, z] = place(r, d, side); marks.setMatrixAt(nm++, m4.compose(p.set(x, 0.1, z), q.identity(), s.setScalar(sc))); }
-        { const [x, z, fx, fz] = place(r, r.lo - 14, r.width * 0.5); q.setFromAxisAngle(UP, Math.atan2(-fz, fx)); startBoat.setMatrixAt(ns++, m4.compose(p.set(x, 0.1, z), q, s.setScalar(sc))); }
+        for (const [d, side] of [[r.lo, 0], [r.hi, 0]]) { const [x, z] = place(r, d, side); marks.setMatrixAt(nm++, m4.compose(p.set(x, groundAt(x, z) + 0.1, z), q.identity(), s.setScalar(sc))); }
+        { const [x, z, fx, fz] = place(r, r.lo - 14, r.width * 0.5); q.setFromAxisAngle(UP, Math.atan2(-fz, fx)); startBoat.setMatrixAt(ns++, m4.compose(p.set(x, groundAt(x, z) + 0.1, z), q, s.setScalar(sc))); }
         for (const bt of r.boats) {
           // Round and round the course: up the river tacking (a zig-zag across it), then straight back down.
           const lap = 2 * L * 1.35, sDone = (wall * bt.speed + 5000 - bt.lead) % lap, up = sDone < L * 1.35;
@@ -4171,20 +4376,23 @@ function makeRegattas(map, scene, B, worldOf) {
           // On the other tack the sail sits on the other side: mirror the boat across its centreline.
           const flip = up ? (headSign >= 0 ? 1 : -1) : (Math.floor(bt.lead) % 2 ? 1 : -1);
           const mesh = fleets[k], n = used[k]++;
-          mesh.setMatrixAt(n, m4.compose(p.set(x, 0.12, z), q, s.set(sc, sc, sc * flip))); mesh.setColorAt(n, bt.sail);
+          mesh.setMatrixAt(n, m4.compose(p.set(x, groundAt(x, z) + 0.12, z), q, s.set(sc, sc, sc * flip))); mesh.setColorAt(n, bt.sail);
         }
       }
       // The rowers, up and down the reach, turning at each end, a stroke every two seconds or so.
       const rowed = [0, 0]; let nt = 0;
       if (h > 5 && h < 7.75 && view.dist < 4000) for (const c of rowing) {
         const span = rowHi - rowLo, s0 = (wall * c.speed + c.start) % (2 * span), up = s0 < span, d = up ? rowLo + s0 : rowHi - (s0 - span);
-        const [x, z, fx, fz] = place({ line }, d, c.lane * (up ? 1 : -1));
+        // Each crew keeps to the edge on its right, its oars just clear of the low-tide mud. (place() measures
+        // across the river the other way round from riverBanks, hence the minus.)
+        const sgn = up ? -1 : 1, off = Math.max(10, banks(d, sgn) - MUD_CLEAR - 3.5 - c.lane);
+        const [x, z, fx, fz] = place({ line }, d, -sgn * off);
         if ((x - view.tx) ** 2 + (z - view.tz) ** 2 > (view.dist * 1.6 + 800) ** 2) continue;
         const dir = up ? 1 : -1, k = Math.floor(wall * 1.1 + c.start) % 2, n = rowed[k]++;
         q.setFromAxisAngle(UP, Math.atan2(-fz * dir, fx * dir));
-        crews[k].setMatrixAt(n, m4.compose(p.set(x, 0.1, z), q, s.setScalar(TOY))); crews[k].setColorAt(n, c.colour);
-        const [bx, bz] = place({ line }, d - dir * 22, c.lane * (up ? 1 : -1) + 9);   // the coach, a little behind and to one side
-        tinnie.setMatrixAt(nt++, m4.compose(p.set(bx, 0.1, bz), q, s.setScalar(TOY)));
+        crews[k].setMatrixAt(n, m4.compose(p.set(x, groundAt(x, z) + 0.1, z), q, s.setScalar(TOY))); crews[k].setColorAt(n, c.colour);
+        const [bx, bz] = place({ line }, d - dir * 22, -sgn * Math.max(0, off - 10));   // the coach, a little behind and further out
+        tinnie.setMatrixAt(nt++, m4.compose(p.set(bx, groundAt(bx, bz) + 0.1, bz), q, s.setScalar(TOY)));
       }
       crews.forEach((m, k) => { m.count = rowed[k]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
       tinnie.count = nt; tinnie.instanceMatrix.needsUpdate = true;
@@ -4786,6 +4994,9 @@ function makeTraffic(map, scene, B) {
   // Police, ambulances and fire engines, lights flashing. Under lights and sirens they run red lights and go faster.
   const sirens = group(roads, 14, [11, 3.6, 4.6], [24, 36], ["#ffffff"], DETAIL && emergencyModels());
   if (sirens) { sirens.real = CAR; sirens.siren = true; for (const it of sirens.items) it.kind = Math.floor(Math.random() * 4) * 2; }   // even: the first flash phase of each kind
+  // Half the length of each vehicle, in model units: cars and police cars 5, ambulances 6.5, fire engines 9.5.
+  if (cars) for (const it of cars.items) it.half = 5;
+  if (sirens) for (const it of sirens.items) it.half = [5, 5, 5, 5, 6.5, 6.5, 9.5, 9.5][it.kind] || 5;
   cars.real = CAR; people.real = PERSON; riders.real = 0.4; scooters.real = 0.38;   // model units to metres
   for (const g of [riders, scooters]) if (g && g.model) {     // cyclists and scooter pairs too (a pair shares a tone)
     g.sips = true;                                             // models come in pairs: riding, then the same mid-sip
@@ -4847,12 +5058,42 @@ function makeTraffic(map, scene, B) {
       const list = g.grid.get(Math.floor((cx + Math.cos(a) * r) / CELL) + "," + Math.floor((cz + Math.sin(a) * r) / CELL));
       if (!list) continue;
       it.line = g.lines[list[Math.floor(Math.random() * list.length)]];
-      it.d = Math.random() * it.line.T.length; it.dir = Math.random() < 0.5 ? 1 : -1;
+      it.d = Math.random() * it.line.T.length; it.dir = Math.random() < 0.5 ? 1 : -1; it.wx = undefined; it.from = null; it.hold = it.wait = 0;
       return true;
     }
     it.line = null; return false;
   }
-  const GAP = 15, rows = new Map(), active = [];
+  // --- keeping vehicles apart ---
+  // Every car and emergency vehicle drawn last frame goes in a fine grid. Before moving, a vehicle looks
+  // along its own lane for anything heading roughly the same way, on any road, and waits while it is too
+  // close. This catches what queueing along one road cannot: a junction, where roads are cut into separate
+  // lines, and an emergency vehicle among the cars. Oncoming and crossing traffic is not looked at.
+  const VCELL = 40, near = new Map(), seen = [];
+  function fileVehicles() {
+    near.clear();
+    for (const it of seen) { const k = Math.floor(it.wx / VCELL) + "," + Math.floor(it.wz / VCELL); (near.get(k) || near.set(k, []).get(k)).push(it); }
+    seen.length = 0;
+  }
+  function blocked(it, dt) {
+    if (it.wx === undefined) return false;
+    const gx = Math.floor(it.wx / VCELL), gz = Math.floor(it.wz / VCELL), wide = 1.6 * TOY, clear = 1.5 * TOY;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of near.get((gx + a) + "," + (gz + b)) || []) {
+      if (o === it || o.hx * it.hx + o.hz * it.hz < 0.5 || Math.abs(o.wy - it.wy) > 3) continue;   // oncoming, crossing, or on a bridge overhead
+      if (o.hold > 0 && o.line !== it.line) continue;          // waiting at a corner to turn in behind this one
+      const rx = o.wx - it.wx, rz = o.wz - it.wz, along = rx * it.hx + rz * it.hz;
+      if (along <= 0 || Math.abs(rx * it.hz - rz * it.hx) > wide) continue;                           // behind, or in another lane
+      if (along < it.r + o.r + clear + it.v * dt) return true;
+    }
+    return false;
+  }
+  // Is the start of a road taken? A car turning into it waits at the corner while one is still pulling away.
+  function entryTaken(it, L, dir, d0) {
+    const c = L.T.at(d0), gx = Math.floor(c[0] / VCELL), gz = Math.floor(c[1] / VCELL);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of near.get((gx + a) + "," + (gz + b)) || [])
+      if (o !== it && o.line === L && o.dir === dir && (o.d - d0) * dir < (it.r || 5) + o.r + 1.5 * TOY) return true;
+    return false;
+  }
+  const rows = new Map(), active = [];
   function step(g, dt, share, turnAtEnds, cx, cz, R) {
     if (!g) return;
     if (g === riders) CYCLISTS.length = 0;
@@ -4866,6 +5107,8 @@ function makeTraffic(map, scene, B) {
       let L = it.line;
       const was = it.d;
       if (it.panic > 0) it.panic -= dt;                        // swooped by a magpie: pedal like mad
+      if (!turnAtEnds && blocked(it, dt) && (it.wait = (it.wait || 0) + dt) < 12) { active.push(it); continue; }   // wait (but never jam for good)
+      it.wait = 0;
       it.d += it.dir * it.v * (it.panic > 0 ? 1.6 : 1) * dt;
       if (!turnAtEnds && !g.siren && L.stops) for (const st of L.stops) {  // wait at a red or amber light
         const line = st.d - it.dir * 17;                       // the stop line, a little short of the crossing
@@ -4878,7 +5121,10 @@ function makeTraffic(map, scene, B) {
         else {
           const next = (joins.get(it.d < 0 ? L.ka : L.kb) || []).filter(j => roads[j.i] !== L), main = next.filter(j => roads[j.i].main);
           const pick = main.length && (Math.random() < 0.95 || main.length === next.length) ? main : next;   // mostly stay on main roads
-          if (pick.length) { const j = pick[Math.floor(Math.random() * pick.length)]; L = it.line = roads[j.i]; it.dir = j.atStart ? 1 : -1; it.d = j.atStart ? 0 : L.T.length; }
+          const j = pick.length ? pick[Math.floor(Math.random() * pick.length)] : null, into = j && roads[j.i];
+          if (j && entryTaken(it, into, j.atStart ? 1 : -1, j.atStart ? 0 : into.T.length) && (it.hold = (it.hold || 0) + dt) < 12)
+            it.d = Math.min(L.T.length, Math.max(0, it.d));    // wait at the corner (but never jam for good)
+          else if (j) { it.hold = 0; it.from = L; it.fromDir = it.dir; L = it.line = into; it.dir = j.atStart ? 1 : -1; it.d = j.atStart ? 0 : L.T.length; }
           else { it.dir = -it.dir; it.d = Math.min(L.T.length, Math.max(0, it.d)); }   // a dead end: turn around
         }
       }
@@ -4894,13 +5140,19 @@ function makeTraffic(map, scene, B) {
         row.sort((p, q) => (q.d - p.d) * p.dir);               // front car first
         for (let i = 1; i < row.length; i++) {
           const ahead = row[i - 1], it = row[i];
-          if ((ahead.d - it.d) * it.dir < GAP) it.d = ahead.d - it.dir * GAP;
+          const gap = (ahead.r || 5) + (it.r || 5) + 1.5 * TOY;
+          if ((ahead.d - it.d) * it.dir < gap) it.d = ahead.d - it.dir * gap;
         }
       }
     }
     for (const it of active) {
+      const end = it.line.T.length;
+      if ((it.d < 0 || it.d > end) && it.from && (it.d < 0) === (it.dir > 0)) {   // pushed back off the start of its road: back round the corner
+        const over = it.d < 0 ? -it.d : it.d - end;
+        it.line = it.from; it.dir = it.fromDir; it.from = null; it.d = it.dir > 0 ? it.line.T.length - over : over;
+      }
       const L = it.line;
-      if (it.d < 0 || it.d > L.T.length) it.d = Math.min(L.T.length, Math.max(0, it.d));   // pushed back off the start of its road: wait there
+      if (it.d < 0 || it.d > L.T.length) it.d = Math.min(L.T.length, Math.max(0, it.d));   // or, with nowhere to go back to, wait there
       const a = L.T.at(it.d - 2), b = L.T.at(it.d + 2), c = L.T.at(it.d);
       let tx = (b[0] - a[0]) * it.dir, tz = (b[1] - a[1]) * it.dir; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
       const off = turnAtEnds ? L.lane * (L.deck ? it.side : it.side * it.dir) : L.lane;   // cars keep left; people pick a side
@@ -4916,6 +5168,7 @@ function makeTraffic(map, scene, B) {
       }
       pos.set(x, (L.prof ? L.prof.at(it.d) - (L.deck ? 0.2 : 0.18) : 0) + L.base + lift + (L.prof ? 0 : groundAt(x, z)) + (g.model ? 0 : g.size[1] / 2), z);
       quat.setFromAxisAngle(UP, Math.atan2(-tz, tx) + (it.panic > 0 ? Math.sin(wall * 15 + it.seed) * 0.2 : 0));   // a wobble while ducking a magpie
+      if (!turnAtEnds) { it.wx = x; it.wz = z; it.wy = pos.y; it.hx = tx; it.hz = tz; it.r = it.half * g.real * it.grow * TOY; seen.push(it); }
       if (g === riders) { it.px = x; it.pz = z; it.hx = tx; it.hz = tz; it.top = pos.y + 4.9 * g.real * it.grow * TOY; CYCLISTS.push(it); }
       if (g.model) scl.setScalar(it.grow * g.real * TOY); else scl.set(g.size[0] * 0.5 * TOY, g.size[1] * 0.5 * TOY, g.size[2] * 0.5 * TOY);
       // One walker in eighteen is a pig in blue, and about one in thirty a heeler on its hind legs.
@@ -4955,6 +5208,7 @@ function makeTraffic(map, scene, B) {
       const thin = (R, full) => Math.min(1, Math.max(0.14, (R / full) ** 2));
       const Rc = Math.min(2600, Math.max(500, view.dist * 0.55)), Rp = Math.min(900, Math.max(260, view.dist * 0.3)), Rr = Math.min(1400, Math.max(350, view.dist * 0.45));
       beamsOn = night > 0.3; beams.material.opacity = 0.5 * Math.min(1, (night - 0.3) / 0.4);
+      fileVehicles();
       step(cars, dt, view.dist > 9000 ? 0 : busy * thin(Rc, 1700), false, view.tx, view.tz, Rc);
       step(sirens, dt, view.dist > 9000 ? 0 : thin(Rc, 1700), false, view.tx, view.tz, Rc);
       step(people, dt, view.dist > 3200 ? 0 : Math.min(1, 0.04 + bell(h, 12.5, 4.5) + 0.25 * bell(h, 19, 2)) * thin(Rp, 750), true, view.tx, view.tz, Rp);
@@ -5589,6 +5843,7 @@ function makeMowers(scene) {
         const R = Math.min(900, Math.max(250, view.dist * 0.7)), sc = PERSON * TOY, SPEED = 0.8, LANE = 0.6;
         for (const [i, m] of MOWING) {
           if ((m.x - view.tx) ** 2 + (m.z - view.tz) ** 2 > R * R || STORM.wetAt(m.x) > 0.05 || used[0] + used[1] + used[2] + used[3] >= 79) continue;
+          { const o = (m.seed * 0.137) % 1; if (h < 7.5 + o * 2.5 || h > 15 + o * 2.5) continue; }   // everyone mows at a different time
           // Up and down in lanes across the lawn, turning at each end; round again once it's all done.
           const run = Math.max(1, m.w - 2.5), lanes = Math.max(2, Math.floor((m.d - 1.5) / LANE));
           const s0 = (wall * SPEED + m.seed * 37) % (run * lanes), lane = Math.floor(s0 / run), u = s0 - lane * run, back = lane % 2;
@@ -5614,7 +5869,7 @@ function makeMowers(scene) {
 }
 
 // ---------- nightlife ----------
-// From 7 pm the Valley's entertainment heart and the pubs on Boundary Street in West End fill up: people
+// From 7 pm the Valley's entertainment heart (packed by eleven) and the pubs on Boundary Street in West End fill up: people
 // dancing to the beat, the odd pair squaring up, and a few laid out on the footpath as the night wears on,
 // with the windows around them flashing in colour on the beat. The crowds are invented.
 // The Valley is an area: the "Valley heart" precinct of Brisbane City Council's Fortitude Valley neighbourhood
@@ -5626,7 +5881,7 @@ const VALLEY_HEART = [[-27.45587, 153.03111], [-27.45559, 153.03139], [-27.45538
   [-27.45844, 153.03556], [-27.45876, 153.03602], [-27.46024, 153.03452], [-27.45768, 153.03134], [-27.45748, 153.03134], [-27.45638, 153.03154],
   [-27.45617, 153.03148]];
 const NIGHT_SPOTS = [
-  { name: "Fortitude Valley", area: VALLEY_HEART, n: 380, knots: 46 },
+  { name: "Fortitude Valley", area: VALLEY_HEART, n: 2600, knots: 150 },
   { name: "Boundary Street", lat: -27.4808, lon: 153.0097, n: 60 },
 ];
 const BPM = 126;
@@ -5688,12 +5943,6 @@ function makeNightlife(map, scene, worldOf) {
     }
     return dir;
   };
-  const models = clubModels(), meshes = models.map(g => {
-    const m = new THREE.InstancedMesh(g, tintMaterial(), 460); m.setColorAt(0, new THREE.Color()); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m);
-    wearRing(m, [0, 2.75, 0, 1.05, 0.3]);
-    return skinnable(m);
-  });
-  const lying = skinnable((() => { const m = new THREE.InstancedMesh(personModels()[0], tintMaterial(), 140); m.setColorAt(0, new THREE.Color()); m.count = 0; m.frustumCulled = false; scene.add(m); wearRing(m, [0, 2.75, 0, 1.05, 0.3]); return m; })());
   const SHIRTS = ["#111111", "#ffffff", "#e0409a", "#2b2a26", "#3d7fc4", "#f2c230", "#8a5fd0", "#e8574a", "#111111"].map(c => new THREE.Color(c));
   // The footpaths, lanes and malls inside an area, as short pieces.
   const inPoly = inPolygon;
@@ -5722,7 +5971,7 @@ function makeNightlife(map, scene, worldOf) {
         let at = rnd(si * 4211 + k * 13) * total, lo = 0, hi = pieces.length - 1;
         while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (pieces[mid].at <= at) lo = mid; else hi = mid - 1; }
         const pc = pieces[lo], d = at - pc.at;
-        spot.knots.push({ x: pc.ax + pc.ux * d, z: pc.az + pc.uz * d, ux: pc.ux, uz: pc.uz, len: 26, wide: 5 });
+        spot.knots.push({ x: pc.ax + pc.ux * d, z: pc.az + pc.uz * d, ux: pc.ux, uz: pc.uz, len: 34, wide: 7 });
       }
     } else {
       const [cx, cz] = worldOf(sp.lat, sp.lon), [ux, uz] = streetAt(cx, cz);
@@ -5736,18 +5985,25 @@ function makeNightlife(map, scene, worldOf) {
       const u = rnd(si * 997 + i * 7), along = (rnd(si * 997 + i * 7 + 1) - 0.5) * kn.len, across = (rnd(si * 997 + i * 7 + 2) - 0.5) * kn.wide;
       const x = kn.x + kn.ux * along - kn.uz * across, z = kn.z + kn.uz * along + kn.ux * across;
       const roll = rnd(si * 997 + i * 7 + 3);
-      const kind = roll < 0.55 ? "dance" : roll < 0.68 ? "fight" : roll < 0.8 ? "lie" : "stand";
+      const kind = roll < 0.5 ? "dance" : roll < 0.68 ? "fight" : roll < 0.73 ? "lie" : "stand";
       const base = { x, z, kind, show: u, seed: rnd(si * 997 + i * 7 + 4) * 10, a: rnd(si * 997 + i * 7 + 5) * 6.283, skin: skinOf(si * 997 + i), shirt: SHIRTS[i % SHIRTS.length] };
       if (kind === "fight") {                                  // fighters come in pairs, facing each other
-        if (fights++ > 5) { base.kind = "stand"; people.push(base); continue; }
+        if (fights++ > 5 + sp.n / 20) { base.kind = "stand"; people.push(base); continue; }
         people.push(Object.assign({}, base, { partner: 0 }), Object.assign({}, base, { partner: 1, skin: skinOf(si * 997 + i + 500), shirt: SHIRTS[(i + 3) % SHIRTS.length] }));
       } else people.push(base);
     }
   });
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1), c = new THREE.Color();
   const flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);   // lying on their back
+  // One instanced mesh per pose, each big enough for the whole crowd, and one for the people lying down.
+  const models = clubModels(), meshes = models.map(g => {
+    const m = new THREE.InstancedMesh(g, tintMaterial(), people.length); m.setColorAt(0, new THREE.Color()); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m);
+    wearRing(m, [0, 2.75, 0, 1.05, 0.3]);
+    return skinnable(m);
+  });
+  const lying = skinnable((() => { const m = new THREE.InstancedMesh(personModels()[0], tintMaterial(), people.filter(pp => pp.kind === "lie").length + 1); m.setColorAt(0, new THREE.Color()); m.count = 0; m.frustumCulled = false; scene.add(m); wearRing(m, [0, 2.75, 0, 1.05, 0.3]); return m; })());
   // How full the strips are: from 7 pm, packed by eleven, thinning after 2 am and empty by 4.
-  const crowd = h => { const t = (h + 24 - 19) % 24; return t > 9 ? 0 : t < 4 ? 0.15 + 0.85 * (t / 4) : t < 7 ? 1 : 1 - (t - 7) / 2; };
+  const crowd = h => { const t = (h + 24 - 19) % 24; return t > 9 ? 0 : t < 4 ? t / 4 : t < 7 ? 1 : 1 - (t - 7) / 2; };   // from nobody at 7 pm, building up
   // Where the party is from a point on the map: the nearest bit of it, and how far away that is (0 inside the Valley).
   const nearest = (sp, x, z) => {
     if (sp.poly) {
@@ -5769,13 +6025,13 @@ function makeNightlife(map, scene, worldOf) {
     update(view, clockT, wall, night) {
       if (skinMaterial) skinMaterial.emissive.setScalar(0.28 * night);   // so faces show under the street lights
       for (const m of meshes.concat(lying)) if (m.material !== skinMaterial) m.material.emissive.setScalar(0.28 * night);
-      const h = clockT / 3600, full = crowd(h), late = ((h + 24 - 19) % 24) > 2.5;   // after half past nine the fights and the casualties start
+      const h = clockT / 3600, full = crowd(h), since = (h + 24 - 19) % 24;   // from about half past nine the fights and the casualties start, a few at a time
       const near = view.dist < 3200 && full > 0;
       const used = meshes.map(() => 0); let nl = 0;
       if (near) {
         const beat = wall * BPM / 60, sc = PERSON * TOY;
         for (const pp of people) {
-          if (pp.show > full || (pp.kind === "fight" || pp.kind === "lie") && !late) continue;
+          if (pp.show > full || (pp.kind === "fight" || pp.kind === "lie") && since < 2.2 + ((pp.show * 7.3) % 1) * 1.3) continue;
           if ((pp.x - view.tx) ** 2 + (pp.z - view.tz) ** 2 > (view.dist * 1.5 + 300) ** 2) continue;
           const gy = groundAt(pp.x, pp.z);
           let k = 4, yaw = pp.a, x = pp.x, z = pp.z, bob = 0;
@@ -7064,7 +7320,8 @@ void main(){
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
 
-function start(map, transit, flood) {
+async function start(map, transit, flood) {
+  await loadStep("Unfolding the map…");
   // Small buildings may arrive packed eight bytes each; unpack to [x, y, width, depth, angle, height] numbers.
   if (map.buildings && map.buildings.packed) {
     const bin = atob(map.buildings.packed), n = bin.length >> 3, R = new Int32Array(n * 6);
@@ -7136,6 +7393,7 @@ function start(map, transit, flood) {
   // The board the model sits on, then flat layers stacked a little apart so they never flicker.
   const board = add(new THREE.BoxGeometry(W + 80, 70, H + 80), lam(PAL.board), false, true);
   board.position.y = -35.5; board.updateMatrix();
+  await loadStep("Laying the land and the river…");
   const ground = B.land(0);
   addChunked(ground.top, lam(PAL.land), true);
   if (ground.skirt) add(ground.skirt, lam(PAL.board), false, false);
@@ -7177,7 +7435,7 @@ function start(map, transit, flood) {
   for (const [m, rank] of [[M.green, 1], [M.water, 6], [M.road, 8], [M.foot, 10], [M.busway, 11], [M.motorway, 12], [M.rail, 14]]) Object.assign(m, bias(rank));
   // The river reflects: the city is drawn a second time, upside down below the water line, into a
   // half-size picture, and the water shows that picture through a ripple. Only the buildings, bridges,
-  // boats, fireworks and lightning are drawn in the reflection; elsewhere it shows the sky's colour.
+  // fireworks and lightning are drawn in the reflection (boats are not); elsewhere it shows the sky's colour.
   // ?reflect=off goes back to plain water.
   const WATER = { on: DETAIL && QUERY.get("reflect") !== "off", y: LIFT(6), sky: new THREE.Color(),
     rt: new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat }),
@@ -7233,6 +7491,7 @@ function start(map, transit, flood) {
   addChunked(B.flatPolys(map.water || [], LIFT(6), true), M.water, true);   // water stays level, whatever the cliffs do
   const TIDE = makeTide(map, B, LIFT(6.5), bias(7));
   if (TIDE.mesh) TIDE.mesh = add(TIDE.mesh, TIDE.material, false, true);
+  await loadStep("Laying the roads…");
   const roads = { road: [[], [], [], []], motorway: [], busway: [], foot: [] };
   for (const [cls, flags, pts] of map.roads || []) {
     if (flags & 11) continue;                                  // tunnels stay hidden; bridges and ramps are built below
@@ -7266,6 +7525,7 @@ function start(map, transit, flood) {
     addChunked(B.ribbons(map.aero.runways || [], 55, LIFT(8)), flatMat("#5d6066", 8), true);
   }
   M.concrete = lam("#cfc8b8"); M.steel = null;
+  await loadStep("Building the bridges…");
   const BR = B.bridges();
   for (const name in BR.topGeo) mirror(add(BR.topGeo[name], M[name], true, true));
   mirror(add(BR.edgeGeo, M.concrete, true, true));
@@ -7280,12 +7540,14 @@ function start(map, transit, flood) {
   const story = B.storyBridge(BR.decks);
   if (story) { scene.add(mirror(story)); M.steel = story.material; }
   try { const famous = B.famousBridges(BR.decks); if (famous) { scene.add(mirror(famous)); console.log("Bridges modelled: " + famous.userData.made.join(", ")); } } catch (e) { console.warn("Bridges left plain:", e); }
+  await loadStep("Raising the city…");
   const BIG = Math.max(W, H) > 9000;                           // the Greater Brisbane map, not the old inner-city one
   // Houses and other small buildings can be switched off with ?houses=off, to compare speed on a phone.
   const HOUSES = QUERY.get("houses") !== "off";
   for (const g of B.buildings(BIG ? 2200 : 3000)) mirror(add(g.geometry, M.building, true, true));
   let houses = null;
   if (HOUSES) { try { houses = makeHouses(map, scene); } catch (e) { console.warn("No houses:", e); } }
+  await loadStep("Planting the trees…");
   let forest = null, yards = null;
   let birds = null, koalas = null;
   if (QUERY.get("trees") !== "off") {
@@ -7296,11 +7558,12 @@ function start(map, transit, flood) {
     try { birds = makeBirds(spots, scene, yardSpots); } catch (e) { console.warn("No birds:", e); }
     try { koalas = makeKoalas(spots, scene); } catch (e) { console.warn("No koalas:", e); }
   }
+  await loadStep("Waking everyone up…");
   let air = null, sights = null, markers = null, riverfire = null, leisure = null, origin = null, streets = null, eggs = null;
   let traffic = null, bats = null;
   try { traffic = makeTraffic(map, scene, B); } catch (e) { console.warn("No traffic:", e); }
   let fleet = null;
-  if (transit) { try { fleet = makeFleet(transit, map, scene, rideHeights(map)); for (const k in fleet.meshes) mirror(fleet.meshes[k]); } catch (e) { console.warn("Timetable not usable:", e); } }
+  if (transit) { try { fleet = makeFleet(transit, map, scene, rideHeights(map)); for (const k in fleet.meshes) if (!/^ferry/.test(k)) mirror(fleet.meshes[k]); } catch (e) { console.warn("Timetable not usable:", e); } }   // ferries are left out of the reflection
   let wakes = null, litter = null, nightlife = null, mowers = null, boats = null, afl = null, cranes = null, regattas = null;
   let clubs = null, events = null, sky = null, trucks = null, landmarks = null;
   if (DETAIL) { try { wakes = makeWakes(scene); } catch (e) { console.warn("No wakes:", e); } }
@@ -7357,7 +7620,7 @@ function start(map, transit, flood) {
   }
   // The weather comes from the model's own afternoon storm. ?rain forces a wet day, for testing.
   const weather = QUERY.has("rain") ? { cloud: 1, wet: 1, forced: true } : { cloud: 0, wet: 0 };
-  const lastSun = new THREE.Vector3(), sunDir = new THREE.Vector3(), table = new THREE.Color();
+  const lastSun = new THREE.Vector3(), sunDir = new THREE.Vector3(), moonDir = new THREE.Vector3(), table = new THREE.Color();
   let lightKey = "", night = 0, hemiBase = 0.76, flash = 0;
   function setDaylight(t) {
     const key = Math.floor(t / 20) + "|" + weather.cloud + "|" + weather.wet + "|" + DARK.matches;
@@ -7366,8 +7629,10 @@ function start(map, transit, flood) {
     const { el, az } = sunAt(t), day = smooth(-6 * RAD, 9 * RAD, el), gold = day * (1 - smooth(5 * RAD, 30 * RAD, el));
     night = 1 - day;
     // By night a fixed moon stands in for the sun so the model keeps some shape.
-    const e = day > 0.02 ? Math.max(el, 11 * RAD) : 52 * RAD, a = day > 0.02 ? az : -0.6;
-    sunDir.set(Math.cos(e) * Math.sin(a), Math.sin(e), -Math.cos(e) * Math.cos(a));
+    // Through twilight the light swings across from the sun to the moon, so the shadows turn instead of jumping.
+    const e = Math.max(el, 11 * RAD), w = smooth(0, 0.3, day), me = 52 * RAD, ma = -0.6;
+    sunDir.set(Math.cos(e) * Math.sin(az), Math.sin(e), -Math.cos(e) * Math.cos(az)).multiplyScalar(w)
+      .add(moonDir.set(Math.cos(me) * Math.sin(ma), Math.sin(me), -Math.cos(me) * Math.cos(ma)).multiplyScalar(1 - w)).normalize();
     if (sunDir.angleTo(lastSun) > 1.2 * RAD) { lastSun.copy(sunDir); aimShadows(true); }
     const dull = 1 - 0.62 * weather.cloud - 0.12 * weather.wet;
     sun.color.copy(SKY.sunDay).lerp(SKY.sunGold, gold); sun.color.lerpColors(SKY.moon, sun.color.clone(), day);
@@ -7377,7 +7642,8 @@ function start(map, transit, flood) {
     // After dark, windows and street lights glow.
     M.building.emissive.copy(SKY.windows).multiplyScalar(0.05 * night); nightU.value = night;
     LAMP.night.value = Math.min(1, Math.max(0, (night - 0.2) / 0.5));   // lamps come on through dusk
-    { const h = ((t / 3600) + 24 - 4) % 24; LAMP.lit.value = h < 15 ? 0.15 : h < 19 ? 0.62 : h < 21 ? 0.62 - (h - 19) * 0.22 : 0.18; }   // most houses lit in the evening, few after 11 pm
+    { const h = ((t / 3600) + 24 - 4) % 24, up = Math.min(1, Math.max(0, (h - 12.5) / 2.5));   // hours since 4 am
+      LAMP.lit.value = h < 1 ? 0.18 - 0.03 * h : h < 12.5 ? 0.15 : h < 15 ? 0.15 + 0.47 * up * up * (3 - 2 * up) : h < 19 ? 0.62 : h < 21 ? 0.62 - (h - 19) * 0.22 : 0.18; }   // lights go on house by house from 4:30, most lit in the evening, few after 11 pm
     if (houses) houses.material.emissive.copy(SKY.windows).multiplyScalar(0.1 * night);
     for (const m of [M.road, M.motorway, M.busway, M.foot]) m.emissive.copy(SKY.lamps).multiplyScalar(0.36 * night);
     lineMat.emissive.setScalar(0.35 * night);
@@ -7444,7 +7710,7 @@ function start(map, transit, flood) {
   const marker = new THREE.Mesh(new THREE.ConeGeometry(13, 30, 4), new THREE.MeshBasicMaterial({ color: "#8a5fd0" }));
   marker.rotation.x = Math.PI; marker.visible = false; scene.add(marker);
   const follow = { id: -1 };
-  const MODE = { ferry: "Ferry", rail: "Train", metro: "Metro" };
+  const MODE = { ferry: "Ferry", rail: "Train", metro: "Metro", bus: "Bus" };
   function setFollow(v) {
     follow.id = v ? v.id : -1; marker.visible = !!v;
     $("follow").style.display = v ? "flex" : "none";
@@ -7576,6 +7842,20 @@ function start(map, transit, flood) {
     view.gy = view.gy === undefined ? gy : view.gy + (gy - view.gy) * 0.2;
     if (Math.abs(gy - view.gy) > 0.5) invalidate();
     camera.position.y += view.gy;
+    // Keep the camera out of hills and buildings: it rises over whatever is in the way (quickly) and settles back
+    // down once clear (slowly), so a low pass along a street glides over a tower instead of passing through it.
+    {
+      const cx = camera.position.x, cz = camera.position.z, nat = camera.position.y, mb = camera.near * 0.7 + 2, m = camera.near * 0.5 + 3;
+      let need = roofNear(cx, cz, mb) + mb;
+      for (const f of [1, 0.8, 0.6]) {                         // and the near end of the line of sight clears the ground
+        const gx = view.tx + (cx - view.tx) * f, gz = view.tz + (cz - view.tz) * f;
+        need = Math.max(need, view.gy + (groundAt(gx, gz) - view.gy) / f + m);   // clearance shrinks toward the target
+      }
+      const want = Math.max(0, need - nat), lift = view.lift || 0;
+      view.lift = lift + (want - lift) * (want > lift ? 0.4 : 0.08);
+      if (Math.abs(want - view.lift) > 0.05) invalidate();
+      camera.position.y += view.lift;
+    }
     camera.updateProjectionMatrix(); camera.lookAt(view.tx, view.gy, view.tz);
     camera.updateMatrixWorld();
     const wantLines = view.dist < 4200;                        // further out the paint is thinner than a pixel
@@ -7610,7 +7890,7 @@ function start(map, transit, flood) {
       quad.material = final;
       renderer.setRenderTarget(null); renderer.render(postScene, postCam);
     }
-    if (firstFrame) { firstFrame = false; $("msg").style.display = "none"; }
+    if (firstFrame) { firstFrame = false; clearInterval(LOADING.timer); $("msg").classList.add("gone"); setTimeout(() => { if ($("msg").classList.contains("gone")) $("msg").style.display = "none"; }, 800); }
     if (SHOW_STATS) {                                          // ?stats: what the phone is really managing
       renderer.getContext().finish();
       const now = performance.now(), gap = now - (render.shown || now); render.shown = now;
@@ -7711,13 +7991,13 @@ function start(map, transit, flood) {
   if (DETAIL) { try { origin = makeOrigin(map, scene, worldOf); } catch (e) { console.warn("No State of Origin:", e); } }
   if (DETAIL) { try { afl = makeAfl(map, scene, worldOf); } catch (e) { console.warn("No footy at the Gabba:", e); } }
   try { cranes = makeCranes(scene, worldOf); for (const m of cranes.meshes) mirror(m); } catch (e) { console.warn("No cranes:", e); }
-  if (DETAIL) { try { regattas = makeRegattas(map, scene, B, worldOf); if (regattas) for (const m of regattas.meshes) mirror(m); } catch (e) { console.warn("No sailing:", e); } }
+  if (DETAIL) { try { regattas = makeRegattas(map, scene, B, worldOf); } catch (e) { console.warn("No sailing:", e); } }
   try { riverfire = makeRiverfire(map, scene, B, worldOf, () => invalidate()); } catch (e) { console.warn("No Riverfire:", e); }
   if (riverfire) { mirror(riverfire.jet); mirror(riverfire.sparks); }
   if (DETAIL) { try { litter = makeLitter(map, scene, B, worldOf); } catch (e) { console.warn("No scooters lying about:", e); } }
   if (DETAIL) { try { nightlife = makeNightlife(map, scene, worldOf); } catch (e) { console.warn("No nightlife:", e); } }
   if (DETAIL) { try { mowers = makeMowers(scene); } catch (e) { console.warn("No one mowing:", e); } }
-  if (DETAIL) { try { boats = makeBoats(map, scene, B, FLOOD); boats.meshes.forEach(mirror); } catch (e) { console.warn("No kayaks or tinnies:", e); } }
+  if (DETAIL) { try { boats = makeBoats(map, scene, B, FLOOD); } catch (e) { console.warn("No kayaks or tinnies:", e); } }
   const inMap = p => Math.abs(p[0]) < W / 2 && Math.abs(p[1]) < H / 2;
   try { landmarks = makeLandmarks(scene, worldOf, inMap); landmarks.letters.forEach(mirror); } catch (e) { console.warn("No Brisbane sign or flood marker:", e); }
   if (DETAIL) { try { clubs = makeClubs(map, scene); } catch (e) { console.warn("No club games, playgrounds or barbecues:", e); } }
@@ -7916,7 +8196,7 @@ function start(map, transit, flood) {
   DARK.addEventListener("change", setTable);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
   setTable(); resize();
-  window.tinyBrisbane = { clubs, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, view, invalidate, renderer, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
+  window.tinyBrisbane = { clubs, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, view, invalidate, renderer, scene, camera, map, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
