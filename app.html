@@ -7858,7 +7858,10 @@ async function start(map, transit, flood) {
   sun.castShadow = true;
   const sc = sun.shadow.camera; sc.near = 500; sc.far = 22000;
   scene.add(sun.target);
-  const smap = Math.min(4096, renderer.capabilities.maxTextureSize);
+  // A phone gets a smaller shadow map: a quarter of the work each time the shadows are redrawn, and they still look soft.
+  const PHONE = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 600;
+  const smap = Math.min(PHONE ? 2048 : 4096, renderer.capabilities.maxTextureSize);
+  const MOVING = { busy: false };                              // a finger is down or the view is still gliding: shadows wait
   sun.shadow.mapSize.set(smap, smap); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 1.5; sun.shadow.radius = 2;
   scene.add(mirror(sun)); sun.target.layers.enable(1);
 
@@ -7869,6 +7872,7 @@ async function start(map, transit, flood) {
     if (!force) {
       if (Math.hypot(view.tx - shadowAt.x, view.tz - shadowAt.z) < shadowAt.half * 0.3 && Math.abs(half - shadowAt.half) < shadowAt.half * 0.3) return;
       if (now - shadowAt.time < 400) { invalidate(); return; }   // not on every frame of a drag
+      if (MOVING.busy) { invalidate(); return; }               // and not while the view is still moving: once it settles
     }
     shadowAt.x = view.tx; shadowAt.z = view.tz; shadowAt.half = half; shadowAt.time = now;
     sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.updateProjectionMatrix();
@@ -7979,8 +7983,20 @@ async function start(map, transit, flood) {
   const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   let tiltShift = QUERY.get("tiltshift") === "on", pw = 1, ph = 1, dpr = 1;   // off: the scene is drawn straight to the screen
 
+  // Resolution follows the frame rate: when frames run long for a few seconds the picture is drawn at a lower
+  // resolution, and when they are quick again it goes back up. QUALITY scales the screen's own pixel ratio.
+  const QUALITY = { scale: 1, slow: 0, quick: 0, last: 0 };
+  function pace(now) {
+    const gap = now - QUALITY.last; QUALITY.last = now;
+    if (gap <= 0 || gap > 120) return;                          // not drawing continuously: nothing to judge
+    if (gap > 42) { QUALITY.slow++; QUALITY.quick = 0; } else if (gap < 22) { QUALITY.quick++; QUALITY.slow = Math.max(0, QUALITY.slow - 1); }
+    const base = Math.min(window.devicePixelRatio || 1, 2);
+    const floor = base > 1 ? 1 : 0.75;                          // a high-density screen goes down to one pixel a point, no further
+    if (QUALITY.slow > 45 && base * QUALITY.scale > floor + 0.01) { QUALITY.scale = Math.max(floor / base, QUALITY.scale - 0.15); QUALITY.slow = 0; resize(); }
+    else if (QUALITY.quick > 240 && QUALITY.scale < 1) { QUALITY.scale = Math.min(1, QUALITY.scale + 0.15); QUALITY.quick = 0; resize(); }
+  }
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 2) * QUALITY.scale;
     renderer.setPixelRatio(dpr);
     renderer.setSize(innerWidth, innerHeight, false);
     pw = Math.round(innerWidth * dpr); ph = Math.round(innerHeight * dpr);
@@ -8187,6 +8203,7 @@ async function start(map, transit, flood) {
       quad.material = final;
       renderer.setRenderTarget(null); renderer.render(postScene, postCam);
     }
+    if (!firstFrame) pace(performance.now());
     if (firstFrame) { firstFrame = false; clearInterval(LOADING.timer); $("msg").classList.add("gone"); setTimeout(() => { if ($("msg").classList.contains("gone")) $("msg").style.display = "none"; }, 800); }
     if (SHOW_STATS) {                                          // ?stats: what the phone is really managing
       renderer.getContext().finish();
@@ -8195,7 +8212,7 @@ async function start(map, transit, flood) {
       if (gap > 0 && gap < 500) render.fps = (render.fps || 30) * 0.9 + (1000 / gap) * 0.1;
       $("stats").style.display = "block";
       $("stats").textContent = Math.round(render.fps || 0) + " fps · " + render.ms.toFixed(1) + " ms · " +
-        Math.round(renderer.info.render.triangles / 1000) + "k tris · " + renderer.info.render.calls + " draws" + (HOUSES ? "" : " · houses off");
+        Math.round(renderer.info.render.triangles / 1000) + "k tris · " + renderer.info.render.calls + " draws · " + dpr.toFixed(2) + "× pixels" + (HOUSES ? "" : " · houses off");
     }
   }
 
@@ -8483,9 +8500,10 @@ async function start(map, transit, flood) {
       for (const key of ["tx", "tz", "dist", "pitch", "yaw"]) view[key] = ease.from[key] + (ease.to[key] - ease.from[key]) * u;
       if (f >= 1) ease = null;
     }
-    invalidate(); requestAnimationFrame(animate);
+    busyNow(); invalidate(); requestAnimationFrame(animate);
   }
   const stopMotion = () => { glide = null; ease = null; };
+  const busyNow = () => { MOVING.busy = touches.size > 0 || !!glide || !!ease; };
   let tap = null, moves = [], gesture = null;
   canvas.addEventListener("pointerdown", e => {
     stopMotion();
@@ -8493,6 +8511,7 @@ async function start(map, transit, flood) {
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY, turn: e.button === 2 || e.shiftKey });
     tap = touches.size === 1 ? { x: e.clientX, y: e.clientY, at: performance.now() } : null;
     moves = []; gesture = touches.size === 2 ? { mode: null, spread: 0, turn: 0, rise: 0, slide: 0 } : null;
+    busyNow();
   });
   canvas.addEventListener("pointermove", e => {
     const p = touches.get(e.pointerId); if (!p) return;
@@ -8534,8 +8553,9 @@ async function start(map, transit, flood) {
     }
     tap = null; moves = [];
     if (touches.size < 2) gesture = null;
+    busyNow(); invalidate();
   });
-  canvas.addEventListener("pointercancel", e => { touches.delete(e.pointerId); tap = null; moves = []; if (touches.size < 2) gesture = null; });
+  canvas.addEventListener("pointercancel", e => { touches.delete(e.pointerId); tap = null; moves = []; if (touches.size < 2) gesture = null; busyNow(); });
   canvas.addEventListener("wheel", e => { e.preventDefault(); stopMotion(); anchored(e.clientX, e.clientY, e.clientX, e.clientY, () => { view.dist *= Math.exp(e.deltaY * 0.0012); }); invalidate(); }, { passive: false });
   canvas.addEventListener("contextmenu", e => e.preventDefault());
   addEventListener("keydown", e => {

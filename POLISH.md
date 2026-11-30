@@ -22,13 +22,13 @@ turned up along the way.
 | 8 | "Building the model…" on a frozen page for seconds | Staged build with a drawn loading screen (see 3.1) | M | ★★★ | **Done** |
 | 9 | 7:00 pm: half the house windows and the party crowd switch on in one frame; fights at 9:30; boats and mowers on hour edges | Ramp over 20–40 model minutes; stagger per house | S | ★★ | **Done** |
 | 10 | Dusk: shadows flip from sun to moon in one frame | Fade shadow strength through zero at the swap | S | ★★ | **Done** |
-| 11 | Cars, walkers and birds appear inside the view; each layer ends in a visible ring | Spawn at the rim or off-screen; fade the rings by distance | M | ★★ | |
+| 11 | Cars, walkers and birds appear inside the view; each layer ends in a visible ring | Spawn at the rim or off-screen; fade the rings by distance | M | ★★ | **Done** |
 | 12 | Houses and trees swap by whole squares; trees build in one frame | Budget by milliseconds; cross-fade or scale up over 300 ms | M | ★★ | |
 | 13 | Walkers through every pole (5.2 m against 5.6 m); scooters through walkers; cars stacked at red lights on short blocks | Separate the lanes; carry the queue back into the previous block | M | ★★ | |
 | 14 | Riverfire keeps going if you scrub to noon; sport runs at every hour and scores never reset | Tie both to `clock.t` | S–M | ★★ | |
-| 15 | Labels flicker while panning, slide under the bottom bar, and stay cream at night on a light-mode phone | Hysteresis and fade; cull against the bar; follow the model's night | M | ★★ | |
-| 16 | Pinch also tilts; no inertia; Reset cuts instantly | One gesture at a time; glide; ease the camera | M | ★★★ | |
-| 17 | Stutter while panning (4096² shadow pass repeated, full resolution always) | Smaller shadow map on phones; defer until the gesture ends; drop resolution when frames run long | M | ★★ | |
+| 15 | Labels flicker while panning, slide under the bottom bar, and stay cream at night on a light-mode phone | Hysteresis and fade; cull against the bar; follow the model's night | M | ★★ | **Done** |
+| 16 | Pinch also tilts; no inertia; Reset cuts instantly | One gesture at a time; glide; ease the camera | M | ★★★ | **Done** |
+| 17 | Stutter while panning (4096² shadow pass repeated, full resolution always) | Smaller shadow map on phones; defer until the gesture ends; drop resolution when frames run long | M | ★★ | **Done** |
 | 18 | Trains off their track when lanes clash; vehicles hop sideways at corners | Cap the side offset; smooth the normal | M | ★ | |
 
 Notes on section 1:
@@ -43,6 +43,17 @@ Notes on section 1:
   how much has arrived, and shows a Brisbane fact at a time.
 - 9: house lights go on one by one from 4:30 pm; the Valley crowd builds from nobody at 7 pm; fights arrive from
   9:30 a few at a time; each boat, paddleboarder and mower keeps its own hours.
+
+- 11: traffic that wanders out of range comes back at the rim of the view, wildlife finds its next tree out there
+  too, and everything new grows in over half a second. Lamp pools fade toward the edge of the lit patch. Other
+  layers (boats, regattas, mowers) still have hard edges to their range.
+- 15: labels fade, prefer the ones already showing, use their measured width, keep clear of the controls, and turn
+  dark at night.
+- 16: two fingers either pinch (zoom, twist and drag about the fingers) or tilt, decided at the start; flicks glide;
+  Reset glides home; the mouse wheel zooms about the pointer.
+- 17: a 2048 shadow map on phones, no shadow redraws while a finger is down or the view is gliding, and the
+  resolution steps down when frames run slow for a few seconds (to one pixel a point at least) and back up when
+  they are quick. Not yet tried on a real phone.
 
 ## 2. Look and finish
 
@@ -105,7 +116,7 @@ All hang off `clock.t`.
 | 8 | Dawn | **Hot-air balloons** drifting over the western suburbs | S | ★★ | |
 | 9 | Night | **Story Bridge lit maroon**, the Wheel lit, a beam sweeping from the Skyneedle | S | ★★★ | |
 | 10 | Afternoon | **Backyard cricket** with a wheelie bin for stumps; sprinklers; washing snatched off the line when the storm hits | M | ★★ | |
-| 11 | Flood, back to Dry | **The Mud Army**: people in gumboots with brooms for a minute after the 2011 water goes | M | ★★★ | |
+| 11 | Flood, back to Dry | **The Mud Army**: people in gumboots with brooms for a minute after the 2011 water goes | M | ★★★ | **Done** |
 | 12 | Midday | **Paddle-wheeler** on a lunch cruise from Eagle Street | M | ★★ | |
 
 Notes on section 4:
@@ -129,16 +140,28 @@ Notes on section 4:
 | 8 | **Hand-built landmarks** still missing: the Old Windmill, the South Bank Arbour in magenta bougainvillea, Customs House dome, the Kurilpa Bridge masts, Howard Smith Wharves | L, in pieces | ★★★ | |
 | 9 | **Two blue cattle dogs** in a Red Hill yard keeping a balloon up. No names, no likeness. | S | ★★ | |
 
+## Landmarks put right (from feedback)
+
+- The BRISBANE sign was back to front; it now reads from the forecourt.
+- The invented flood post at the Powerhouse is gone; Watermark (Richard Tipping, 2000), FLOOD half sunk in red
+  letters, stands on its mapped outline instead.
+- The Wheel of Brisbane stands on its mapped spot, face to the river. Streets Beach follows its mapped outline,
+  with sunbathers on the sand. The Riverstage and its crowd face the mapped lawn.
+- The World Turns (Michael Parekowhai) outside GOMA, shaped after a photo.
+- Tennis courts and bowling greens sit on level terraces instead of sinking into slopes. Soccer pitches still
+  follow the ground at their centre, so lines can dip into a steep field.
+- Positions for all of these came from the OpenStreetMap extract the bake downloads (BBBike), read directly.
+
 ## Order of work
 
-Done: the jank pass (section 1, items 1–10), the look pass (2.1, 2.2, 2.3, 2.5, 2.6), the bin story and the
+Done: the jank pass (section 1, items 1–11 and 15–17), the look pass (2.1, 2.2, 2.3, 2.5, 2.6), the bin story and the
 plaques and spotter's guide.
 
 Next, in this order:
-1. **The rest of the jank**: 1.16 (one gesture at a time, a glide, easing the camera) and 1.11 (spawn at the
-   rim, fade the rings) are the most visible; then 1.15 (labels) and 1.17 (frame rate on phones).
-2. **Night and sky**: 4.9 (the Story Bridge lit, the Wheel lit), stars and the Southern Cross (2.6), dimmer
+1. **Night and sky**: 4.9 (the Story Bridge lit, the Wheel lit), stars and the Southern Cross (2.6), dimmer
    night roads (2.8).
-3. **Brisbane in the details**: jacaranda petals (3.7), storm extras (3.8), lorikeets roosting (4.3), possums on
+2. **Brisbane in the details**: jacaranda petals (3.7), storm extras (3.8), lorikeets roosting (4.3), possums on
    the wires (4.6), the hand-built landmarks (5.8).
-4. **Link to a view** (3.4), so people can send each other a spot they found.
+3. **Link to a view** (3.4), so people can send each other a spot they found.
+4. **The rest of the jank**: 1.12 (squares of houses and trees swapping), 1.13 (walkers through poles, queues),
+   1.14 (Riverfire and sport on the clock), 1.18 (trains off their track).
