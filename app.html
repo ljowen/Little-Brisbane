@@ -221,7 +221,26 @@ let isWater = () => false, isBuilt = () => false, roadAt = () => null;
 // People, animals and vehicles are modelled at their real size. TOY enlarges them as the camera pulls
 // back (1 within about 400 m, up to 2.6 from 3 km), because a real-size person seen from 3 km is a speck.
 let TOY = 1;
-const PERSON = 0.37, CAR = 0.46, BIRD = 0.27;                  // what turns each hand-built model into its real size
+const PERSON = 0.37, CAR = 0.46, BIRD = 0.27;
+// Skin tones for every figure, and a helper that lets an instanced figure take a skin tone per copy:
+// skin-coloured parts follow a per-copy colour, the shirt keeps its tint, everything else stays fixed.
+const SKIN_TONES = ["#f6d7bf", "#ecc09c", "#dcae86", "#c99064", "#b0784e", "#93603c", "#74472b", "#55331f"].map(c => new THREE.Color(c));
+const skinOf = seed => SKIN_TONES[Math.floor((((seed * 9301 + 49297) % 233280) / 233280) * SKIN_TONES.length + SKIN_TONES.length) % SKIN_TONES.length];
+let skinMaterial = null;
+function skinnable(m) {
+  const src = m.geometry; if (!src.attributes.color || !src.attributes.tint) return m;
+  const tone = new THREE.Color("#dcae86"), g = new THREE.BufferGeometry(), C = src.attributes.color.array.slice(), T = src.attributes.tint.array.slice();
+  for (let i = 0; i < T.length; i++) {
+    const isSkin = Math.abs(C[3 * i] - tone.r) < 0.02 && Math.abs(C[3 * i + 1] - tone.g) < 0.02 && Math.abs(C[3 * i + 2] - tone.b) < 0.02;
+    if (isSkin) { T[i] = 0; C[3 * i] = C[3 * i + 1] = C[3 * i + 2] = 1; } else if (T[i] !== 1) T[i] = 2;
+  }
+  g.setAttribute("position", src.attributes.position); g.setAttribute("normal", src.attributes.normal);
+  g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3)); g.setAttribute("tint", new THREE.Float32BufferAttribute(T, 1));
+  const wc = new Float32Array(m.instanceMatrix.count * 3); for (let i = 0; i < wc.length; i += 3) { wc[i] = tone.r; wc[i + 1] = tone.g; wc[i + 2] = tone.b; }
+  g.setAttribute("wallColor", new THREE.InstancedBufferAttribute(wc, 3));
+  m.geometry = g; m.material = skinMaterial || (skinMaterial = tintMaterial(true));
+  return m;
+}                  // what turns each hand-built model into its real size
 function useGrids(map) {
   const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
   const wm = map.watermask;
@@ -2120,8 +2139,11 @@ function makeLeisure(map, scene, B, worldOf) {
   const white = new THREE.Color("#fbfaf4"), col = new THREE.Color();
   for (const name in shapes) { const m = new THREE.InstancedMesh(shapes[name], mat, CAP[name]); m.setColorAt(0, white); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m); meshes[name] = m; }
   const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3();
+  for (const name of ["angler", "fielder", "batter", "climber"]) skinnable(meshes[name]);
   const put = (name, x, y, z, heading, colour, sx, sy, sz) => {
     const m = meshes[name], n = used[name]; if (n >= CAP[name]) return;
+    const wc = m.geometry.attributes.wallColor;                // each figure keeps its own tone wherever it stands
+    if (wc) { const c = skinOf(Math.floor(x * 3.1) * 7 + Math.floor(z * 2.3) * 13); wc.array[n * 3] = c.r; wc.array[n * 3 + 1] = c.g; wc.array[n * 3 + 2] = c.b; }
     const folk = sx === undefined ? PERSON * TOY : 0;           // figures are real-size people; props give their own sizes
     quat.setFromAxisAngle(UP, heading); if (folk) scl.setScalar(folk); else scl.set(sx || 1, sy || sx || 1, sz || sx || 1);
     m.setMatrixAt(n, m4.compose(pos.set(x, y, z), quat, scl)); m.setColorAt(n, colour || white); used[name] = n + 1;
@@ -2191,7 +2213,7 @@ function makeLeisure(map, scene, B, worldOf) {
         put("climber", h.fx + h.rx * 0.9, y, h.fz + h.rz * 0.9, Math.atan2(h.rz, -h.rx), SHIRTS[ci % SHIRTS.length]);
         put("rope", h.fx + h.rx * 0.5, y + 1.8, h.fz + h.rz * 0.5, 0, null, 0.06, Math.max(0.5, h.top - y - 1.8), 0.06);
       });
-      for (const name in meshes) { const m = meshes[name]; m.count = used[name]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+      for (const name in meshes) { const m = meshes[name]; m.count = used[name]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; if (m.geometry.attributes.wallColor) m.geometry.attributes.wallColor.needsUpdate = true; }
     },
   };
 }
@@ -2780,24 +2802,17 @@ function makeTraffic(map, scene, B, heights) {
   const riders = group(rides, 110, [3.4, 4.4, 1.2], [5, 8], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#f08a3c", "#e0409a"], heights.foot, DETAIL && bikeModel());
   // Walkers come in many skin tones and heights. Skin takes a per-walker colour; the shirt keeps its own
   // tint; hair, shorts, thongs and the tinnie stay fixed. (The pigs in blue keep their pink.)
-  const SKIN = ["#f6d7bf", "#ecc09c", "#dcae86", "#c99064", "#b0784e", "#93603c", "#74472b", "#55331f"].map(c => new THREE.Color(c));
+  // Walkers come in many skin tones and heights. (The pigs in blue keep their pink.)
   if (people && people.model) {
-    const skinTone = new THREE.Color("#dcae86"), skinMat = tintMaterial(true);
-    people.meshes.forEach(m => {
-      const src = m.geometry, g = new THREE.BufferGeometry(), C = src.attributes.color.array.slice(), T = src.attributes.tint.array.slice();
-      for (let i = 0; i < T.length; i++) {
-        const isSkin = Math.abs(C[3 * i] - skinTone.r) < 0.02 && Math.abs(C[3 * i + 1] - skinTone.g) < 0.02 && Math.abs(C[3 * i + 2] - skinTone.b) < 0.02;
-        if (isSkin) { T[i] = 0; C[3 * i] = C[3 * i + 1] = C[3 * i + 2] = 1; } else if (T[i] !== 1) T[i] = 2;
-      }
-      g.setAttribute("position", src.attributes.position); g.setAttribute("normal", src.attributes.normal);
-      g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3)); g.setAttribute("tint", new THREE.Float32BufferAttribute(T, 1));
-      g.setAttribute("wallColor", new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3), 3));
-      m.geometry = g; m.material = skinMat;
-    });
-    for (const it of people.items) { it.skin = SKIN[Math.floor(Math.random() * SKIN.length)]; it.grow = 0.86 + Math.random() * 0.3; }   // about 1.5 to 2.0 m
+    people.meshes.forEach(skinnable);
+    for (const it of people.items) { it.skin = SKIN_TONES[Math.floor(Math.random() * SKIN_TONES.length)]; it.grow = 0.86 + Math.random() * 0.3; }   // about 1.5 to 2.0 m
   }
   const scooters = group(scoots, 70, [2.6, 4.6, 1.0], [4, 6.5], ["#ffffff"], heights.foot, DETAIL && scooterModel());
   cars.real = CAR; people.real = PERSON; riders.real = 0.4; scooters.real = 0.38;   // model units to metres
+  for (const g of [riders, scooters]) if (g && g.model) {     // cyclists and scooter pairs too (a pair shares a tone)
+    g.meshes.forEach(skinnable);
+    for (const it of g.items) { it.skin = SKIN_TONES[Math.floor(Math.random() * SKIN_TONES.length)]; it.grow *= 0.92 + Math.random() * 0.16; }
+  }
 
   // --- traffic lights: real locations, invented timing ---
   // Each signalled intersection runs a 60 second cycle: north-south traffic goes, then east-west.
