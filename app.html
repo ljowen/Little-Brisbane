@@ -6533,10 +6533,17 @@ function makeClubs(map, scene) {
     T.put("stand", cx, groundAt(cx, cz) + 0.03, cz, p.a + Math.PI / 2, C("#2b2a26"), 1, p.seed * 7 + 1);
   }
 
+  // Courts and greens are levelled, as real ones are: a flat terrace at the height of the highest ground under them,
+  // built up from the lowest, so on a slope none of the surface sinks into the hill. Returns [top, bottom].
+  const level = (p, L, w) => {
+    let lo = 1e9, hi = -1e9;
+    for (let a = -1; a <= 1; a += 0.25) for (let b = -1; b <= 1; b += 0.25) { const [x, z] = on(p, a * L / 2, b * w / 2), g = groundAt(x, z); lo = Math.min(lo, g); hi = Math.max(hi, g); }
+    return [hi + 0.05, lo - 0.3];
+  };
   function tennis(p, h) {
-    const gy = groundAt(p.x, p.z) + 0.05, nu = Math.max(1, Math.round(p.L / 36)), nv = Math.max(1, Math.round(p.w / 18));
+    const [gy, base] = level(p, p.L + 1, p.w + 1), nu = Math.max(1, Math.round(p.L / 36)), nv = Math.max(1, Math.round(p.w / 18));
     const cl = p.L / nu, cw = p.w / nv, s = Math.min(1, cl / 23.8, cw / 11), ln = 23.77 * s, wd = 10.97 * s, colour = COURT[Math.floor(rnd(p.seed + 9) * 2.4)];
-    T.put("slab", p.x, gy - 0.04, p.z, p.a, SURROUND, [p.L, 0.04, p.w]);
+    T.put("slab", p.x, base, p.z, p.a, SURROUND, [p.L, gy - base, p.w]);           // the terrace, its sides showing on a slope
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
       const cu = (i - (nu - 1) / 2) * cl, cv = (j - (nv - 1) / 2) * cw, [x, z] = on(p, cu, cv), k = p.seed * 7 + i * 3 + j;
       T.put("slab", x, gy - 0.02, z, p.a, colour, [ln, 0.04, wd]);
@@ -6554,14 +6561,14 @@ function makeClubs(map, scene) {
         const target = side === -from ? v1 : v0, lane = doubles ? (q ? 1 : -1) * wd * 0.22 : 0;
         const u = side * (doubles && q ? ln * 0.2 : ln / 2 + 0.8), v = doubles ? lane + (target - lane) * 0.3 : target * 0.9;
         const [x, z] = on(p, cu + u, cv + v);
-        T.put("racquet", x, groundAt(x, z) + 0.03, z, p.a + (side > 0 ? Math.PI : 0), SHIRTS[Math.floor(rnd(k * 5 + side + q * 3) * SHIRTS.length)], 1, k * 11 + side * 3 + q);
+        T.put("racquet", x, gy - 0.02, z, p.a + (side > 0 ? Math.PI : 0), SHIRTS[Math.floor(rnd(k * 5 + side + q * 3) * SHIRTS.length)], 1, k * 11 + side * 3 + q);
       }
     }
   }
 
   function bowls(p, h) {
-    const gy = groundAt(p.x, p.z) + 0.05;
-    T.put("slab", p.x, gy - 0.05, p.z, p.a, DITCH, [p.L + 1.2, 0.05, p.w + 1.2]);
+    const [gy, base] = level(p, p.L + 1.2, p.w + 1.2);
+    T.put("slab", p.x, base, p.z, p.a, DITCH, [p.L + 1.2, gy - base, p.w + 1.2]);
     T.put("slab", p.x, gy - 0.02, p.z, p.a, GREEN, [p.L, 0.05, p.w]);
     const whites = h > 8.5 && h < 15.5, barefoot = h > 17 && h < 20.5;
     if (!whites && !barefoot) return;
@@ -6581,7 +6588,7 @@ function makeClubs(map, scene) {
       else T.put(t < 1.2 ? "bowler" : "standTin", mx, groundAt(mx, mz) + 0.03, mz, facing, shirt(0), 1, k * 5);
       for (const [du, dv, n] of [[-end * 2.2, 1.2, 1], [end * 2.0, 1.0, 2], [end * 2.4, -1.1, 3]]) {
         const [x, z] = on(p, (du * end < 0 ? mat : jack) + du, v + dv);
-        T.put(whites ? "bowlerUp" : (n === 2 && (wall * 0.1 + k) % 1 < 0.2 ? "sipTin" : "standTin"), x, groundAt(x, z) + 0.03, z, facing, shirt(n), 1, k * 5 + n);
+        T.put(whites ? "bowlerUp" : (n === 2 && (wall * 0.1 + k) % 1 < 0.2 ? "sipTin" : "standTin"), x, gy - 0.02, z, facing, shirt(n), 1, k * 5 + n);
       }
     }
   }
