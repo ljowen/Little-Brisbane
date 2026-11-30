@@ -1,6 +1,11 @@
 # Tiny Brisbane
 
 A pocket-sized storybook model of Greater Brisbane that runs on a phone.
+
+It is a work of art, not a digital twin: a snapshot of the city taken once from open data (the map,
+the timetable, council records) and then kept, living the same day over and over. Nothing needs to
+stay current. The data is only downloaded again when someone asks for it (a manual run of the bake
+workflow with "refresh" ticked); the Live button is an extra on top.
 Live at https://ljowen.github.io/Tiny-Brisbane-/
 
 - Phase 1 (done): bake OpenStreetMap data into one small JSON file, with a 2D preview.
@@ -69,15 +74,21 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   leave foam wakes. It is a muddy brown-green, as the real river is. Kayakers and people in tinnies
   work up and down the river through the day, and stand-up paddleboarders circle on Enoggera
   Reservoir and the other water bodies over six hectares. Invented.
+- Tide (trial): the river and its creeks rise and fall twice a day. As the tide goes out, a strip of
+  wet mud shows along the banks (wider where the land behind is low, narrow under steep banks) and
+  is covered again as it comes in. The water itself stays put; the mud is drawn over its edge. The
+  tide times and heights are a stand-in for now, not the real predictions for the model's day, and
+  the width of the mud is invented.
 - Sound (done, off until the Sound button): magpies at dawn, kookaburras at dawn and dusk, cicadas
   in the heat of the day, flying foxes at the roost, a mower in whichever backyard is being mown, rain, and thunder delayed by distance. Real
   recordings from Wikimedia Commons (the flying foxes from xeno-canto), fetched and prepared by `fetch_sounds.py` during the bake
   (cached; credits in `sounds/CREDITS.md` on the site), placed in 3D with the Web Audio API so they
   swell as you zoom in. The club music is synthesised in the browser.
   Add `?mixer` to the address for a slider per kind of sound; Copy gives the levels to paste into `MIX` in `app.html`.
-- Nightlife (done): from 7 pm the Brunswick Street Mall, Boundary Street in West End and Caxton
-  Street in Paddington fill with dancers, a few fights and, later, people lying on the footpath,
-  under coloured lights, with music thumping out of each. Invented crowds on real streets.
+- Nightlife (done): from 7 pm the Valley's entertainment heart (the council's "Valley heart" precinct,
+  its footpaths, lanes and malls) and Boundary Street in West End fill with dancers, a few fights and,
+  later, people lying on the footpath, with the windows around them flashing in colour on the beat and music you hear only when you are
+  close. Invented crowds in real places.
 - Buildings by kind (done): the bake gives every small building a use (house, flats, shop, works,
   church, school, shed; from OpenStreetMap and Overture tags, or by size) and the City Plan character
   overlay it stands in (traditional building character areas, pre-1911 sites, commercial character
