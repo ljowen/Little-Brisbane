@@ -70,7 +70,11 @@
   #mixer input { width: 130px; }
   #mixer output { font-variant-numeric: tabular-nums; text-align: right; }
   #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-  .lab { position: absolute; left: 0; top: 0; display: none; white-space: nowrap; font-size: 11px; font-weight: 600;
+  /* Labels fade in and out rather than blinking, and turn dark with the model's night whatever the phone's own theme. */
+  .lab { opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility 0s linear .25s; }
+  .lab.on { opacity: 1; visibility: visible; transition: opacity .25s ease; }
+  body.night .lab { background: rgba(28, 31, 40, .82); color: #ece6d8; border-color: rgba(236, 230, 216, .22); }
+  .lab { position: absolute; left: 0; top: 0; display: block; white-space: nowrap; font-size: 11px; font-weight: 600;
          background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px 2px 6px; will-change: transform; }
   .lab::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: var(--muted); }
   .lab.egg::before { background: #f2c230; } .lab.art::before { background: #e0409a; } .lab.heritage::before { background: #b08a3c; }
@@ -8041,24 +8045,30 @@ async function start(map, transit, flood) {
   const lv = new THREE.Vector3();
   function placeLabels() {
     const show = labelsOn && view.dist < 6000, taken = [];
+    // Keep clear of the title at the top and the controls at the bottom, wherever they wrap to on this screen.
+    const top = 52, bottom = $("bar").getBoundingClientRect().top - 6;
     const cands = [];
     if (show) for (const L of labs) {
       if (L.near && view.dist > L.near) continue;              // artworks and heritage places only name themselves up close
       lv.set(L.x, groundAt(L.x, L.z) + 14, L.z).project(camera);
-      if (lv.z > 1 || Math.abs(lv.x) > 0.96 || Math.abs(lv.y) > 0.8) continue;
-      L.sx = (lv.x + 1) / 2 * innerWidth; L.sy = (1 - lv.y) / 2 * innerHeight; L.rank = L.order * 10 + Math.hypot(lv.x, lv.y * 2);
+      if (lv.z > 1 || Math.abs(lv.x) > 0.98) continue;
+      L.sx = (lv.x + 1) / 2 * innerWidth; L.sy = (1 - lv.y) / 2 * innerHeight;
+      if (L.sy < top + 12 || L.sy > bottom - 12) continue;
+      // A label already showing is kept in preference to a new one, so a small pan does not swap them about.
+      L.rank = L.order * 10 + Math.hypot(lv.x, lv.y * 2) - (L.on ? 0.6 : 0);
       cands.push(L);
     }
     cands.sort((a, b) => a.rank - b.rank);
     const keep = new Set();
     for (const L of cands) {
       if (keep.size >= 9) break;
+      if (L.on && L.el.offsetWidth) L.w = L.el.offsetWidth;    // its real width, once it has been drawn
       const x0 = L.sx - 10, x1 = x0 + L.w, y0 = L.sy - 12, y1 = L.sy + 12;
-      if (x1 > innerWidth - 4 || taken.some(t => x0 < t[1] && x1 > t[0] && y0 < t[3] && y1 > t[2])) continue;
+      if (x0 < 2 || x1 > innerWidth - 4 || taken.some(t => x0 < t[1] && x1 > t[0] && y0 < t[3] && y1 > t[2])) continue;
       taken.push([x0, x1, y0, y1]); keep.add(L);
       L.el.style.transform = "translate(" + Math.round(L.sx - 10) + "px," + Math.round(L.sy - 11) + "px)";
     }
-    for (const L of labs) { const on = keep.has(L); if (on !== L.on) { L.on = on; L.el.style.display = on ? "block" : "none"; } }
+    for (const L of labs) { const on = keep.has(L); if (on !== L.on) { L.on = on; L.el.classList.toggle("on", on); } }
   }
 
   let queued = false, firstFrame = true;
