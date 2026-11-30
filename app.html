@@ -2990,7 +2990,7 @@ function makeHouses(map, scene) {
            walls: C(["#fffaf0", "#fdf3d7", "#f9e1d2", "#dcedf5", "#e2f0dc", "#fff7ea", "#f6e3ee", "#fbe9c4"]) },
     tile: { roofs: C(["#e39477", "#d98b6f", "#e9a98c", "#a5aeb9", "#bcc3cb", "#c9806a", "#8f9aa8", "#efc4a8"]),
             walls: C(["#f3d2b6", "#efc7aa", "#f8e3cc", "#f1e6d8", "#f6ddd0", "#e9d6c3", "#fbeee0", "#f0d9c0"]) },
-    shop: { roofs: C(["#f28f6b", "#6fb3d9", "#f2c14e", "#8fcf8a", "#e88fb8", "#b49be0", "#4fb7a8", "#f5a55a"]),
+    shop: { roofs: C(["#eeb59d", "#a6c9d9", "#eed18d", "#b8d8ae", "#e8b5c7", "#ccbcdd", "#94cbbe", "#f0c194"]),   // awnings and parapets in faded shopfront colours
             walls: C(["#fff1d6", "#d6eef8", "#fbd9e6", "#e1f3d6", "#fff6b8", "#e8def8", "#ffe3cc", "#d9f2ee"]) },
     works: { roofs: C(["#eef1f3", "#dde3e8", "#cfd8e0"]), walls: C(["#d3dde6", "#e4e9ee", "#cfdccf", "#ece4d6", "#d9d4e6"]) },
     church: { roofs: C(["#9fb0c0", "#d9846c", "#a9c7b3"]), walls: C(["#f3e3c3", "#f6eedc", "#efe0c8"]) },
@@ -3418,7 +3418,7 @@ function makeStreets(map, scene, B, addChunked) {
   const soft = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.45, "rgba(255,255,255,0.75)"); g.addColorStop(0.8, "rgba(255,255,255,0.22)"); g.addColorStop(1, "rgba(255,255,255,0)");
     x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
-  const lampMat = new THREE.MeshBasicMaterial({ color: "#d9dde2" }), glowMat = new THREE.MeshBasicMaterial({ color: "#000000", map: soft, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 });
+  const lampMat = new THREE.MeshBasicMaterial({ color: "#d9dde2" }), glowMat = new THREE.MeshBasicMaterial({ color: "#000000", map: soft, transparent: true, blending: THREE.AdditiveBlending, fog: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 });
   const wireMat = new THREE.MeshBasicMaterial({ color: "#4f5560" });
   const inst = (geo, mat, n, shadow) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = !!shadow; scene.add(m); return m; };
   const poles = inst(timber, steel, 520, true), posts = inst(post, steel, 520, true), heads = inst(head, lampMat, 1040), glows = inst(disc, glowMat, 1040), wires = inst(box, wireMat, 1100);
@@ -3542,7 +3542,7 @@ function makeEggs(map, scene, B, worldOf, story) {
       const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.9 * CAR, 0.42 * CAR, 1.1 * CAR), new THREE.MeshBasicMaterial({ color: colour }));
       bulb.position.set(car[0] + (Math.sin(turn) * z - Math.cos(turn) * 0.88) * CAR, groundAt(car[0], car[1]) + 3.95 * CAR, car[1] + (Math.cos(turn) * z + Math.sin(turn) * 0.88) * CAR);
       bulb.rotation.y = turn; scene.add(bulb); beacons.push(bulb);
-      const pool = new THREE.Mesh(new THREE.CircleGeometry(5, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }));
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(5, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, fog: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }));
       pool.position.set(bulb.position.x, groundAt(car[0], car[1]) + 0.4, bulb.position.z); scene.add(pool); beacons.push(pool);
     }
   }
@@ -3736,7 +3736,7 @@ function makeRiverfire(map, scene, B, worldOf, wake) {
   const MAX = 4200, pos = new Float32Array(MAX * 3), col = new Float32Array(MAX * 3), vel = new Float32Array(MAX * 3), life = new Float32Array(MAX), span = new Float32Array(MAX), base = new Float32Array(MAX * 3);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  const sparks = new THREE.Points(geo, new THREE.PointsMaterial({ size: 24, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const sparks = new THREE.Points(geo, new THREE.PointsMaterial({ size: 24, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, fog: false, depthWrite: false }));
   sparks.frustumCulled = false; sparks.visible = false; scene.add(sparks);
   const HUES = [[1, 0.35, 0.3], [1, 0.82, 0.3], [0.45, 0.8, 1], [0.75, 0.5, 1], [0.5, 1, 0.6], [1, 0.55, 0.85], [1, 1, 1]];
   let next = 0, cursor = 0, active = false, last = 0, flightAt = 0;
@@ -3814,6 +3814,75 @@ function stadiumField(map, worldOf, lat, lon) {
   const turnOf = (du, dv) => Math.atan2(-(du * az + dv * ax), du * ax - dv * az);   // a heading in field terms, as a model's turn
   return { cx: field.cx, cz: field.cz, a, ax, az, top, at, turnOf, reachU, reachV };
 }
+// A full house: spectators on the terraces of the stadium's stands (the stepped building pieces around the
+// grass, as bake.py lays them), in the home and away colours. They do a Mexican wave now and then, and jump
+// up when the home side scores. Invented, like the match. seat(u, v): true in the stands (off the playing area,
+// inside the bowl), in field terms.
+function makeCrowd(map, scene, F, seat, colours, shares, homeN) {
+  const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U, X = x => x * U - W / 2, Z = y => H / 2 - y * U;
+  const reach = Math.max(F.reachU, F.reachV) + 110, near = [];
+  for (const p of map.buildings.polys || []) {
+    if (p[4] === "#86c66f" || (p.length > 2 && p[2] > 0) || p[0] < 1.5) continue;   // not the grass, not the roof canopy
+    const r = p[1], n = r.length / 2, px = new Float32Array(n), pz = new Float32Array(n); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < n; i++) { px[i] = X(r[2 * i]); pz[i] = Z(r[2 * i + 1]); x0 = Math.min(x0, px[i]); x1 = Math.max(x1, px[i]); z0 = Math.min(z0, pz[i]); z1 = Math.max(z1, pz[i]); }
+    if (x1 < F.cx - reach || x0 > F.cx + reach || z1 < F.cz - reach || z0 > F.cz + reach) continue;
+    near.push({ h: p[0], px, pz, x0, x1, z0, z1 });
+  }
+  if (!near.length) return null;
+  const roof = Math.max(...near.map(b => b.h));
+  const standAt = (x, z) => {
+    let h = -1;
+    for (const b of near) {
+      if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1 || b.h <= h) continue;
+      let c = false; for (let i = 0, j = b.px.length - 1; i < b.px.length; j = i++) if ((b.pz[i] > z) !== (b.pz[j] > z) && x < (b.px[j] - b.px[i]) * (z - b.pz[i]) / (b.pz[j] - b.pz[i]) + b.px[i]) c = !c;
+      if (c) h = b.h;
+    }
+    return h;
+  };
+  const seats = [], STEP = 2.3;
+  for (let u = -reach; u <= reach; u += STEP) for (let v = -reach; v <= reach; v += STEP) {
+    if (!seat(u, v)) continue;
+    const ju = u + (rnd(seats.length * 3 + 1) - 0.5) * 0.8, jv = v + (rnd(seats.length * 3 + 2) - 0.5) * 0.8, [x, z] = F.at(ju, jv), h = standAt(x, z);
+    if (h < 1.5 || h >= roof - 0.5) continue;                 // in the open, or up on the outer roof
+    seats.push(x, groundAt(x, z) + h, z, Math.atan2(jv, ju));
+  }
+  const n = seats.length / 4; if (!n) return null;
+  const body = Kit().box(0, 0.55, 0, 0.62, 1.1, 0.5, "#ffffff", true).blob(0, 1.35, 0, 0.27, 1, "#dcae86", 0).done();
+  const mat = tintMaterial(), uWave = { value: -10 }, uCheer = { value: 0 }, uTime = { value: 0 };
+  const mesh = new THREE.InstancedMesh(body, mat, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
+  const ang = new Float32Array(n), home = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const [x, y, z, a] = seats.slice(i * 4, i * 4 + 4), r = rnd(i + 9100);
+    let k = 0, sum = shares[0]; while (r > sum && k < shares.length - 1) sum += shares[++k];
+    ang[i] = a; home[i] = k < (homeN || 1) ? 1 : 0;
+    q.setFromAxisAngle(UP, Math.atan2(F.cx - x, F.cz - z)); mesh.setMatrixAt(i, m4.compose(p.set(x, y, z), q, one));   // facing the middle
+    mesh.setColorAt(i, colours[k]);
+  }
+  body.setAttribute("aAng", new THREE.InstancedBufferAttribute(ang, 1)); body.setAttribute("aHome", new THREE.InstancedBufferAttribute(home, 1));
+  const base = mat.onBeforeCompile;
+  mat.customProgramCacheKey = () => "crowd";
+  mat.onBeforeCompile = shader => {
+    base(shader);
+    Object.assign(shader.uniforms, { uWave, uCheer, uTime });
+    shader.vertexShader = "attribute float aAng;\nattribute float aHome;\nuniform float uWave, uCheer, uTime;\n" + shader.vertexShader.replace("#include <begin_vertex>",
+      `#include <begin_vertex>
+       float dw = abs(mod(aAng - uWave + 3.14159, 6.28318) - 3.14159);
+       transformed.y += 0.9 * exp(-dw * dw * 60.0) + uCheer * aHome * abs(sin(uTime * 9.0 + aAng * 37.0)) * 0.7;`);
+  };
+  mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; scene.add(mesh);
+  let waveAt = -1e9, cheer = 0;
+  return {
+    mesh, count: n,
+    // show: in view; scored: the home side has just scored. wall: seconds of wall time.
+    update(show, scored, wall, dt, night) {
+      mesh.visible = show; if (!show) return;
+      mat.emissive.setScalar(0.3 * (night || 0));                 // lit by the floodlights
+      if (wall - waveAt > 40 && rnd(Math.floor(wall)) < 0.02) waveAt = wall;        // a wave starts now and then and goes round twice
+      const tw = wall - waveAt; uWave.value = tw < 14 ? tw / 7 * Math.PI * 2 - Math.PI : -10;
+      cheer += ((scored ? 1 : 0) - cheer) * Math.min(1, dt * 3); uCheer.value = cheer; uTime.value = wall;
+    },
+  };
+}
 // A scoreboard on two legs behind one end of a ground, facing the field: a canvas for the score on the front.
 function mountBoard(scene, F, u, high, wide, canvas) {
   const tall = wide * canvas.height / canvas.width, tex = new THREE.CanvasTexture(canvas);
@@ -3844,6 +3913,8 @@ function makeOrigin(map, scene, worldOf) {
   const F = stadiumField(map, worldOf, -27.4648, 153.0096);
   if (!F) return null;
   const field = { cx: F.cx, cz: F.cz }, { a, top, at, turnOf } = F;
+  let crowd = null;                                            // a sea of maroon, with a few in blue
+  try { crowd = makeCrowd(map, scene, F, (u, v) => (Math.abs(u) > 64 || Math.abs(v) > 40) && Math.abs(u) < 125 && Math.abs(v) < 100, ["#7a1f3d", "#8e2a4b", "#6cb4ea"].map(c => new THREE.Color(c)), [0.5, 0.28, 0.22], 2); } catch (e) { console.warn("No Origin crowd:", e); }
 
   // Lines and posts: try lines at 50 m each way, dead-ball lines at 58, touchlines 34 out.
   const lines = Kit(), white = "#fbfbf6";
@@ -3865,7 +3936,7 @@ function makeOrigin(map, scene, worldOf) {
   for (const u of [-66, 66]) for (const v of [-46, 46]) lampKit.box(u - Math.sign(u) * 1.6, 46.2, v, 2.6, 3, 6.6, "#ffffff");
   const lamps = new THREE.Mesh(lampKit.done(), new THREE.MeshBasicMaterial({ color: "#fffbe8" }));
   lamps.position.copy(towerMesh.position); lamps.rotation.y = -a; scene.add(lamps);
-  const wash = new THREE.Mesh(new THREE.PlaneGeometry(132, 86).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#fff6d8", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }));
+  const wash = new THREE.Mesh(new THREE.PlaneGeometry(132, 86).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#fff6d8", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, fog: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }));
   wash.position.set(field.cx, top + 0.05, field.cz); wash.rotation.y = -a; scene.add(wash);
 
   // Players: stand, then two running strides.
@@ -3945,6 +4016,7 @@ function makeOrigin(map, scene, worldOf) {
       wash.material.opacity = 0.42 * night; lamps.material.color.setScalar(0.55 + 0.45 * night);
       const show = view.dist < 3200 && (view.tx - field.cx) ** 2 + (view.tz - field.cz) ** 2 < 2200 * 2200;
       board.visible = ball.visible = show;
+      if (crowd) crowd.update(view.dist < 6000, G.phase === "try" && G.poss === 0, wall, dt, night);
       for (const row of used) row.fill(0);
       if (!show) { for (const row of meshes) for (const m of row) m.count = 0; return; }
       wall += dt; G.t += dt;
@@ -4004,6 +4076,8 @@ function makeAfl(map, scene, worldOf) {
   if (!F) return null;
   const { at, turnOf, top } = F;
   const RU = Math.min(85, F.reachU * 0.94), RV = Math.min(70, F.reachV * 0.94);   // the boundary: an oval inside the grass
+  let crowd = null;                                            // Lions maroon, blue and gold; Collingwood black and white
+  try { crowd = makeCrowd(map, scene, F, (u, v) => (u / (RU + 7)) ** 2 + (v / (RV + 7)) ** 2 > 1 && (u / (RU + 62)) ** 2 + (v / (RV + 58)) ** 2 < 1, ["#7b1e3c", "#1e4f9c", "#f2c230", "#26262b", "#f2f2f2"].map(c => new THREE.Color(c)), [0.32, 0.22, 0.16, 0.15, 0.15], 3); } catch (e) { console.warn("No Gabba crowd:", e); }
   const inside = (u, v) => (u / RU) ** 2 + (v / RV) ** 2 < 0.86;
   // Markings: the boundary, the centre square and circle, the 50-metre arcs, the goal squares, and the posts.
   const lines = Kit(), white = "#fbfbf6";
@@ -4036,7 +4110,7 @@ function makeAfl(map, scene, worldOf) {
   const lamps = new THREE.Mesh(lampKit.done(), new THREE.MeshBasicMaterial({ color: "#fffbe8" }));
   lamps.position.copy(towerMesh.position); lamps.rotation.y = -F.a; scene.add(lamps);
   const wash = new THREE.Mesh(new THREE.CircleGeometry(1, 40).scale(RU * 1.05, RV * 1.05, 1).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: "#fff6d8", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }));
+    new THREE.MeshBasicMaterial({ color: "#fff6d8", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, fog: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }));
   wash.position.set(F.cx, top + 0.05, F.cz); wash.rotation.y = -F.a; scene.add(wash);
 
   // Players: the Lions in maroon with blue socks, Collingwood in black and white; three poses each.
@@ -4116,6 +4190,7 @@ function makeAfl(map, scene, worldOf) {
       wash.material.opacity = 0.42 * night; lamps.material.color.setScalar(0.55 + 0.45 * night);
       const show = view.dist < 3200 && (view.tx - F.cx) ** 2 + (view.tz - F.cz) ** 2 < 2200 * 2200;
       ball.visible = show;
+      if (crowd) crowd.update(view.dist < 6000, G.phase === "celebrate" && G.team === 0, wall, dt, night);
       for (const row of used) row.fill(0);
       if (!show) { for (const row of meshes) for (const m of row) m.count = 0; return; }
       wall += dt; G.t += dt;
@@ -4946,7 +5021,7 @@ function makeTraffic(map, scene, B) {
   const beamGeo = new THREE.BufferGeometry();
   beamGeo.setAttribute("position", new THREE.Float32BufferAttribute([5.2, 0.5, -1.9, 30, 0.5, -7.5, 30, 0.5, 7.5, 5.2, 0.5, -1.9, 30, 0.5, 7.5, 5.2, 0.5, 1.9], 3));
   beamGeo.setAttribute("color", new THREE.Float32BufferAttribute([1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1], 3));   // fading out ahead
-  const beams = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({ color: "#fff1c4", vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }), 520);
+  const beams = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({ color: "#fff1c4", vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, fog: false, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }), 520);
   beams.count = 0; beams.frustumCulled = false; scene.add(beams);
   let beamsOn = false, nBeam = 0;
   const cars = group(roads, 520, [10, 3.6, 4.4], [16, 30], ["#f4f1ea", "#d9dcdf", "#c9483a", "#2f6fb5", "#3b3f45", "#f2c230", "#f4f1ea", "#9aa3ab"], DETAIL && carModels());
@@ -5398,7 +5473,7 @@ function makeStorm(scene, W) {
   const deck = new THREE.Mesh(deckGeo, deckMat); deck.frustumCulled = false; deck.visible = false; deck.renderOrder = 6; scene.add(deck);
 
   // Lightning: a jagged ribbon from the cloud base to the ground, flickering through three strokes.
-  const boltMat = new THREE.MeshBasicMaterial({ color: "#eef0ff", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const boltMat = new THREE.MeshBasicMaterial({ color: "#eef0ff", transparent: true, blending: THREE.AdditiveBlending, fog: false, depthWrite: false, side: THREE.DoubleSide });
   const bolt = new THREE.Mesh(new THREE.BufferGeometry(), boltMat); bolt.frustumCulled = false; bolt.visible = false; scene.add(bolt);
   let boltAt = -1, nextStrike = 0, flash = 0;
   const STROKES = [[0, 0.07], [0.13, 0.2], [0.27, 0.36]];
@@ -6310,6 +6385,7 @@ async function start(map, transit, flood) {
   try { const t0 = performance.now(), got = solveDecks(map); console.log("Bridges and ramps:", got, Math.round(performance.now() - t0) + " ms"); } catch (e) { console.warn("Bridges not raised:", e); DECKS.clear(); }
   const B = builders(map), { W, H } = B;
   const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xfdeedb, 6000, 25000);            // set to the sky's colour and the view's distance as they change
   const storm = makeStorm(scene, W);
   // Things that show in the river's reflection are put on layer 1 as well.
   const mirror = o => { if (o) o.traverse(c => c.layers.enable(1)); return o; };
@@ -6344,6 +6420,22 @@ async function start(map, transit, flood) {
   // The board the model sits on, then flat layers stacked a little apart so they never flicker.
   const board = add(new THREE.BoxGeometry(W + 80, 70, H + 80), lam(PAL.board), false, true);
   board.position.y = -35.5; board.updateMatrix();
+  // Under it, a timber plinth with a moulded lip, and a brass plaque on the front, as a model in a museum would have.
+  {
+    const wood = lam("#a27650"), dark = lam("#7d5a3c");
+    const plinth = add(new THREE.BoxGeometry(W + 700, 260, H + 700), wood, false, true); plinth.position.y = -71 - 130; plinth.updateMatrix();
+    const lip = add(new THREE.BoxGeometry(W + 900, 60, H + 900), dark, false, true); lip.position.y = -71 - 260 - 30; lip.updateMatrix();
+    const c = document.createElement("canvas"); c.width = 1024; c.height = 256;
+    const g = c.getContext("2d"), brass = g.createLinearGradient(0, 0, 0, 256);
+    brass.addColorStop(0, "#e9cf8a"); brass.addColorStop(0.45, "#c79d4f"); brass.addColorStop(1, "#9c7535");
+    g.fillStyle = brass; g.fillRect(0, 0, 1024, 256);
+    g.strokeStyle = "rgba(70, 48, 18, .55)"; g.lineWidth = 6; g.strokeRect(14, 14, 996, 228);
+    g.fillStyle = "#4a3415"; g.textAlign = "center";
+    g.font = "700 76px Georgia, 'Times New Roman', serif"; g.fillText("TINY BRISBANE", 512, 112);
+    g.font = "italic 36px Georgia, 'Times New Roman', serif"; g.fillText("Meanjin · a Wednesday in November, from open data", 512, 180);
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(3200, 800), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }));
+    plaque.position.set(0, -71 - 130, H / 2 + 350 + 2); scene.add(plaque);
+  }
   await loadStep("Laying the land and the river…");
   const ground = B.land(0);
   addChunked(ground.top, lam(PAL.land), true);
@@ -6567,6 +6659,7 @@ async function start(map, transit, flood) {
     const g = skyCanvas.getContext("2d"), grad = g.createLinearGradient(0, 0, 0, 128);
     grad.addColorStop(0, "#" + skyTop.getHexString()); grad.addColorStop(1, "#" + skyLow.getHexString());
     g.fillStyle = grad; g.fillRect(0, 0, 2, 128); skyTex.needsUpdate = true; scene.background = skyTex;
+    scene.fog.color.copy(skyTop).lerp(skyLow, 0.75);            // distant suburbs fade into the sky, as they do on a warm day
   }
   // The weather comes from the model's own afternoon storm. ?rain forces a wet day, for testing.
   const weather = QUERY.has("rain") ? { cloud: 1, wet: 1, forced: true } : { cloud: 0, wet: 0 };
@@ -6586,9 +6679,10 @@ async function start(map, transit, flood) {
     if (sunDir.angleTo(lastSun) > 1.2 * RAD) { lastSun.copy(sunDir); aimShadows(true); }
     const dull = 1 - 0.62 * weather.cloud - 0.12 * weather.wet;
     sun.color.copy(SKY.sunDay).lerp(SKY.sunGold, gold); sun.color.lerpColors(SKY.moon, sun.color.clone(), day);
-    sun.intensity = 0.13 + (0.5 * dull - 0.13) * day;
+    const high = smooth(30 * RAD, 70 * RAD, el);               // the middle of the day: ease off, or the pale roofs and ground burn out to white
+    sun.intensity = 0.13 + (0.5 * dull - 0.13) * day - 0.06 * high;
     hemi.color.lerpColors(SKY.hemiNight, SKY.hemiDay, day); hemi.groundColor.lerpColors(SKY.groundNight, SKY.groundDay, day);
-    hemi.intensity = 0.34 + (0.76 - 0.2 * weather.cloud - 0.34) * day - 0.1 * gold;
+    hemi.intensity = 0.34 + (0.76 - 0.2 * weather.cloud - 0.34) * day - 0.1 * gold - 0.13 * high;
     // After dark, windows and street lights glow.
     M.building.emissive.copy(SKY.windows).multiplyScalar(0.05 * night); nightU.value = night;
     LAMP.night.value = Math.min(1, Math.max(0, (night - 0.2) / 0.5));   // lamps come on through dusk
@@ -6781,6 +6875,8 @@ async function start(map, transit, flood) {
     camera.position.set(view.tx + view.dist * cp * Math.sin(view.yaw), view.dist * Math.sin(view.pitch),
                         view.tz + view.dist * cp * Math.cos(view.yaw));
     camera.near = Math.max(1.5, view.dist * 0.12); camera.far = view.dist * 3 + 14000;
+    scene.fog.near = view.dist * 1.6 + 500; scene.fog.far = view.dist * 6 + 3000;   // thick enough to hide the far edge of the view
+    camera.far = Math.max(camera.far, scene.fog.far * 1.05);
     const gy = groundAt(view.tx, view.tz);                     // orbit the ground you are looking at, hill or valley
     view.gy = view.gy === undefined ? gy : view.gy + (gy - view.gy) * 0.2;
     if (Math.abs(gy - view.gy) > 0.5) invalidate();
@@ -6816,6 +6912,10 @@ async function start(map, transit, flood) {
       renderer.setRenderTarget(WATER.rt); renderer.render(scene, camera);
       scene.scale.y = 1; scene.position.y = 0; camera.layers.set(0); scene.background = bg;
       renderer.shadowMap.needsUpdate = shadowsDue;
+    } else if (WATER.on) {                                     // too far out to see a reflection: the water shows the sky, not an old picture
+      const was = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
+      renderer.setRenderTarget(WATER.rt); renderer.setClearColor(WATER.sky, 1); renderer.clear(true, false, false);
+      renderer.setClearColor(was, alpha);
     }
     if (!tiltShift) {
       renderer.setRenderTarget(null); renderer.render(scene, camera);
