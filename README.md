@@ -99,7 +99,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   the width of the mud is invented.
 - Sound (done, off until the Sound button): magpies at dawn, kookaburras at dawn and dusk, crows through the day, cicadas
   in the heat of the day, flying foxes at the roost, a mower in whichever backyard is being mown, rain, and thunder delayed by distance. Real
-  recordings from Wikimedia Commons (the flying foxes and the Torresian crows from xeno-canto), fetched and prepared by `fetch_sounds.py` during the bake
+  recordings from Wikimedia Commons (the flying foxes, a Torresian crow and an Australian raven from xeno-canto), fetched and prepared by `fetch_sounds.py` during the bake
   (cached; credits in `sounds/CREDITS.md` on the site), placed in 3D with the Web Audio API so they
   swell as you zoom in. The club music and the leaf blowers are synthesised in the browser.
   Add `?mixer` to the address for a slider per kind of sound; Copy gives the levels to paste into `MIX` in `app.html`.

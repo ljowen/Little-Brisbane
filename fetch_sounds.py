@@ -5,12 +5,14 @@ sounds_src/magpie-1.ogg) is used as it is; the rest are downloaded. Needs ffmpeg
 the results (keyed on this file), so Commons is only asked again when the list here changes.
 
 Every recording is freely licensed (public domain, CC BY or CC BY-SA, and the flying foxes CC BY-NC-SA,
-which allows this non-commercial site, as do the crows); the credits name each one.
+which allows this non-commercial site, as does the crow); the credits name each one. The raven is CC BY-NC-ND,
+which allows no changes, so it is the one recording shipped exactly as downloaded ("verbatim" below); it is
+already clean and about as loud as the levelled calls.
 Calls have their long silences squeezed out, beds are cut into seamless loops, and everything is
 made mono, levelled and encoded as MP3, which every browser can play. Calls also have the wind and hiss
 behind them taken out (a high-pass and a spectral gate), so a dozen birds at once don't add up to a roar.
 """
-import json, os, subprocess, sys, tempfile, time, urllib.request, wave
+import json, os, shutil, subprocess, sys, tempfile, time, urllib.request, wave
 
 import numpy as np
 
@@ -30,17 +32,17 @@ SOUNDS = [
     ("thunder-2", "thunder", 12, C + "7/75/Thunder_crack_2B.ogg", "Thunder crack 2B.ogg", "CC BY-SA 4.0", "Jud McCranie"),
     ("mower", "loop", 20, C + "8/81/WWS_Lawnmower.ogg", "WWS Lawnmower.ogg", "CC BY 4.0", "Leena Ahonen (Work With Sounds)"),
     ("crow-1", "call", 14, "https://xeno-canto.org/939646/download", "XC939646 Torresian Crow, South Stradbroke Island", "CC BY-NC-SA 4.0", "Richard White"),
-    ("crow-2", "call", 20, "https://xeno-canto.org/825423/download", "XC825423 Torresian Crow, Musgrave Roadhouse", "CC BY-NC-SA 4.0", "Phil Gregory"),
+    ("raven-1", "verbatim", 0, "https://xeno-canto.org/595979/download", "XC595979 Australian Raven, Sturt National Park", "CC BY-NC-ND 4.0", "Marc Anderson"),
     ("thunder-3", "thunder", 12, C + "1/13/Booming_Thunder_2023-10-09_2-07-34_am.ogg", "Booming Thunder 2023-10-09 2-07-34 am.ogg", "CC BY-SA 4.0", "KTerPalmers"),
 ]
 # Recordings that are not on Commons: the file type of the download, and the page to credit.
-EXT = {"flying-foxes": ".mp3", "crow-1": ".wav", "crow-2": ".wav"}
-PAGE = {"flying-foxes": "https://xeno-canto.org/1072072", "crow-1": "https://xeno-canto.org/939646", "crow-2": "https://xeno-canto.org/825423"}
+EXT = {"flying-foxes": ".mp3", "crow-1": ".wav", "raven-1": ".mp3"}
+PAGE = {"flying-foxes": "https://xeno-canto.org/1072072", "crow-1": "https://xeno-canto.org/939646", "raven-1": "https://xeno-canto.org/595979"}
 # Calls get the background behind them gated out: its spectrum is learnt from the quietest moments, and
 # anything not well above it is pulled down by DENOISE dB. The flying-fox camp is one long chorus, so
 # it is treated more gently.
 DENOISE = {"flying-foxes": 18}
-HIGHPASS = {"flying-foxes": 1000, "crow-1": 300, "crow-2": 300}   # a crow's caw goes down to about 400 Hz                              # Hz; below this in a call is wind and traffic
+HIGHPASS = {"flying-foxes": 1000, "crow-1": 300}   # a crow's caw goes down to about 400 Hz                              # Hz; below this in a call is wind and traffic
 # Only these stretches (seconds into the original) are used, where a recording needs it. (The flying-fox
 # camp is a steady chorus from end to end, so it is used whole.)
 KEEP = {}
@@ -156,13 +158,15 @@ def main():
             to_mp3(clean, dst, "silenceremove=start_periods=1:start_threshold=-42dB:stop_periods=-1:stop_duration=0.7:stop_threshold=-42dB:stop_silence=0.35,"
                              f"loudnorm=I=-16:TP=-1.5,atrim=0:{most},afade=t=in:d=0.05,areverse,afade=t=in:d=0.4,areverse")
             os.remove(clean)
+        elif kind == "verbatim":                                # as recorded, byte for byte: its licence allows no changes
+            shutil.copyfile(raw, dst)
         elif kind == "thunder":                                 # start at the crack, fade the rumble out
             to_mp3(raw, dst, f"silenceremove=start_periods=1:start_threshold=-40dB,loudnorm=I=-14:TP=-1,atrim=0:{most},areverse,afade=t=in:d=2,areverse")
         else:
             loop(raw, dst, most, START.get(name, 0), name)
         print(f"{dst}: {os.path.getsize(dst) // 1024} KB")
         page = PAGE.get(name, "https://commons.wikimedia.org/wiki/File:" + title.replace(" ", "_"))
-        credits.append(f"- `{name}.mp3`: [{title}]({page}) by {author}, {licence}")
+        credits.append(f"- `{name}.mp3`: [{title}]({page}) by {author}, {licence}" + (" (unaltered)" if kind == "verbatim" else ""))
         time.sleep(4)
     open(os.path.join(OUT, "CREDITS.md"), "w").write("\n".join(credits) + "\n")
 
