@@ -139,9 +139,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   South Bank; soft pools of lamplight; lights, crowds, boats and mowers come and go a few at a time instead
   of on the hour; shadows swing from sun to moon through twilight; softer light at midday; faded shopfront
   colours; distance haze. Full stadiums at Suncorp and the Gabba with Mexican waves, now and then a bin knocked
-  over with an ibis in it, and a timber plinth with a brass plaque (all invented). Tap anything for a plaque
-  saying what it is (a named place, a building and its rough height, a house in a character area, a mapped
-  tree, the river, the suburb and its bin day); the Spotted chip opens a guide to twenty things to find,
+  over with an ibis in it, and a timber plinth with a brass plaque (all invented). The Spotted chip opens a guide to twenty things to find,
   ticked off as you zoom in on them and kept on the device.
 - Sky and night (done): a sky over the model, seen when you tilt down to the horizon. Pale blue by day with a few
   clouds; at sunset a deep orange band on the horizon to the west, gold toward the sun, the clouds left by the storm
