@@ -16,7 +16,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   timetable for an ordinary Wednesday. Scrub the clock, pause it, or change its speed.
 - Phase 4 (done): the sun follows its real path, with night lights after dark; tap a vehicle to follow it; place labels; raised bridges and a
   Story Bridge model; decorative cars and walkers.
-- Phase 5 (done, since taken out): a Live button swapped the timetable for real vehicle positions.
+- Phase 5 (since taken out): a Live button swapped the timetable for real vehicle positions.
 
 - Flood button (done): fills Brisbane City Council's mapped outlines of the 1974, 2011 and 2022
   floods, rising lowest ground first. A picture of what happened, not a flood model. While a flood
@@ -156,18 +156,6 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   flyover stays on the street, and they vanish only in tunnels and under roofs. The heights are
   invented (OpenStreetMap says which way goes over which, not how high); the order is real.
 
-## Live positions
-
-The Live button has been taken out of the app, so nothing on the page uses these any more; the
-pieces are still in the repository. Translink's live feeds send no cross-origin header, so a web
-page cannot read them directly.
-
-- By default the app reads a snapshot that `.github/workflows/live.yml` publishes to the
-  `live` branch about every 5 minutes (GitHub often runs schedules late). The app shows its age.
-- For truly live positions, refreshed every 15 seconds, deploy `worker.js` as a free
-  Cloudflare Worker and open the app once with `?proxy=<worker address>`. The address is
-  remembered on that device; `?proxy=off` forgets it.
-
 ## Run it
 
 Needs Python 3.9+ and one package.
@@ -218,8 +206,6 @@ GitHub's servers. It is set up for a public repository.
 | `app.html` | The 3D diorama (three.js r128 from cdnjs). |
 | `bake_gtfs.py` | Turns the Translink GTFS timetable into vehicle paths and timings (`data/tiny_transit.json`). |
 | `bake_flood.py` | Rasterises the council's historic flood outlines and open terrain tiles onto a 20 m grid (`data/tiny_flood.json`). |
-| `relay_live.py` | Reads Translink's live feeds and writes the snapshot the Live button uses. |
-| `worker.js` | Optional Cloudflare Worker relay for truly live positions. |
 | `build_preview.py` | Packs each page with the baked map into one HTML file in `dist/`. |
 | `.github/workflows/bake.yml` | Runs fetch, bake and pack on GitHub Actions. |
 | `tests/test_bake.py` | 30 checks on made-up data. Run after changing `bake.py`. |

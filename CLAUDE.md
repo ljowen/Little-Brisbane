@@ -5,7 +5,7 @@
   runs `.github/workflows/bake.yml`, which bakes the map and deploys the site to GitHub Pages.
 - If a session is set up on another branch, still push the finished work to `main`
   (`git push origin HEAD:main`, fast-forward only; never force-push `main`).
-- `baked` and `live` are written by the workflows. Don't commit to them by hand.
+- `baked` is written by the bake workflow. Don't commit to it by hand.
 - Other sessions push to `main` all the time. Merge `origin/main` before you start and again just before you push,
   and run the smoke test after that last merge (see below), not only before it: a clean merge can still break.
 

@@ -184,7 +184,6 @@
     <li>Spotted opens a guide to twenty things to find. Zoom in on one to tick it off; your ticks stay on this device.</li>
     <li>Drag the clock to see another time of day.</li>
     <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b>, <b>?trees=off</b>, <b>?yards=off</b>, <b>?terrain=off</b>, <b>?reflect=off</b> or <b>?detail=low</b> if it runs slowly.</li>
-    <li>Live swaps the timetable for where ferries, trains, Metro and buses really are. Without a relay of your own it is a snapshot a few minutes old.</li>
     <li>Sound turns on the birds, the cicadas, the rain, the thunder, the mowers and, after 7 pm, the music in the Valley and West End, which you hear only when you are close to the party. Zoom in to hear more; each sound comes from where it is on the map.</li>
   </ul>
   <h3>What is real</h3>
@@ -1850,41 +1849,6 @@ function builders(map) {
   return { W, H, flatPolys, ribbons, land, buildings, treeSpots, yardSpots, bridges, storyBridge, famousBridges, track, paint, chains };
 }
 
-// Minimal GTFS-realtime reader: just the vehicle positions.
-function readFeed(buf) {
-  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), text = new TextDecoder();
-  let pos = 0;
-  const varint = () => { let r = 0, s = 1, b; do { b = buf[pos++]; r += (b & 127) * s; s *= 128; } while (b & 128); return r; };
-  const each = (end, cb) => {
-    while (pos < end) {
-      const tag = varint(), f = Math.floor(tag / 8), w = tag & 7;
-      if (w === 0) cb(f, varint());
-      else if (w === 2) { const len = varint(), a = pos; cb(f, a, a + len); pos = a + len; }
-      else if (w === 5) { cb(f, pos); pos += 4; }
-      else if (w === 1) { cb(f, pos); pos += 8; }
-      else throw new Error("unreadable feed");
-    }
-  };
-  const str = (a, b) => text.decode(buf.subarray(a, b));
-  const out = [];
-  each(buf.length, (f, a, b) => {
-    if (f !== 2) return;                                         // FeedEntity
-    const v = { id: "", route: "", trip: "", label: "", lat: NaN, lon: NaN, bearing: NaN, time: 0 };
-    pos = a; each(b, (f2, a2, b2) => {
-      if (f2 === 1) v.id = str(a2, b2);
-      if (f2 !== 4) return;                                      // VehiclePosition
-      pos = a2; each(b2, (f3, a3, b3) => {
-        if (f3 === 5) v.time = a3;
-        else if (f3 === 1) { pos = a3; each(b3, (f4, a4, b4) => { if (f4 === 1) v.trip = str(a4, b4); else if (f4 === 5) v.route = str(a4, b4); }); }
-        else if (f3 === 2) { pos = a3; each(b3, (f4, a4) => { if (f4 === 1) v.lat = view.getFloat32(a4, true); else if (f4 === 2) v.lon = view.getFloat32(a4, true); else if (f4 === 3) v.bearing = view.getFloat32(a4, true); }); }
-        else if (f3 === 8) { pos = a3; each(b3, (f4, a4, b4) => { if (f4 === 1) v.id = str(a4, b4) || v.id; else if (f4 === 2) v.label = str(a4, b4); }); }
-      });
-    });
-    if (v.lat === v.lat && v.lon === v.lon) out.push(v);
-  });
-  return out;
-}
-
 // ---------- vehicles that follow the timetable ----------
 // Sizes are about twice real life so they read at model scale.
 const KIND = {                                                 // real sizes in metres
@@ -2011,15 +1975,6 @@ function makeFleet(transit, map, scene, heights) {
     m.setMatrixAt(i, mat.compose(pos, quat, scl)); m.setColorAt(i, colour); used[slot] = i + 1;
     return true;
   }
-  function placeFree(mode, px, pz, dx, dz, len, high, wide, y, colour) {
-    len *= TOY; high *= TOY; wide *= TOY;
-    const m = meshes[mode], i = used[mode];
-    if (i >= m.instanceMatrix.count) return false;
-    pos.set(px, y + groundAt(px, pz) + high / 2, pz);
-    quat.setFromAxisAngle(UP, Math.atan2(-dz, dx)); scl.set(len, high, wide);
-    m.setMatrixAt(i, mat.compose(pos, quat, scl)); m.setColorAt(i, colour); used[mode] = i + 1;
-    return true;
-  }
   // --- keeping vehicles apart ---
   // Each vehicle keeps to one side of its line (trains and Metro to the left, as on Queensland's
   // network; ferries to starboard), so opposite directions pass side by side. Vehicles heading the
@@ -2078,80 +2033,9 @@ function makeFleet(transit, map, scene, heights) {
     }
   }
 
-  // --- live positions: snap each reported vehicle to the nearest track or river path it could be on ---
-  const byRoute = {}, byMode = { ferry: new Set(), rail: new Set(), metro: new Set(), bus: new Set() }, colourOf = {};
-  for (const p of patterns) { (byRoute[p.name] || (byRoute[p.name] = new Set())).add(p.path); byMode[p.mode].add(p.path); colourOf[p.name] = p.colour; }
-  function snap(mode, name, x, z) {
-    let best = null, bestD = 75 * 75;
-    for (const path of byRoute[name] || byMode[mode] || []) {
-      for (let i = 0; i < path.n - 1; i++) {
-        const ax = path.x[i], az = path.z[i], dx = path.x[i + 1] - ax, dz = path.z[i + 1] - az, seg = dx * dx + dz * dz;
-        const t = seg ? Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / seg)) : 0;
-        const d2 = (ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2;
-        if (d2 < bestD) { bestD = d2; best = { path, d: path.cum[i] + t * Math.sqrt(seg) }; }
-      }
-    }
-    return best;
-  }
-  const state = new Map();
-  const hash = str => { let h = 7; for (let i = 0; i < str.length; i++) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0; return (h >>> 0) + 1; };
-  // list: [[mode, route, label, lat, lon], ...]. glide: seconds to slide from the last known spot.
-  function setLive(list, now, glide) {
-    const seen = new Set();
-    for (const [mode, name, label, lat, lon] of list) {
-      if (!KIND[mode]) continue;
-      const x = (lon - map.meta.bbox[1]) / (map.meta.bbox[3] - map.meta.bbox[1]) * W - W / 2;
-      const z = H / 2 - (lat - map.meta.bbox[0]) / (map.meta.bbox[2] - map.meta.bbox[0]) * H;
-      if (Math.abs(x) > W / 2 || Math.abs(z) > H / 2) continue;
-      const key = mode + "|" + name + "|" + label; seen.add(key);
-      const hit = snap(mode, name, x, z), old = state.get(key);
-      const v = old || { key, id: hash(key), mode, dir: 1, p: { mode, name, label, live: true } };
-      if (old) { v.x0 = v.x; v.z0 = v.z; v.d0 = old.path && hit && old.path === hit.path ? v.d : null; }
-      v.path = hit ? hit.path : null; v.d1 = hit ? hit.d : 0;
-      v.x1 = hit ? null : x; v.z1 = hit ? null : z;
-      if (!hit) { v.tx = x; v.tz = z; }
-      if (v.d0 != null && Math.abs(v.d1 - v.d0) > 4) v.dir = v.d1 > v.d0 ? 1 : -1;
-      if (!old || v.d0 == null) { v.d0 = v.d1; v.x0 = x; v.z0 = z; }
-      v.t0 = now; v.glide = old ? glide * 1000 : 1;
-      state.set(key, v);
-    }
-    for (const key of [...state.keys()]) if (!seen.has(key)) state.delete(key);
-  }
-  const ferryBlue = new THREE.Color(KIND.ferry.colour);
   // Two CityCats are painted all over: one all blue, one all orange.
   const SPECIAL = [new THREE.Color("#3f7fd6"), new THREE.Color("#f08a3c")];
   for (const c of SPECIAL) c.special = true;
-  const special = key => { let h = 0; for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) | 0; h = Math.abs(h) % 9; return h < 2 ? SPECIAL[h] : null; };
-  function updateLive(now) {
-    for (const mode in KIND) { used[mode] = 0; counts[mode] = 0; } used.ferryAll = 0;
-    let n = 0; const free = [];
-    for (const v of state.values()) {
-      const kind = KIND[v.mode], f = Math.min(1, (now - v.t0) / v.glide), e = f * f * (3 - 2 * f);
-      v.colour = v.mode === "ferry" ? (special(v.label || v.id) || ferryBlue) : (colourOf[v.p.name] || (colourOf[v.p.name] = new THREE.Color(kind.colour)));
-      counts[v.mode]++;
-      if (v.path) { v.d = v.d0 + (v.d1 - v.d0) * e; queue[n++] = v; }
-      else { v.e = e; free.push(v); }
-    }
-    drawQueue(n);
-    for (const v of free) {                                    // off every known path: draw it where it was reported
-      const kind = KIND[v.mode], x = v.x0 + (v.tx - v.x0) * v.e, z = v.z0 + (v.tz - v.z0) * v.e;
-      let dx = v.tx - v.x0, dz = v.tz - v.z0; const len = Math.hypot(dx, dz); if (len < 3) { dx = 1; dz = 0; } else { dx /= len; dz /= len; }
-      v.x = x; v.z = z;
-      if (v.mode === "ferry") {
-        placeFree("ferry", x, z, dx, dz, kind.len, kind.high, kind.wide, kind.y, body.ferry);
-        placeFree("ferry", x, z, dx, dz, kind.len * 0.55, kind.high * 1.9, kind.wide * 0.7, kind.y + kind.high * 0.6, v.colour);
-      } else for (let c = 0; c < kind.cars; c++)
-        placeFree(v.mode, x - dx * c * (kind.len + kind.gap) * TOY, z - dz * c * (kind.len + kind.gap) * TOY, dx, dz, kind.len, kind.high, kind.wide, kind.y,
-                  c === 0 || v.mode === "metro" ? v.colour : body[v.mode]);
-      live[nLive++] = v;
-    }
-    for (const mode of Object.keys(KIND).concat(meshes.ferryAll ? ["ferryAll"] : [])) {
-      const m = meshes[mode]; m.count = used[mode] || 0;
-      m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    }
-    live.length = nLive;
-    return counts;
-  }
   const lower = (a, v) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; } return lo; };
   const counts = { ferry: 0, rail: 0, metro: 0, bus: 0 }, live = [];   // live: every vehicle on the map this frame
   let nLive = 0;
@@ -2183,7 +2067,7 @@ function makeFleet(transit, map, scene, heights) {
     live.length = nLive;
     return counts;
   }
-  return { update, updateLive, setLive, live, meshes, day: transit.meta.day || "Weekday" };
+  return { update, live, meshes, day: transit.meta.day || "Weekday" };
 }
 
 // ---------- shapes ----------
@@ -5746,9 +5630,8 @@ function makeTraffic(map, scene, B) {
 }
 
 // ---------- planes and ships ----------
-// Decoration by default: planes use the real runways and ships the real river mouth, but the movements
-// are invented. With your own relay (worker.js) and Live switched on, the planes are real ones.
-function makeAir(map, scene, B, worldOf, getProxy) {
+// Decoration: planes use the real runways and ships the real river mouth, but the movements are invented.
+function makeAir(map, scene, B, worldOf) {
   const box = new THREE.BoxGeometry(1, 1, 1), m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(),
         scl = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), off = new THREE.Vector3(), col = new THREE.Color();
   const mesh = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), 360);
@@ -5802,33 +5685,6 @@ function makeAir(map, scene, B, worldOf, getProxy) {
       plane(a[0] + hx * s, groundAt(a[0], a[1]) + 1.5 + 4 * S + y, a[1] + hz * s, hx, hz, TAILS[k % TAILS.length]);
     }
   }
-  // Real aircraft, only through a relay: reported every ten seconds and moved along their track in between.
-  const real = { list: [], at: 0, busy: false, ok: false };
-  async function pollPlanes() {
-    const proxy = getProxy();
-    if (!proxy || real.busy) return;
-    real.busy = true;
-    try {
-      const r = await fetch(proxy + (proxy.includes("?") ? "&" : "?") + "feed=Planes", { cache: "no-store" });
-      if (!r.ok) throw new Error("relay said " + r.status);
-      const doc = await r.json();
-      real.list = (doc.ac || doc.aircraft || []).filter(a => typeof a.lat === "number" && typeof a.lon === "number").map(a => {
-        const w = worldOf(a.lat, a.lon), tr = (a.track || a.true_heading || 0) * Math.PI / 180;
-        return { x: w[0], z: w[1], hx: Math.sin(tr), hz: -Math.cos(tr), v: (a.gs || 0) * 0.5144,
-                 y: typeof a.alt_baro === "number" ? Math.max(0, a.alt_baro * 0.3048) : 0, climb: (a.baro_rate || 0) * 0.00508 };
-      });
-      real.at = performance.now(); real.ok = true;
-    } catch (e) { real.ok = false; }
-    real.busy = false;
-  }
-  function realPlanes() {
-    const now = performance.now();
-    if (now - real.at > 10000) pollPlanes();
-    if (!real.ok) return false;
-    const dt = (now - real.at) / 1000;
-    for (const a of real.list) plane(a.x + a.hx * a.v * dt, 1.5 + 4 * S + Math.max(0, a.y + a.climb * dt), a.z + a.hz * a.v * dt, a.hx, a.hz, TAILS[0]);
-    return true;
-  }
 
   // Ships: container ships working the lower river, below the Gateway bridges where the real ones are.
   let lane = null;
@@ -5853,10 +5709,10 @@ function makeAir(map, scene, B, worldOf, getProxy) {
     }
   }
   return {
-    real, count: () => n, last: () => [pos.x, pos.y, pos.z],
-    update(t, night, live) {
+    count: () => n, last: () => [pos.x, pos.y, pos.z],
+    update(t, night) {
       n = 0;
-      if (!(live && getProxy() && realPlanes()) && !live) fakePlanes(t);
+      fakePlanes(t);
       ships(t);
       mesh.count = n; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.material.emissive.setScalar(0.35 * night);
@@ -8429,7 +8285,7 @@ async function start(map, transit, flood) {
     if (v) {
       const where = v.p.head || v.p.long;
       $("followText").innerHTML = "<b></b> "; $("followText").firstChild.textContent = MODE[v.p.mode] + " " + v.p.name;
-      $("followText").append(v.p.live ? (v.p.label ? "· " + v.p.label + " " : "") + "· live" : where ? "to " + where.replace(/^to /i, "") : "");
+      $("followText").append(where ? "to " + where.replace(/^to /i, "") : "");
     }
     invalidate();
   }
@@ -8504,7 +8360,7 @@ async function start(map, transit, flood) {
     queued = false;
     const t0 = performance.now();
     renderer.info.reset();
-    if (fleet) { showFleet(LIVE.on && LIVE.ready ? fleet.updateLive(performance.now()) : fleet.update(clock.t)); track(); }
+    if (fleet) { showFleet(fleet.update(clock.t)); track(); }
     if (traffic) {
       const nowMs = performance.now(), dtw = clock.playing ? Math.min(0.1, (nowMs - (render.last || nowMs)) / 1000) : 0;
       render.last = nowMs; if (sights) sights.begin();
@@ -8527,7 +8383,7 @@ async function start(map, transit, flood) {
     WATER.u.uTime.value = wallNow;
     if (TIDE.mesh) TIDE.mesh.visible = TIDE.update(clock.t) > 0.02;
     if (FLOOD.step) FLOOD.step(t0);
-    if (air) air.update(clock.t, night, LIVE.on);
+    if (air) air.update(clock.t, night);
     if (sights) sights.update(night, view, clock.t);
     if (boats) boats.update(view, clock.t, clock.playing);
     if (ponds) ponds.update(view, clock.t, wallNow);
@@ -8713,7 +8569,7 @@ async function start(map, transit, flood) {
     } catch (e) { broke("Flood data not usable", e); $("floodBtn").style.display = "none"; }
   } else $("floodBtn").style.display = "none";
 
-  try { air = makeAir(map, scene, B, worldOf, () => proxy); } catch (e) { broke("No planes or ships", e); }
+  try { air = makeAir(map, scene, B, worldOf); } catch (e) { broke("No planes or ships", e); }
   if (DETAIL) { try { sights = makeSights(map, scene, B, worldOf); } catch (e) { broke("No sights", e); } }
   try { markers = makeMarkers(map, scene); } catch (e) { broke("No art markers", e); }
   if (DETAIL) { try { streets = makeStreets(map, scene, B, addChunked); } catch (e) { broke("No street lights or power lines", e); } }
@@ -8762,71 +8618,12 @@ async function start(map, transit, flood) {
     if (!riverfire) return;
     $("fireBtn").setAttribute("aria-pressed", on); $("fireCard").style.display = on ? "flex" : "none";
     if (on) {
-      if (LIVE.on) setLive(false);
       clock.t = 19.2 * 3600; clock.minute = -1; clock.speed = 1; $("speed").textContent = "1×"; showClock();   // just after dark
       setFollow(null); Object.assign(view, { tx: riverfire.centre[0], tz: riverfire.centre[1], dist: 2900, yaw: 0.85, pitch: 0.42 });
       riverfire.start();
     } else riverfire.stop();
   };
   if (riverfire) { $("fireBtn").onclick = () => setFire(!riverfire.active); $("fireStop").onclick = () => setFire(false); } else $("fireBtn").style.display = "none";
-
-  // ---------- live positions ----------
-  // Translink's feeds cannot be read from a web page directly. Two ways in:
-  //   1. your own relay (see worker.js): truly live, refreshed every 15 seconds;
-  //   2. the snapshot this project's GitHub workflow publishes: a few minutes old.
-  const SNAPSHOT = "https://raw.githubusercontent.com/ljowen/Tiny-Brisbane-/live/live.json";
-  let proxy = "";
-  try {
-    const asked = QUERY.get("proxy");
-    if (asked === "off") localStorage.removeItem("tinyBrisbaneProxy");
-    else if (asked && /^https:\/\//.test(asked)) localStorage.setItem("tinyBrisbaneProxy", asked);
-    proxy = localStorage.getItem("tinyBrisbaneProxy") || "";
-  } catch (e) { /* private browsing: no saved relay */ }
-  const LIVE = {
-    on: false, ready: false, note: "", asOf: 0, timer: 0,
-    age() {
-      const s = Math.max(0, Math.round(Date.now() / 1000 - LIVE.asOf));
-      return s < 90 ? s + " s ago" : Math.round(s / 60) + " min ago";
-    },
-  };
-  async function pollLive() {
-    if (!LIVE.on) return;
-    let list = null, asOf = 0, glide = 2;
-    try {
-      if (proxy) {
-        list = []; glide = 15;
-        for (const [mode, feed] of [["ferry", "Ferry"], ["rail", "Rail"], ["metro", "Bus"]]) {
-          const r = await fetch(proxy + (proxy.includes("?") ? "&" : "?") + "feed=" + feed, { cache: "no-store" });
-          if (!r.ok) throw new Error("relay said " + r.status);
-          for (const v of readFeed(new Uint8Array(await r.arrayBuffer()))) {
-            const name = v.route.split("-")[0];
-            if (mode === "metro" && name !== "M1" && name !== "M2") continue;
-            list.push([mode, name, v.label, v.lat, v.lon]); asOf = Math.max(asOf, v.time);
-          }
-        }
-      } else {
-        const r = await fetch(SNAPSHOT + "?t=" + Math.floor(Date.now() / 30000), { cache: "no-store" });
-        if (!r.ok) throw new Error("no snapshot yet");
-        const doc = await r.json(); list = doc.vehicles; asOf = doc.asOf;
-      }
-      if (!LIVE.on) return;
-      if (Date.now() / 1000 - asOf > 45 * 60) throw new Error("stale");
-      fleet.setLive(list, performance.now(), glide);
-      LIVE.asOf = asOf; LIVE.ready = true; LIVE.note = "";
-    } catch (e) {
-      if (!LIVE.ready) { setLive(false); LIVE.note = "Live positions are not available right now."; setTimeout(() => { LIVE.note = ""; invalidate(); }, 8000); }
-    }
-    invalidate();
-    if (LIVE.on) LIVE.timer = setTimeout(pollLive, proxy ? 15000 : 60000);
-  }
-  function setLive(on) {
-    if (!fleet) return;
-    LIVE.on = on; LIVE.ready = false; clearTimeout(LIVE.timer);
-    $("scrub").disabled = on; $("speed").disabled = on;
-    if (follow.id >= 0) setFollow(null);
-    if (on) { LIVE.note = ""; if (!clock.playing) setPlaying(true); clock.t = brisbaneNow(); clock.minute = -1; pollLive(); }
-    invalidate();
-  }
 
   // ---------- the clock ----------
   const SPEEDS = [1, 20, 120];
@@ -8844,13 +8641,13 @@ async function start(map, transit, flood) {
   function showFleet(c) {
     const part = (n, one, many) => n + " " + (n === 1 ? one : many);
     const what = part(c.ferry, "ferry", "ferries") + " · " + part(c.rail, "train", "trains") + " · " + c.metro + " Metro" + (c.bus ? " · " + part(c.bus, "bus", "buses") : "");
-    const text = LIVE.on ? (LIVE.ready ? "Live · " + what + " · " + LIVE.age() : LIVE.note || "Live · looking for vehicles…") : (LIVE.note ? LIVE.note + " " : "") + fleet.day + " timetable · " + what;
+    const text = fleet.day + " timetable · " + what;
     if (text !== fleetText) { fleetText = text; $("fleet").textContent = text; }
   }
   function tick(now) {
     if (!clock.playing) return;
     const dt = Math.min(0.25, (now - clock.last) / 1000); clock.last = now;
-    clock.t = LIVE.on ? brisbaneNow() : (clock.t + dt * clock.speed) % 86400;
+    clock.t = (clock.t + dt * clock.speed) % 86400;
     showClock();
     // At real speed nothing moves a pixel per frame, so draw less often and save battery.
     invalidate();
@@ -9196,7 +8993,7 @@ async function start(map, transit, flood) {
     invalidate();
     return { x, z, hour: v.hour };
   };
-  window.tinyBrisbane = { health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, setFollow, pick, weather, LIVE, FLOOD, worldOf, HOME, air,
+  window.tinyBrisbane = { health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, setFollow, pick, weather, FLOOD, worldOf, HOME, air,
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
