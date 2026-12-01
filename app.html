@@ -4494,7 +4494,8 @@ function makeAfl(map, scene, worldOf) {
   ball.castShadow = true; scene.add(ball);
 
   const canvas = document.createElement("canvas"); canvas.width = 640; canvas.height = 200;
-  const { group: board, tex } = mountBoard(scene, F, RU + 22, 36, 30, canvas);
+  // Out behind the end of the ground, the outer roof is nearly 50 m up: the board stands clear above it, its legs through the roof.
+  const { group: board, tex } = mountBoard(scene, F, RU + 22, 52, 30, canvas);
   const score = [[0, 0], [0, 0]];                               // goals and behinds
   const pts = t => score[t][0] * 6 + score[t][1];
   const drawBoard = () => {
