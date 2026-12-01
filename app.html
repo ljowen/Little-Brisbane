@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#ebe5d6">
 <title>Tiny Brisbane</title>
+<!-- Comic Neue: for the plaque, on devices without Comic Sans -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&display=swap">
 <style>
   :root {
     color-scheme: light;
@@ -7721,15 +7724,22 @@ async function start(map, transit, flood) {
     const plinth = add(new THREE.BoxGeometry(W + 700, 260, H + 700), wood, false, true); plinth.position.y = -71 - 130; plinth.updateMatrix();
     const lip = add(new THREE.BoxGeometry(W + 900, 60, H + 900), dark, false, true); lip.position.y = -71 - 260 - 30; lip.updateMatrix();
     const c = document.createElement("canvas"); c.width = 1024; c.height = 256;
-    const g = c.getContext("2d"), brass = g.createLinearGradient(0, 0, 0, 256);
-    brass.addColorStop(0, "#e9cf8a"); brass.addColorStop(0.45, "#c79d4f"); brass.addColorStop(1, "#9c7535");
-    g.fillStyle = brass; g.fillRect(0, 0, 1024, 256);
-    g.strokeStyle = "rgba(70, 48, 18, .55)"; g.lineWidth = 6; g.strokeRect(14, 14, 996, 228);
-    g.fillStyle = "#4a3415"; g.textAlign = "center";
-    g.font = "700 76px Georgia, 'Times New Roman', serif"; g.fillText("TINY BRISBANE", 512, 112);
-    g.font = "italic 36px Georgia, 'Times New Roman', serif"; g.fillText("Meanjin · a Wednesday in November, from open data", 512, 180);
-    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(3200, 800), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }));
-    plaque.position.set(0, -71 - 130, H / 2 + 350 + 2); scene.add(plaque);
+    const g = c.getContext("2d"), FACE = "700 88px 'Comic Sans MS', 'Comic Sans', 'Comic Neue', 'Chalkboard SE', cursive";
+    const engrave = () => {
+      const brass = g.createLinearGradient(0, 0, 0, 256);
+      brass.addColorStop(0, "#e9cf8a"); brass.addColorStop(0.45, "#c79d4f"); brass.addColorStop(1, "#9c7535");
+      g.fillStyle = brass; g.fillRect(0, 0, 1024, 256);
+      g.strokeStyle = "rgba(70, 48, 18, .55)"; g.lineWidth = 6; g.strokeRect(14, 14, 996, 228);
+      g.fillStyle = "#4a3415"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.font = FACE; g.fillText("Little Brisvegas (2026)", 512, 132, 940);   // Comic Sans, or Comic Neue (a web font) where there is none
+    };
+    engrave();
+    // It stands on the floor in front of the plinth's lip, leaning back a little like a sign in a museum, so the lip
+    // never cuts across it.
+    const plaqueTex = new THREE.CanvasTexture(c);
+    if (document.fonts) document.fonts.load(FACE, "Little Brisvegas").then(() => { engrave(); plaqueTex.needsUpdate = true; invalidate(); }).catch(() => {});   // once the web font is in
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(2800, 700), new THREE.MeshLambertMaterial({ map: plaqueTex }));
+    plaque.rotation.x = -0.15; plaque.position.set(0, -71 - 260 - 60 + 350 * Math.cos(0.15), H / 2 + 450 + 10 + 350 * Math.sin(0.15)); scene.add(plaque);
   }
   await loadStep("Laying the land and the river…");
   const ground = B.land(0);
@@ -8911,6 +8921,7 @@ async function start(map, transit, flood) {
   // at: [lat, lon], or where(): [x, z] or [x, z, yaw] in world metres for things placed by the code; hour: the clock.
   const near = (list, pick) => { const c = worldOf(-27.4698, 153.0251); let best = null, bd = 1e18; for (const p of list || []) { if (pick && !pick(p)) continue; const d = (p.x - c[0]) ** 2 + (p.z - c[1]) ** 2; if (d < bd) { bd = d; best = p; } } return best && [best.x, best.z]; };
   const VIEWS = {
+    plaque: { where: () => [0, H / 2, 0], dist: 6000, pitch: 0.62, hour: 11 },
     city: { at: [-27.4698, 153.0251], dist: 2600, pitch: 0.55, yaw: 0.6, hour: 12 },
     "city at night": { at: [-27.4698, 153.0251], dist: 2200, pitch: 0.5, yaw: 0.6, hour: 20.5 },
     storm: { at: [-27.47, 153.0], dist: 3200, pitch: 0.4, yaw: 1.2, hour: 15.9 },
