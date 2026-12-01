@@ -219,7 +219,9 @@ GitHub's servers. It is set up for a public repository.
 | `worker.js` | Optional Cloudflare Worker relay for truly live positions. |
 | `build_preview.py` | Packs each page with the baked map into one HTML file in `dist/`. |
 | `.github/workflows/bake.yml` | Runs fetch, bake and pack on GitHub Actions. |
-| `tests/test_bake.py` | 22 checks on made-up data. Run after changing `bake.py`. |
+| `tests/test_bake.py` | 30 checks on made-up data. Run after changing `bake.py`. |
+| `tests/check_baked.py` | Compares a bake with the last one and flags layers that went missing, emptied or shrank. The bake workflow runs it. |
+| `tests/smoke.js` | Loads the app in headless Chromium with `?strict`: fails on errors or a broken or missing part (`tinyBrisbane.health()`), runs the clock through the day, and photographs every named view (`tinyBrisbane.goto()`). `node tests/smoke.js --out <folder>`. |
 
 ## Status
 

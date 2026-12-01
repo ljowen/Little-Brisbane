@@ -13,7 +13,7 @@ on:
         default: false
   push:
     branches: [main, greater, houses, trees, paths, houses2, terrain, extras, sights, twin, style, heroes, fixes]
-    paths: [config.py, fetch_osm.py, fetch_pbf.py, fetch_council_trees.py, fetch_council_extras.py, fetch_art.py, fetch_heritage.py, fetch_overture.py, bake.py, bake_gtfs.py, bake_flood.py, fetch_sounds.py, 'sounds_src/**', preview.html, app.html, build_preview.py, .github/workflows/bake.yml]
+    paths: [tests/check_baked.py, config.py, fetch_osm.py, fetch_pbf.py, fetch_council_trees.py, fetch_council_extras.py, fetch_art.py, fetch_heritage.py, fetch_overture.py, bake.py, bake_gtfs.py, bake_flood.py, fetch_sounds.py, 'sounds_src/**', preview.html, app.html, build_preview.py, .github/workflows/bake.yml]
 
 permissions:
   contents: write      # push results to the 'baked' branch
@@ -212,6 +212,24 @@ jobs:
           pip install -q numpy pillow
           python3 -u bake_flood.py 2>&1 | tee flood_log.txt
 
+      # Compare the new bake with the last published one: a layer the app reads that is missing, empty or a third smaller
+      # is flagged in the run's summary and in check_log.txt on the 'baked' branch. It is a warning: it does not stop the deploy.
+      - name: Check the bake against the last one
+        if: always() && hashFiles('data/tiny_brisbane.json') != ''
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          BRANCH=${{ github.ref == 'refs/heads/main' && 'baked' || 'baked-greater' }}
+          mkdir -p prev
+          if git fetch -q --no-tags --depth=1 origin "$BRANCH"; then
+            for f in tiny_brisbane.json tiny_transit.json tiny_flood.json; do git show "FETCH_HEAD:$f" > "prev/$f" 2>/dev/null || rm -f "prev/$f"; done
+          fi
+          python3 tests/check_baked.py data prev | tee check_log.txt
+          status=$?
+          cat check_log.txt >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
       # The app's sound recordings, from Wikimedia Commons; cached, so Commons is only asked when the list changes.
       - name: Restore the sounds
         uses: actions/cache/restore@v4
@@ -248,7 +266,7 @@ jobs:
         if: always()
         run: |
           mkdir -p dist
-          cp fetch_log.txt bake_log.txt gtfs_log.txt flood_log.txt trees_log.txt overture_log.txt extras_log.txt dist/ 2>/dev/null || true
+          cp fetch_log.txt bake_log.txt gtfs_log.txt flood_log.txt trees_log.txt overture_log.txt extras_log.txt check_log.txt dist/ 2>/dev/null || true
           ls -la dist data/raw 2>/dev/null > dist/files.txt || true
 
       - name: Report
