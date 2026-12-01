@@ -323,6 +323,7 @@ let TOY = 1;
 // in bits 3-4 (1 a character-house area, 2 a pre-1911 site, 3 a commercial character building), and bit 7 set on
 // a wing of the building listed just before it. i is an offset into the rects (a multiple of 6).
 let KINDS = null;
+let BREW_TANKS = [];                                           // the XXXX brewery's tanks, taken out of the buildings to be drawn round: [x, z, radius, height]
 const RAIDS = new Map();                                       // house → where its bin has gone over with an ibis in it (for the spotter's guide)
 const kindAt = i => KINDS ? KINDS[i / 6] : 0;
 const isWing = i => (kindAt(i) & 128) !== 0;
@@ -2660,16 +2661,31 @@ function makeSights(map, scene, B, worldOf) {
     m.castShadow = true; m.receiveShadow = true; scene.add(m);
   }
 
-  // --- the brewery at Milton: fermenting tanks and the old brick chimney ---
-  const brewAt = worldOf(-27.46905, 152.99830);
-  if (inMap(brewAt)) {
-    const k = Kit(), gy = groundAt(brewAt[0], brewAt[1]);
-    for (let i = 0; i < 4; i++) {
-      k.add(new THREE.CylinderGeometry(3.6, 3.6, 15, 12).translate(i * 8.5 - 13, 7.5, 0), "#d3dae0");
-      k.add(new THREE.ConeGeometry(3.6, 3, 12).translate(i * 8.5 - 13, 16.5, 0), "#bcc6ce");
+  // --- the brewery at Milton: the tank farm and a brick chimney ---
+  // OpenStreetMap maps the brewery's tanks by Milton Road; the ones the bake keeps are taken out of the buildings at
+  // load (BREW_TANKS) and stand here round, with silver tops. The chimney is placed by eye on the site.
+  const farm = worldOf(-27.4677, 153.0044);
+  let brewery = null;
+  if (inMap(farm)) {
+    const k = Kit(); let n = 0, sx = 0, sz = 0;
+    for (const [x, z, r, h] of BREW_TANKS) {
+      const gy = groundAt(x, z);
+      k.add(new THREE.CylinderGeometry(r, r, h, 14).translate(x, gy + h / 2, z), "#d3dae0");
+      k.add(new THREE.ConeGeometry(r, 1.2, 14).translate(x, gy + h + 0.6, z), "#bcc6ce");
+      n++; sx += x; sz += z;
     }
-    k.add(new THREE.CylinderGeometry(1.7, 2.4, 36, 10).translate(26, 18, 4), "#b9684d").add(new THREE.CylinderGeometry(2.0, 2.0, 2, 10).translate(26, 36, 4), "#f1e6d2");
-    const m = new THREE.Mesh(k.done(), plain); m.position.set(brewAt[0], gy, brewAt[1]); m.castShadow = true; scene.add(m);
+    if (!n) {                                                  // older bakes without the tanks: a few stand-ins
+      for (let i = 0; i < 4; i++) { const x = farm[0] + i * 8.5 - 13, z = farm[1], gy = groundAt(x, z);
+        k.add(new THREE.CylinderGeometry(3.6, 3.6, 15, 12).translate(x, gy + 7.5, z), "#d3dae0").add(new THREE.ConeGeometry(3.6, 3, 12).translate(x, gy + 16.5, z), "#bcc6ce"); }
+      n = 1; sx = farm[0]; sz = farm[1];
+    }
+    // The chimney on the nearest open ground east of the tanks.
+    let cx = sx / n + 26, cz = sz / n;
+    for (let t = 0; t < 40 && (isBuilt(cx, cz) || roadAt(cx, cz) && roadAt(cx, cz).d < roadAt(cx, cz).half + 3); t++) { cx += 3 * Math.cos(t * 2.4); cz += 3 * Math.sin(t * 2.4); }
+    const cy = groundAt(cx, cz);
+    k.add(new THREE.CylinderGeometry(1.7, 2.4, 36, 10).translate(cx, cy + 18, cz), "#b9684d").add(new THREE.CylinderGeometry(2.0, 2.0, 2, 10).translate(cx, cy + 36, cz), "#f1e6d2");
+    const m = new THREE.Mesh(k.done(), plain); m.castShadow = m.receiveShadow = true; scene.add(m);
+    brewery = { tanks: n, chimney: [cx, cz], mesh: m };
   }
 
   // --- dogs: off the lead in the council's dog parks, and out for walks ---
@@ -2719,6 +2735,7 @@ function makeSights(map, scene, B, worldOf) {
   }
 
   return {
+    brewery,
     begin() { nDogs = 0; },
     update(night, view, t) {
       const now = performance.now() / 1000, day = night < 0.5;
@@ -7627,6 +7644,20 @@ async function start(map, transit, flood) {
     KINDS = typeof k === "string" ? Uint8Array.from(atob(k), c => c.charCodeAt(0)) : Uint8Array.from(k);
     if (KINDS.length * 6 !== (map.buildings.rects || []).length) { console.warn("Building kinds do not match the buildings; ignoring them"); KINDS = null; }
   }
+  // The XXXX brewery's tanks come through as small square-ish outlines by Milton Road; take them out here, before the
+  // buildings are drawn, so makeSights can stand them up round.
+  if (map.buildings && map.buildings.polys) {
+    const U = map.meta.unit, Wm = map.meta.size[0] * U, Hm = map.meta.size[1] * U, b = map.meta.bbox;
+    const fx = (153.0044 - b[1]) / (b[3] - b[1]) * Wm - Wm / 2, fz = Hm / 2 - (-27.4677 - b[0]) / (b[2] - b[0]) * Hm;
+    map.buildings.polys = map.buildings.polys.filter(p => {
+      const r = p[1]; if (p.length > 2 || p[0] < 9 || p[0] > 24) return true;
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (let k = 0; k < r.length; k += 2) { x0 = Math.min(x0, r[k]); x1 = Math.max(x1, r[k]); y0 = Math.min(y0, r[k + 1]); y1 = Math.max(y1, r[k + 1]); }
+      const x = (x0 + x1) / 2 * U - Wm / 2, z = Hm / 2 - (y0 + y1) / 2 * U, w = (x1 - x0) * U, d = (y1 - y0) * U;
+      if (Math.hypot(x - fx, z - fz) > 90 || Math.max(w, d) > 10) return true;
+      BREW_TANKS.push([x, z, Math.max(2, Math.min(w, d) / 2 + 0.2), p[0]]); return false;
+    });
+  }
 
   const canvas = $("c");
   let renderer;
@@ -8183,7 +8214,7 @@ async function start(map, transit, flood) {
 
   // Place names, shown only when zoomed in.
   let labelsOn = true;
-  for (const [lat, lon, name] of [[-27.475323, 153.020895, "Wheel of Brisbane"], [-27.4703892, 153.0178783, "The World Turns · Michael Parekowhai, 2011"], [-27.47826, 153.023599, "Streets Beach"], [-27.46905, 152.9983, "XXXX Brewery"],
+  for (const [lat, lon, name] of [[-27.475323, 153.020895, "Wheel of Brisbane"], [-27.4703892, 153.0178783, "The World Turns · Michael Parekowhai, 2011"], [-27.47826, 153.023599, "Streets Beach"], [-27.4674, 153.0052, "XXXX Brewery"],
                                   [-27.47387, 153.0203, "Brisbane sign"], [-27.47906, 153.03005, "Riverstage · a gig from 6:30 pm"],
                                   [-27.4685, 153.0241, "King George Square · a rally at lunchtime"], [-27.46948, 153.05436, "Watermark · Richard Tipping, 2000"]]) {
     const w = worldOf(lat, lon);
@@ -8798,7 +8829,7 @@ async function start(map, transit, flood) {
   spot("meal", "A succulent Chinese meal", "Duncan Street, Fortitude Valley", eggs && eggs.meal, 600);
   spot("sundae", "A strawberry sundae", "At the Showgrounds", ll(-27.4500, 153.0335), 700);
   spot("masts", "The masts on Mt Coot-tha", "Red and white, on the hill to the west", ll(-27.4653, 152.9463), 2500);
-  spot("xxxx", "The XXXX brewery", "Milton, with its old chimney", ll(-27.46905, 152.9983));
+  spot("xxxx", "The XXXX brewery", "Milton, with its old chimney", ll(-27.4674, 153.0052));
   spot("origin", "State of Origin", "Maroon against blue, at Lang Park", ll(-27.4648, 153.0096), 1200);
   spot("gabba", "The Lions at the Gabba", "Woolloongabba", ll(-27.4858, 153.0381), 1200);
   spot("sign", "The BRISBANE sign", "Beside QPAC", ll(-27.47387, 153.0203), 600);
@@ -8857,7 +8888,7 @@ async function start(map, transit, flood) {
     ["cars", true, traffic && traffic.cars && traffic.cars.items.length], ["timetable vehicles", !!transit, fleet && 1],
     ["floods", !!(flood && flood.meta), FLOOD.mesh && 1], ["planes and ships", true, air && 1], ["art markers", true, markers && 1],
     ["cranes", true, cranes && cranes.meshes.length], ["Riverfire", true, riverfire && 1],
-    ["CityCat wakes", DETAIL, wakes && 1], ["local legends", DETAIL, eggs && eggs.labels.length], ["sights", DETAIL, sights && 1],
+    ["CityCat wakes", DETAIL, wakes && 1], ["local legends", DETAIL, eggs && eggs.labels.length], ["sights", DETAIL, sights && 1], ["XXXX brewery tanks", DETAIL, sights && sights.brewery && sights.brewery.tanks],
     ["street lights", DETAIL, streets && 1], ["cricket and climbers", DETAIL, leisure && 1], ["State of Origin", DETAIL, origin && 1],
     ["footy at the Gabba", DETAIL, afl && 1], ["sailing", DETAIL, regattas && 1], ["scooters", DETAIL, litter && 1],
     ["nightlife", DETAIL, nightlife && 1], ["mowers", DETAIL, mowers && 1], ["boats", DETAIL, boats && 1],
@@ -8889,6 +8920,7 @@ async function start(map, transit, flood) {
     "footy at the Gabba": { at: [-27.4858, 153.0381], dist: 420, pitch: 0.6, yaw: 0.6, hour: 14 },
     "the Valley at night": { at: [-27.4570, 153.0345], dist: 320, pitch: 0.6, yaw: 0.6, hour: 22 },
     "rowing at dawn": { at: [-27.4935, 153.0005], dist: 600, pitch: 0.5, yaw: 0.6, hour: 6.5 },
+    "XXXX brewery": { at: [-27.4676, 153.0047], dist: 260, pitch: 0.5, yaw: 0.6, hour: 11 },
     "Kangaroo Point cliffs": { at: [-27.4772, 153.0345], dist: 300, pitch: 0.4, yaw: 4.2, hour: 10 },
     "flying foxes": { at: [-27.505, 153.0], dist: 2600, pitch: 0.45, yaw: 0.6, hour: 18.9 },
     airport: { at: [-27.395, 153.11], dist: 3200, pitch: 0.5, yaw: 0.6, hour: 10 },
