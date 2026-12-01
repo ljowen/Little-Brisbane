@@ -5,7 +5,7 @@ A pocket-sized storybook model of Greater Brisbane that runs on a phone.
 It is a work of art, not a digital twin: a snapshot of the city taken once from open data (the map,
 the timetable, council records) and then kept, living the same day over and over. Nothing needs to
 stay current. The data is only downloaded again when someone asks for it (a manual run of the bake
-workflow with "refresh" ticked); the Live button is an extra on top.
+workflow with "refresh" ticked).
 Live at https://ljowen.github.io/Tiny-Brisbane-/
 
 - Phase 1 (done): bake OpenStreetMap data into one small JSON file, with a 2D preview.
@@ -16,7 +16,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   timetable for an ordinary Wednesday. Scrub the clock, pause it, or change its speed.
 - Phase 4 (done): the sun follows its real path, with night lights after dark; tap a vehicle to follow it; place labels; raised bridges and a
   Story Bridge model; decorative cars and walkers.
-- Phase 5 (done): a Live button swaps the timetable for real vehicle positions.
+- Phase 5 (done, since taken out): a Live button swapped the timetable for real vehicle positions.
 
 - Flood button (done): fills Brisbane City Council's mapped outlines of the 1974, 2011 and 2022
   floods, rising lowest ground first. A picture of what happened, not a flood model. While a flood
@@ -26,8 +26,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - Greater Brisbane (done): the map now runs from Mt Coot-tha to the Port of Brisbane and from the
   airport to Toohey Forest, about 29 km by 27 km. Every building is kept in the centre; outside it
   only large or tall ones, so the suburbs show streets and parks but not houses.
-- Planes and ships: decoration on the real runways and the real lower river. Real aircraft appear
-  in Live mode if you run `worker.js`. No open service offers live ship positions without a key.
+- Planes and ships: decoration on the real runways and the real lower river.
 
 - Trees and traffic lights (done): individually mapped trees (OpenStreetMap, plus the council's
   Sherwood Arboretum collection) with their species where recorded; eucalypt bush, mangrove wetland
@@ -159,7 +158,9 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 
 ## Live positions
 
-Translink's live feeds send no cross-origin header, so a web page cannot read them directly.
+The Live button has been taken out of the app, so nothing on the page uses these any more; the
+pieces are still in the repository. Translink's live feeds send no cross-origin header, so a web
+page cannot read them directly.
 
 - By default the app reads a snapshot that `.github/workflows/live.yml` publishes to the
   `live` branch about every 5 minutes (GitHub often runs schedules late). The app shows its age.
