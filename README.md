@@ -65,6 +65,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - More local life (done): soccer, tennis and lawn bowls on the real pitches, courts and greens
   (OpenStreetMap; juniors after school, tennis early and late, bowls in whites by day and barefoot
   in the evening), kids on the real playgrounds and sausage sizzles at the real park barbecues;
+  a neon POKIES sign at the kerb outside every pub OpenStreetMap knows of (real pubs, invented signs);
   the BRISBANE sign where OpenStreetMap has it beside QPAC, lit in colour at night; Watermark
   (Richard Tipping, 2000), the word FLOOD in red letters half sunk in the ground by the Brisbane Powerhouse; The World Turns
   (Michael Parekowhai, 2011), the bronze elephant upside down against a rock outside GOMA (shaped after a photo); sunbathers on towels on

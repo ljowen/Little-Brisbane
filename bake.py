@@ -37,7 +37,7 @@ of the box. Point lists are flat: [x0, y0, x1, y1, ...].
   heritage   [[x, y, name], ...]                heritage places from Wikipedia's category
   play       cricket: flat [x, y, ...] grounds; piers: flat [x, y, ...]; cliffs: [points, ...]
              pitches: flat [sport, cx, cy, length_m, width_m, angle_deg, ...], sport 0 soccer, 1 tennis, 2 bowls;
-             the angle is the long side's, anticlockwise from east. playgrounds, bbqs: flat [x, y, ...]
+             the angle is the long side's, anticlockwise from east. playgrounds, bbqs, pubs: flat [x, y, ...]
   bins       grid of suburb indexes on 400 m squares, and per suburb [name, weekday (0 Monday), next recycling date, next garden date]
 
 Map data (c) OpenStreetMap contributors, ODbL.
@@ -395,7 +395,7 @@ def pitch_rect(el):
 def play_layer(elements):
     """Cricket grounds, piers, playgrounds and barbecues as points, cliffs as lines, club pitches as rectangles."""
     cricket, piers, cliffs, pier_lines, pier_areas = [], [], [], [], []
-    pitches, playgrounds, bbqs, seen = [], [], [], set()
+    pitches, playgrounds, bbqs, pubs, seen = [], [], [], [], set()
     for el in elements:
         tags = el.get("tags", {})
         if el.get("type") == "way" and tags.get("leisure") == "pitch":
@@ -403,6 +403,12 @@ def play_layer(elements):
             if r and (r[0], r[1] // 20, r[2] // 20) not in seen:  # one pitch mapped twice is drawn once
                 seen.add((r[0], r[1] // 20, r[2] // 20))
                 pitches += r
+            continue
+        if el.get("type") == "node" and tags.get("amenity") == "pub":
+            x, y = proj(el["lat"], el["lon"])
+            if 0 <= x <= WIDTH and 0 <= y <= HEIGHT and ("pub", round(x / 50), round(y / 50)) not in seen:
+                seen.add(("pub", round(x / 50), round(y / 50)))  # a pub mapped as a point and as its building is one pub
+                pubs.extend([q(x), q(y)])
             continue
         if el.get("type") == "node" and (tags.get("leisure") == "playground" or tags.get("amenity") == "bbq"):
             x, y = proj(el["lat"], el["lon"])
@@ -437,9 +443,9 @@ def play_layer(elements):
             if len(pts) >= 4:
                 lines.append(pts)
     print(f"  play: {len(cricket)//2} cricket grounds, {len(piers)//2} piers, {len(lines)} cliff lines, "
-          f"{len(pitches)//6} club pitches, {len(playgrounds)//2} playgrounds, {len(bbqs)//2} barbecues")
+          f"{len(pitches)//6} club pitches, {len(playgrounds)//2} playgrounds, {len(bbqs)//2} barbecues, {len(pubs)//2} pubs")
     return {"cricket": cricket, "piers": piers, "cliffs": lines, "pier_lines": pier_lines, "pier_areas": pier_areas,
-            "pitches": pitches, "playgrounds": playgrounds, "bbqs": bbqs}
+            "pitches": pitches, "playgrounds": playgrounds, "bbqs": bbqs, "pubs": pubs}
 
 
 def dogpark_layer(elements):

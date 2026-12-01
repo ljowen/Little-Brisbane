@@ -19,7 +19,7 @@ FILES = ["tiny_brisbane.json", "tiny_transit.json", "tiny_flood.json"]
 NEEDS = {
     "tiny_brisbane.json": ["meta", "water", "green", "roads", "rail", "ferry", "buildings", "buildings.polys", "labels", "aero",
                            "river", "bush", "wetland", "trees", "tree_types", "signals", "paths", "dogparks", "art", "heritage",
-                           "play", "play.cricket", "play.piers", "play.cliffs", "play.pitches", "play.playgrounds", "play.bbqs",
+                           "play", "play.cricket", "play.piers", "play.cliffs", "play.pitches", "play.playgrounds", "play.bbqs", "play.pubs",
                            "power", "watermask", "bins", "bins.grid", "bins.suburbs"],
     "tiny_transit.json": ["meta", "routes", "paths", "patterns"],
     "tiny_flood.json": ["meta", "mask", "elev", "terrain"],

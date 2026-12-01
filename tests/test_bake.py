@@ -105,6 +105,8 @@ def fixture(folder):
         way(64, [(3600, 300), (3640, 300), (3640, 340), (3600, 340), (3600, 300)], {"leisure": "pitch", "sport": "basketball"}),
         {"type": "node", "id": 65, **ll(700, 700), "tags": {"leisure": "playground"}},
         {"type": "node", "id": 66, **ll(720, 700), "tags": {"amenity": "bbq"}},
+        {"type": "node", "id": 71, **ll(900, 700), "tags": {"amenity": "pub"}},
+        {"type": "node", "id": 72, **ll(905, 702), "tags": {"amenity": "pub"}},
         {"type": "node", "id": 67, **ll(1500, 1500), "tags": {"sport": "cricket"}}])
 
 
@@ -189,6 +191,7 @@ def main():
           soccer and abs(soccer[3] - 100) <= 1 and abs(soccer[4] - 60) <= 1 and soccer[5] in (30, 31, 29)
           and abs(soccer[1] * u - 3000) < 2 and abs(soccer[2] * u - 500) < 2)
     check("a playground and a barbecue", len(play.get("playgrounds", [])) == 2 and len(play.get("bbqs", [])) == 2)
+    check("a pub mapped twice is one pub", len(play.get("pubs", [])) == 2)
     check("cricket still read", len(play.get("cricket", [])) == 2)
     check("all numbers are integers", all(isinstance(v, int) for v in rects)
           and all(isinstance(v, int) for p in d["water"] for r in p for v in r))

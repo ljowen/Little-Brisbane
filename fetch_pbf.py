@@ -111,8 +111,8 @@ class Handler(osmium.SimpleHandler):
             layer = "power"
         elif t.get("tourism") == "artwork" or t.get("historic") in ("memorial", "monument") and t.get("name"):
             layer = "art"
-        elif t.get("amenity") == "bbq" or t.get("leisure") == "playground":
-            layer = "play"                                     # park barbecues and playgrounds
+        elif t.get("amenity") in ("bbq", "pub") or t.get("leisure") == "playground":
+            layer = "play"                                     # park barbecues, playgrounds and pubs
         else:
             return
         if not n.location.valid() or not inside(n.location.lat, n.location.lon, 0):
@@ -166,7 +166,7 @@ class Handler(osmium.SimpleHandler):
                     self.out["play"].add({"type": "way", "id": a.orig_id(), "tags": {"leisure": "pitch", "sport": t.get("sport")}, "geometry": ring})
             except Exception:                                  # noqa: BLE001
                 pass
-        if t.get("leisure") == "playground" or t.get("amenity") == "bbq":   # drawn as outlines: kept as points
+        if t.get("leisure") == "playground" or t.get("amenity") in ("bbq", "pub"):   # drawn as outlines: kept as points
             try:
                 ring = ring_points(next(iter(a.outer_rings())))
                 lat, lon = sum(p["lat"] for p in ring) / len(ring), sum(p["lon"] for p in ring) / len(ring)
