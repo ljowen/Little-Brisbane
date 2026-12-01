@@ -7235,7 +7235,7 @@ function makeSky(map, scene, worldOf, B, inMap) {
         beam.visible = night > 0.4 && view.dist < 9000;
         if (beam.visible) {
           const gx = x + Math.sin(wall * 0.4) * 60, gz = z + Math.cos(wall * 0.3) * 60, gy = groundAt(gx, gz);
-          beam.position.set(x, y, z); beam.scale.set(1, y - gy, 1); beam.lookAt(gx, gy, gz); beam.rotateX(Math.PI / 2);
+          beam.position.set(x, y, z); beam.scale.set(1, Math.hypot(gx - x, gy - y, gz - z), 1); beam.lookAt(gx, gy, gz); beam.rotateX(-Math.PI / 2);   // the cone hangs down its own -y: turn that toward the spot
         } }
       // The sightseeing flight along the river, through the day.
       if (riverRun && h > 9 && h < 17.5) { const [x, z, hd] = riverRun.at(t * 40); chopper("tour", x, z, groundAt(x, z) + 220, hd); }
