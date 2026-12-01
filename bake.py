@@ -191,11 +191,13 @@ def sea_polygons(elements):
     return sea
 
 
-TREE_TYPES = ["tree", "eucalypt", "jacaranda", "poinciana", "fig", "palm", "pine", "mangrove"]
+TREE_TYPES = ["tree", "eucalypt", "jacaranda", "poinciana", "fig", "palm", "pine", "mangrove", "flame tree", "frangipani"]
 TREE_WORDS = [   # first match wins; matched against species, genus and common-name tags, lower case
     (1, ("eucalypt", "corymbia", "angophora", "lophostemon", "gum", "ironbark", "bloodwood", "stringybark", "brush box", "tallowwood", "melaleuca", "paperbark")),
     (2, ("jacaranda",)),
     (3, ("delonix", "poinciana")),
+    (8, ("brachychiton acerifolius", "illawarra flame", "flame tree")),
+    (9, ("plumeria", "frangipani")),
     (4, ("ficus", "fig")),
     (5, ("palm", "archontophoenix", "livistona", "phoenix", "syagrus", "roystonea", "wodyetia", "howea", "washingtonia")),
     (6, ("araucaria", "agathis", "pinus", "pine", "callitris", "cupress", "casuarina", "she-oak", "sheoak")),

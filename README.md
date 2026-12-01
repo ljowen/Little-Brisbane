@@ -31,7 +31,9 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 
 - Trees and traffic lights (done): individually mapped trees (OpenStreetMap, plus the council's
   Sherwood Arboretum collection) with their species where recorded; eucalypt bush, mangrove wetland
-  and mixed park planting elsewhere, placed at random. Lights stand at the real signalled
+  and mixed park planting elsewhere, placed at random, with Illawarra flame trees (in scarlet flower in
+  November) in the parks, frangipani in the back yards and beds of Lomandra just inside park edges.
+  Lily pads, water lilies and turtles (invented) on the lakes, ponds and reservoirs. Lights stand at the real signalled
   intersections with invented timing, and the decorative cars obey them.
   `?trees=off` and `?houses=off` are there for testing speed.
 
@@ -50,8 +52,8 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - Storybook style (done): a soft pastel palette, rounder trees, windows on larger buildings,
   two-colour houses that become little Queenslanders up close, and modelled ferries, trains and Metro.
 
-- Sights and local life (done): the Wheel of Brisbane, swimmers at Streets Beach, the Milton
-  brewery, the Skyneedle, Kangaroo Point cliffs with climbers, cricket on the real cricket grounds,
+- Sights and local life (done): the Wheel of Brisbane, swimmers at Streets Beach, the Grand Arbour's
+  bougainvillea arches along its real walk, the Milton brewery (its mapped tanks drawn round), the Skyneedle, Kangaroo Point cliffs with climbers, cricket on the real cricket grounds,
   anglers on the piers, dogs in the council's off-leash areas, wheelie bins out on the council's
   collection days, bull sharks, bearded dragons that waddle with a swinging tail, magpies that
   forage and (in swooping season) chase cyclists with cable-tied helmets, kookaburras laughing from
