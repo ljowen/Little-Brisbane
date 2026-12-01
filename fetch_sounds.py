@@ -5,7 +5,7 @@ sounds_src/magpie-1.ogg) is used as it is; the rest are downloaded. Needs ffmpeg
 the results (keyed on this file), so Commons is only asked again when the list here changes.
 
 Every recording is freely licensed (public domain, CC BY or CC BY-SA, and the flying foxes CC BY-NC-SA,
-which allows this non-commercial site); the credits name each one.
+which allows this non-commercial site, as do the crows); the credits name each one.
 Calls have their long silences squeezed out, beds are cut into seamless loops, and everything is
 made mono, levelled and encoded as MP3, which every browser can play. Calls also have the wind and hiss
 behind them taken out (a high-pass and a spectral gate), so a dozen birds at once don't add up to a roar.
@@ -29,16 +29,18 @@ SOUNDS = [
     ("thunder-1", "thunder", 9, C + "f/fa/Thunder_01.ogg", "Thunder 01.ogg", "CC BY-SA 4.0", "Amuzujoe"),
     ("thunder-2", "thunder", 12, C + "7/75/Thunder_crack_2B.ogg", "Thunder crack 2B.ogg", "CC BY-SA 4.0", "Jud McCranie"),
     ("mower", "loop", 20, C + "8/81/WWS_Lawnmower.ogg", "WWS Lawnmower.ogg", "CC BY 4.0", "Leena Ahonen (Work With Sounds)"),
+    ("crow-1", "call", 14, "https://xeno-canto.org/939646/download", "XC939646 Torresian Crow, South Stradbroke Island", "CC BY-NC-SA 4.0", "Richard White"),
+    ("crow-2", "call", 20, "https://xeno-canto.org/825423/download", "XC825423 Torresian Crow, Musgrave Roadhouse", "CC BY-NC-SA 4.0", "Phil Gregory"),
     ("thunder-3", "thunder", 12, C + "1/13/Booming_Thunder_2023-10-09_2-07-34_am.ogg", "Booming Thunder 2023-10-09 2-07-34 am.ogg", "CC BY-SA 4.0", "KTerPalmers"),
 ]
 # Recordings that are not on Commons: the file type of the download, and the page to credit.
-EXT = {"flying-foxes": ".mp3"}
-PAGE = {"flying-foxes": "https://xeno-canto.org/1072072"}
+EXT = {"flying-foxes": ".mp3", "crow-1": ".wav", "crow-2": ".wav"}
+PAGE = {"flying-foxes": "https://xeno-canto.org/1072072", "crow-1": "https://xeno-canto.org/939646", "crow-2": "https://xeno-canto.org/825423"}
 # Calls get the background behind them gated out: its spectrum is learnt from the quietest moments, and
 # anything not well above it is pulled down by DENOISE dB. The flying-fox camp is one long chorus, so
 # it is treated more gently.
 DENOISE = {"flying-foxes": 18}
-HIGHPASS = {"flying-foxes": 1000}                              # Hz; below this in a call is wind and traffic
+HIGHPASS = {"flying-foxes": 1000, "crow-1": 300, "crow-2": 300}   # a crow's caw goes down to about 400 Hz                              # Hz; below this in a call is wind and traffic
 # Only these stretches (seconds into the original) are used, where a recording needs it. (The flying-fox
 # camp is a steady chorus from end to end, so it is used whole.)
 KEEP = {}

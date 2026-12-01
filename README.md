@@ -97,11 +97,11 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   is covered again as it comes in. The water itself stays put; the mud is drawn over its edge. The
   tide times and heights are a stand-in for now, not the real predictions for the model's day, and
   the width of the mud is invented.
-- Sound (done, off until the Sound button): magpies at dawn, kookaburras at dawn and dusk, cicadas
+- Sound (done, off until the Sound button): magpies at dawn, kookaburras at dawn and dusk, crows through the day, cicadas
   in the heat of the day, flying foxes at the roost, a mower in whichever backyard is being mown, rain, and thunder delayed by distance. Real
-  recordings from Wikimedia Commons (the flying foxes from xeno-canto), fetched and prepared by `fetch_sounds.py` during the bake
+  recordings from Wikimedia Commons (the flying foxes and the Torresian crows from xeno-canto), fetched and prepared by `fetch_sounds.py` during the bake
   (cached; credits in `sounds/CREDITS.md` on the site), placed in 3D with the Web Audio API so they
-  swell as you zoom in. The club music is synthesised in the browser.
+  swell as you zoom in. The club music and the leaf blowers are synthesised in the browser.
   Add `?mixer` to the address for a slider per kind of sound; Copy gives the levels to paste into `MIX` in `app.html`.
 - Nightlife (done): from 7 pm the Valley's entertainment heart (the council's "Valley heart" precinct,
   its footpaths, lanes and malls) and Boundary Street in West End fill with dancers, a few fights and,
@@ -123,6 +123,10 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - Backyard lawns (done): a striped lawn behind each house whose yard has room (stepped back until it
   meets a neighbour, a road or water), and someone mowing about one in twelve through the day, one
   hand on the mower and a tinnie in the other.
+- Crows and leaf blowers (done): Torresian crows forage in the parks and lawns by day with the ibises
+  and magpies, stopping to caw; about one house in twenty has a driveway, and once in the morning and
+  once late in the afternoon someone is out on it with a leaf blower (earmuffs, tinnie, leaves into
+  the street), heard from the nearest one. Invented, at real houses.
 - Walkers in the rain hold an umbrella in their free hand and keep sipping; cyclists and scooter
   riders sip too.
 - Share e-scooters lie on their sides beside inner-city footpaths, and a few are in the river.
