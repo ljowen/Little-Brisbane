@@ -106,10 +106,6 @@
   .lab.suburb { color: #3a3f4c; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; }
   body.night .lab.suburb { color: #ece6d8; text-shadow: 0 0 3px #10131b, 0 0 3px #10131b, 0 0 6px #10131b; }
   .lab.suburb::before { display: none; }
-  #fireCard { display: none; align-items: center; gap: 10px; pointer-events: auto; background: var(--chip);
-              border: 1px solid #e0409a; border-radius: 22px; padding: 6px 6px 6px 14px; font-size: 12.5px;
-              backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  #fireCard span { flex: 1; } #fireCard .chip { min-height: 34px; padding: 4px 12px; background: transparent; }
   .lab.sight::before { background: #e8574a; } .lab.airport::before { background: #5d6066; } .lab.ferry::before { background: #1f74c4; } .lab.bridge::before { background: var(--jacaranda); }
   #floodCard { display: none; pointer-events: auto; background: var(--chip); border: 1px solid #2f78d9; border-radius: 22px;
                padding: 8px 10px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
@@ -190,7 +186,6 @@
 <span id="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://translink.com.au/about-translink/open-data">Translink</a></span>
 <div id="bar">
   <div id="floodCard"><div class="row" id="floodChips"></div><div id="floodNote">Flood based on Brisbane City Council flood outlines.</div></div>
-  <div id="fireCard"><span><b>Riverfire.</b> Fireworks from barges on the river, and a low pass by an Air Force C-17 Globemaster. A re-creation, not live.</span><button class="chip" id="fireStop">Stop</button></div>
   <div id="plaque" role="status" aria-live="polite"></div>
   <div id="drive"><b id="driveName"></b>
     <div id="pad"><button class="chip ico" data-k="left" aria-label="Turn left" title="Turn left (Left or A)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(-90 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">A</span></button><button class="chip ico" data-k="up" aria-label="Go" title="Go (Up or W)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(0 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">W</span></button><button class="chip ico" data-k="down" aria-label="Stop and back up" title="Stop and back up (Down or S)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(180 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">S</span></button><button class="chip ico" data-k="right" aria-label="Turn right" title="Turn right (Right or D)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(90 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">D</span></button><button class="chip ico" data-k="fly" id="flyKey" aria-label="Fly" title="Fly (Space)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 3.5 19 10h-4v3.5H9V10H5Z"/><path class="i-blue" d="M9 16h6v4.5H9Z"/></svg><span class="cap" aria-hidden="true">Space</span></button><button class="chip ico" data-k="sink" id="sinkKey" aria-label="Down" title="Come down (Shift)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 20.5 19 14h-4v-3.5H9V14H5Z"/><path class="i-blue" d="M9 3.5h6V8H9Z"/></svg><span class="cap" aria-hidden="true">Shift</span></button></div>
@@ -9959,14 +9954,14 @@ async function start(map, transit, flood) {
   if (QUERY.has("mixer")) makeMixer(sound);                    // ?mixer: sliders for each kind of sound
   const setFire = on => {
     if (!riverfire) return;
-    $("fireBtn").setAttribute("aria-pressed", on); $("fireCard").style.display = on ? "flex" : "none";
+    $("fireBtn").setAttribute("aria-pressed", on);
     if (on) {
       clock.t = 19.2 * 3600; clock.minute = -1; showClock();   // just after dark
       letGo(); Object.assign(view, { tx: riverfire.centre[0], tz: riverfire.centre[1], dist: 2900, yaw: 0.85, pitch: 0.42 });
       riverfire.start();
     } else riverfire.stop();
   };
-  if (riverfire) { $("fireBtn").onclick = () => setFire(!riverfire.active); $("fireStop").onclick = () => setFire(false); } else $("fireBtn").style.display = "none";
+  if (riverfire) { $("fireBtn").onclick = () => setFire(!riverfire.active); } else $("fireBtn").style.display = "none";
 
   // ---------- the clock ----------
   const brisbaneNow = () => { const d = new Date(Date.now() + 10 * 3600e3); return d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds(); };
