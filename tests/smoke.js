@@ -86,7 +86,7 @@ async function run() {
     const t0 = Date.now();
     await page.goto(base + query);
     try {                                                      // ready, or showing its "could not load" message (which links the 2D map)
-      await page.waitForFunction(() => (window.tinyBrisbane && window.tinyBrisbane.health) || document.querySelector('#msg a[href*="preview"]'), null, { timeout: 240000 });
+      await page.waitForFunction(() => (window.tinyBrisbane && window.tinyBrisbane.health) || document.querySelector('#msg.failed'), null, { timeout: 240000 });
       if (!(await page.evaluate(() => !!(window.tinyBrisbane && window.tinyBrisbane.health)))) throw new Error("failed");
     }
     catch (e) {                                                // with ?strict, a part that breaks stops the page: say which
