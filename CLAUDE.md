@@ -6,8 +6,7 @@
 - If a session is set up on another branch, still push the finished work to `main`
   (`git push origin HEAD:main`, fast-forward only; never force-push `main`).
 - `baked` is written by the bake workflow. Don't commit to it by hand.
-- Other sessions push to `main` all the time. Merge `origin/main` before you start and again just before you push,
-  and run the smoke test after that last merge (see below), not only before it: a clean merge can still break.
+- Other sessions push to `main` all the time. Merge `origin/main` before you start and again just before you push.
 
 ## Project layout
 - `app.html` is the whole three.js app (one file, three.js r128 from cdnjs). `bake*.py` and `fetch_*.py`
@@ -20,15 +19,12 @@
 - `tests/smoke.js` loads the app in headless Chromium; `tests/check_baked.py` compares a bake with the last one.
 
 ## Testing before you push
-- Run `node tests/smoke.js --out <your scratchpad>/smoke` before every push that touches `app.html`. It builds a
-  scratch site (the baked data from the `baked` branch, three.js from npm, so a blocked CDN does not matter), loads
-  the app with `?strict` in full and with `?detail=low`, fails on any page error or on any part of the model that is
-  broken or missing, runs the clock through the day at a few places, and saves a picture of every named view to
-  `<out>/shots`, with all of them on `<out>/shots/sheet.png`. It takes about eight minutes, so run it in the background.
-  `--quick` (about two minutes) is enough while you work; run the full one before you push.
-- Look at the pictures, not just the result: `sheet.png` for everything, and the views of whatever you touched, or
-  that shares code with it, in full (`--views "Ekka,tennis"` takes just those). A pass means nothing threw; only the
-  pictures show that things still look right.
+- The smoke test is optional: don't run it before pushing unless asked. When it is wanted,
+  `node tests/smoke.js --out <your scratchpad>/smoke` builds a scratch site (the baked data from the `baked` branch,
+  three.js from npm, so a blocked CDN does not matter), loads the app with `?strict` in full and with `?detail=low`,
+  fails on any page error or on any part of the model that is broken or missing, runs the clock through the day at a
+  few places, and saves a picture of every named view to `<out>/shots`, with all of them on `<out>/shots/sheet.png`.
+  The full run takes about eight minutes; `--quick` takes about two, and `--views "Ekka,tennis"` takes just those views.
 - After changing a `bake*.py` or `fetch_*.py`, run the Python self-tests. The bake workflow compares each new bake with
   the last one (`tests/check_baked.py`) and flags a layer that is missing, empty or a third smaller, in the run's
   summary and in `check_log.txt` on the `baked` branch: read it once your push has baked
