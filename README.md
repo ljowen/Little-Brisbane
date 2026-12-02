@@ -60,7 +60,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   walking the wires between the street poles, a State of Origin match
   (Queensland against New South Wales) under lights at Suncorp Stadium, and a Riverfire button with fireworks and a low
   C-17 pass. Public art (OpenStreetMap, council data and Wikipedia's list) and heritage places
-  (Wikipedia's Heritage of Brisbane category) are marked and labelled.
+  (Wikipedia's Heritage of Brisbane category) are marked.
 
 - More local life (done): soccer, tennis and lawn bowls on the real pitches, courts and greens
   (OpenStreetMap; juniors after school, tennis early and late, bowls in whites by day and barefoot
@@ -107,7 +107,8 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   swell as you zoom in. The club music, the leaf blowers, the traffic (a quiet hum from the streets
   in view, the nearest few cars) and the bells that passing cyclists and scooter
   riders ring now and then are synthesised in the browser.
-  Add `?mixer` to the address for a slider per kind of sound; Copy gives the levels to paste into `MIX` in `app.html`.
+  Add `?mixer` to the address for a slider per kind of sound and a "drop off" slider for how quickly sounds fade away
+  from where they are made; Copy gives the numbers to paste into `MIX` and `DROP_OFF` in `app.html`.
   It also shows a sound test card: a button for each sound plays it in front of you at any hour and anywhere
   (a recording plays its next file each time; the loops run for five seconds).
 - Nightlife (done): from 7 pm the Valley's entertainment heart (the council's "Valley heart" precinct,
@@ -131,8 +132,8 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   meets a neighbour, a road or water), and someone mowing about one in twelve through the day, one
   hand on the mower and a tinnie in the other.
 - Crows and leaf blowers (done): Torresian crows forage in the parks and lawns by day with the ibises
-  and magpies, stopping to caw; about one house in twenty has a driveway, and once in the morning and
-  once late in the afternoon someone is out on it with a leaf blower (earmuffs, tinnie, leaves into
+  and magpies, stopping to caw; about one house in twelve has a driveway, and through the day (as often and
+  at the same hours as the mowers) someone is out on it with a leaf blower (earmuffs, tinnie, leaves into
   the street), heard from the nearest one. Invented, at real houses.
 - Turkey mounds (done): beside about one bush tree in forty, a brush turkey rakes the leaf litter into a
   mound three or four metres across, kicking it up behind it from the rim or from on top of the heap, one
