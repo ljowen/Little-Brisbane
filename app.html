@@ -58,6 +58,19 @@
     border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; min-height: 40px;
     display: inline-flex; align-items: center; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   }
+  /* Icon buttons: chunky cartoon drawings, ink outlines over flat pastel fills. */
+  :root { --i-blue: #8cc8ec; --i-orange: #f4a259; --i-yellow: #f7d267; --i-pink: #f39ab8; --i-cream: #fffaf0; --i-on: #d6ecfa; }
+  @media (prefers-color-scheme: dark) { :root { --i-on: #2a4558; } }
+  .row .chip.ico, #clock .chip.ico { width: 44px; min-height: 44px; padding: 0; justify-content: center; border-width: 2px; min-width: 0;
+    box-shadow: 0 2px 0 var(--line); transition: transform .12s ease; }
+  .row .chip.ico.wide { width: auto; padding: 0 12px 0 8px; gap: 5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .chip.ico:active { transform: translateY(2px); box-shadow: none; }
+  .ic { width: 26px; height: 26px; flex: none; overflow: visible; }
+  .i-blue { fill: var(--i-blue); } .i-orange { fill: var(--i-orange); } .i-yellow { fill: var(--i-yellow); } .i-pink { fill: var(--i-pink); } .i-cream { fill: var(--i-cream); }
+  .chip.ico[aria-pressed="true"] { background: var(--i-on); border-color: #3a7cc0; box-shadow: 0 2px 0 #3a7cc0; }
+  .chip.ico[aria-pressed="false"] .ic { opacity: .8; }
+  #soundBtn .on, #soundBtn[aria-pressed="true"] .off { display: none; } #soundBtn[aria-pressed="true"] .on { display: inline; }
+  #play:not(.playing) .pz, #play.playing .pl { display: none; }
   .chip:disabled, #scrub:disabled { opacity: .4; }
   .chip[aria-pressed="true"] { border-color: var(--jacaranda); box-shadow: inset 0 0 0 1px var(--jacaranda); }
   .chip:focus-visible { outline: 2px solid var(--jacaranda); outline-offset: 2px; }
@@ -104,13 +117,12 @@
   #floodCard .chip[aria-pressed="true"] { border-color: #2f78d9; box-shadow: inset 0 0 0 1px #2f78d9; }
   #floodText { font-size: 12.5px; padding: 0 4px; } #floodText b { font-weight: 700; }
   #floodText small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
-  #drive { display: none; grid-template-columns: 1fr auto; align-items: center; gap: 8px 10px; pointer-events: auto; background: var(--chip);
-           border: 1px solid #f2c230; border-radius: 22px; padding: 8px 8px 8px 14px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  #drive b { font-weight: 700; } #driveText { font-size: 13px; }
-  #drive > .chip { min-height: 34px; padding: 4px 12px; background: transparent; }
-  #pad { grid-column: 1 / -1; display: flex; gap: 8px; touch-action: none; }
-  #pad .chip { flex: 1; min-height: 48px; justify-content: center; font-size: 18px; background: transparent; touch-action: none; }
-  #pad #flyKey, #pad #sinkKey { font-size: 14px; font-weight: 700; }
+  #drive { display: none; grid-template-columns: 1fr auto; align-items: center; gap: 8px; pointer-events: auto; background: var(--chip);
+           border: 2px solid #f2c230; border-radius: 22px; padding: 8px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #pad { display: flex; gap: 8px; touch-action: none; }
+  #drive .chip.ico { width: auto; flex: 1; min-height: 48px; padding: 0; justify-content: center; border-width: 2px; background: transparent; touch-action: none; }
+  #drive #letGo { width: 48px; flex: none; }
+  #pad .chip.held { transform: translateY(2px); box-shadow: none; background: var(--i-on); }
   /* A brass plaque: something you have just spotted. */
   #plaque { display: none; pointer-events: auto; padding: 8px 14px 9px; border-radius: 12px; color: #3b2a10; font-size: 12.5px;
             background: linear-gradient(#efd99f, #c9a256); border: 1px solid #8c6a2c; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 3px 10px rgba(0,0,0,.2); }
@@ -160,24 +172,25 @@
   <div id="floodCard"><div class="row" id="floodChips"></div><div id="floodText"></div></div>
   <div id="fireCard"><span><b>Riverfire.</b> Fireworks from barges on the river, and a low pass by an Air Force C-17 Globemaster. A re-creation, not live.</span><button class="chip" id="fireStop">Stop</button></div>
   <div id="plaque" role="status" aria-live="polite"></div>
-  <div id="drive"><span><span id="driveText"></span> <b id="driveWay"></b></span><button class="chip" id="letGo">Let go</button>
-    <div id="pad"><button class="chip" data-k="left" aria-label="Turn left">◀</button><button class="chip" data-k="up" aria-label="Go">▲</button><button class="chip" data-k="down" aria-label="Stop and back up">▼</button><button class="chip" data-k="right" aria-label="Turn right">▶</button><button class="chip" data-k="fly" id="flyKey">Fly</button><button class="chip" data-k="sink" id="sinkKey">Down</button></div>
+  <div id="drive">
+    <div id="pad"><button class="chip ico" data-k="left" aria-label="Turn left" title="Turn left (Left or A)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(-90 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg></button><button class="chip ico" data-k="up" aria-label="Go" title="Go (Up or W)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(0 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg></button><button class="chip ico" data-k="down" aria-label="Stop and back up" title="Stop and back up (Down or S)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(180 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg></button><button class="chip ico" data-k="right" aria-label="Turn right" title="Turn right (Right or D)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(90 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg></button><button class="chip ico" data-k="fly" id="flyKey" aria-label="Fly" title="Fly (Space)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 3.5 19 10h-4v3.5H9V10H5Z"/><path class="i-blue" d="M9 16h6v4.5H9Z"/></svg></button><button class="chip ico" data-k="sink" id="sinkKey" aria-label="Down" title="Come down (Shift)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 20.5 19 14h-4v-3.5H9V14H5Z"/><path class="i-blue" d="M9 3.5h6V8H9Z"/></svg></button></div>
+    <button class="chip ico" id="letGo" aria-label="Let go" title="Let go (Escape)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path fill="none" stroke-width="2.6" d="M7 7l10 10M17 7 7 17"/></svg></button>
   </div>
   <div id="clock">
-    <button class="chip" id="play" aria-label="Pause the clock">Pause</button>
+    <button class="chip ico playing" id="play" aria-label="Pause the clock" title="Pause or start the clock"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><g class="pz"><rect class="i-blue" x="6" y="5" width="4.4" height="14" rx="1.6"/><rect class="i-blue" x="13.6" y="5" width="4.4" height="14" rx="1.6"/></g><path class="pl i-orange" d="M7.5 4.8v14.4a.8.8 0 0 0 1.2.7l11.2-7.2a.8.8 0 0 0 0-1.4L8.7 4.1a.8.8 0 0 0-1.2.7Z"/></svg></button>
     <output id="time" aria-live="off">--:--</output>
     <input id="scrub" type="range" min="0" max="1439" step="1" value="0" aria-label="Time of day">
     <button class="chip" id="speed" aria-label="Clock speed">20×</button>
     <div id="fleet"></div>
   </div>
   <div class="row">
-    <button class="chip" id="floodBtn" aria-pressed="false">Flood</button>
-    <button class="chip" id="fireBtn" aria-pressed="false">Riverfire</button>
-    <button class="chip" id="labelsBtn" aria-pressed="false">Labels</button>
-    <button class="chip" id="soundBtn" aria-pressed="false">Sound</button>
-    <button class="chip" id="spotBtn">Spotted 0</button>
-    <button class="chip" id="reset">Reset</button>
-    <button class="chip" id="aboutBtn">About</button>
+    <button class="chip ico" id="floodBtn" aria-pressed="false" aria-label="Flood" title="Flood"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 2.8C12 2.8 5.2 10.4 5.2 14.6a6.8 6.8 0 0 0 13.6 0C18.8 10.4 12 2.8 12 2.8Z"/><path fill="none" stroke="#fffaf0" stroke-width="1.6" d="M7.6 15.2q2.2-1.6 4.4 0t4.4 0"/><path fill="none" stroke="#fffaf0" stroke-width="1.4" d="M8.6 11.4q.7-1.5 1.8-2.8"/></svg></button>
+    <button class="chip ico" id="fireBtn" aria-pressed="false" aria-label="Riverfire" title="Riverfire"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-pink" d="M12.0 2.4 L13.8 7.8 L18.8 5.2 L16.2 10.2 L21.6 12.0 L16.2 13.8 L18.8 18.8 L13.8 16.2 L12.0 21.6 L10.2 16.2 L5.2 18.8 L7.8 13.8 L2.4 12.0 L7.8 10.2 L5.2 5.2 L10.2 7.8Z"/><circle class="i-yellow" cx="12" cy="12" r="3"/></svg></button>
+    <button class="chip ico" id="labelsBtn" aria-pressed="false" aria-label="Labels" title="Labels"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-yellow" d="M4 4h7l9.2 9.2a1.6 1.6 0 0 1 0 2.3l-5.7 5.7a1.6 1.6 0 0 1-2.3 0L4 11Z"/><circle class="i-cream" cx="8" cy="8" r="1.7"/></svg></button>
+    <button class="chip ico" id="soundBtn" aria-pressed="false" aria-label="Sound" title="Sound"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" d="M3.5 9.2h3.8L12 5v14l-4.7-4.2H3.5Z"/><g class="on" fill="none"><path d="M15.2 9.2q1.9 2.8 0 5.6"/><path d="M17.8 6.6q3.9 5.4 0 10.8"/></g><g class="off" fill="none"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></g></svg></button>
+    <button class="chip ico wide" id="spotBtn" aria-label="Spotter's guide" title="Spotter's guide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect class="i-cream" x="4" y="3.2" width="16" height="18" rx="2.6"/><rect class="i-orange" x="8.4" y="1.8" width="7.2" height="3.4" rx="1.2"/><path fill="none" stroke="#3a9a4e" stroke-width="2" d="M7 9.6l1.4 1.4 2.4-2.6M7 15.6l1.4 1.4 2.4-2.6"/><path fill="none" d="M13 10h4M13 16h4"/></svg><span id="spotN">0</span></button>
+    <button class="chip ico" id="reset" aria-label="Back to the start" title="Back to the start"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-cream" d="M5.8 10.6V20h12.4v-9.4"/><path class="i-orange" d="M3 11.6 12 3.8l9 7.8-2 .1L12 5.9 5 11.7Z"/><path class="i-blue" d="M10.2 20v-5.2h3.6V20"/></svg></button>
+    <button class="chip ico" id="aboutBtn" aria-label="About" title="About"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><circle class="i-blue" cx="12" cy="12" r="9"/><path fill="none" stroke="#fffaf0" stroke-width="2.6" d="M12 11v6"/><circle fill="#fffaf0" stroke="none" cx="12" cy="7.4" r="1.6"/></svg></button>
     <span id="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://translink.com.au/about-translink/open-data">Translink</a></span>
   </div>
 </div>
@@ -9237,6 +9250,23 @@ async function start(map, transit, flood) {
   const SIREN_WORDS = ["a police car", "a police car", "a police car", "a police car", "an ambulance", "an ambulance", "a fire engine", "a fire engine"];
   const CHASE_PITCH = 0.2;                                     // low behind it, looking out ahead
   const drive = { D: null, watch: null, keys: new Set(), last: 0, settle: false, cam: 0, release: null };
+  // A green cone, point down, bobbing and turning over whatever is being steered or followed, so it is easy to find in a crowd.
+  let marker = null;
+  try {
+    const geo = new THREE.ConeGeometry(0.5, 1.2, 20); geo.rotateX(Math.PI); geo.translate(0, 0.6, 0);   // the point at its origin
+    marker = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x3ec45a, emissive: 0x1d6b2a, depthTest: false }));
+    const rim = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.08, 20).translate(0, 1.2, 0), new THREE.MeshBasicMaterial({ color: 0x1f5e2c, depthTest: false }));
+    marker.add(rim); marker.visible = false; marker.renderOrder = 999; rim.renderOrder = 1000; scene.add(marker);   // drawn over trees and roofs
+  } catch (e) { broke("No steering marker", e); }
+  function placeMarker(now) {
+    if (!marker) return;
+    const D = drive.D || drive.watch; marker.visible = !!D; if (!D) return;
+    // Big enough to see from wherever the camera is, hanging just over the top of the thing (TOY: figures grow as you pull back).
+    const size = Math.max(0.9 * TOY, view.dist * 0.016), top = Math.max(2, D.K.cam * 0.03) * TOY;
+    marker.scale.setScalar(size);
+    marker.position.set(D.x, D.y + top + size * (0.25 + 0.15 * Math.sin(now / 260)), D.z);
+    marker.rotation.y = now / 700;
+  }
   // Where it can go: the height to stand at (x, z), or null if the way is blocked (a wall, the river, the edge of the map).
   function standAt(D, K, x, z) {
     if (Math.abs(x) > W / 2 - 20 || Math.abs(z) > H / 2 - 20) return null;
@@ -9311,7 +9341,7 @@ async function start(map, transit, flood) {
   function setWay(way) {
     const D = drive.D; if (!D || D.way === way) return;
     D.way = way;
-    $("driveWay").textContent = way ? "Taking the " + way + " at the next junction." : "";
+    for (const k of ["left", "right"]) $("pad").querySelector(`[data-k="${k}"]`).classList.toggle("held", way === k);   // the way picked stays lit
   }
   function follow(D, dt) {
     // The camera follows close behind, swinging round as it turns, looking at a spot a little short of it so that it
@@ -9335,15 +9365,14 @@ async function start(map, transit, flood) {
     invalidate();
   }
   function showBar(c, K, watching) {
-    $("driveWay").textContent = "";
-    $("driveText").innerHTML = "<b></b> "; $("driveText").firstChild.textContent = (watching ? "Following " : "You are ") + c.what + ".";
-    const keyboard = matchMedia("(pointer: fine)").matches;    // with a mouse, the keys; on a touch screen, the pad
-    $("sinkKey").style.display = K.holds ? "" : "none"; $("flyKey").textContent = K.holds ? "Up" : "Fly";
-    $("driveText").append(watching ? (keyboard ? "Arrow keys or WASD to take over." : "The pad takes over.")
-      : K.track ? (keyboard ? "Up and Down to go and stop; Left or Right picks the way at a junction." : "◀ or ▶ picks the way at a junction.")
-      : keyboard ? (K.holds ? "Arrow keys or WASD; Space to climb, Shift to come down." : K.fly ? "Arrow keys or WASD, Space to fly." : "Arrow keys or WASD.") : "");
-    $("letGo").textContent = watching ? "Stop following" : "Let go";
-    $("pad").style.display = keyboard ? "none" : "";
+    // Just the controls, for mouse and touch alike (the keys work too): no words, and an X to let go. While following,
+    // any of them takes it over.
+    $("drive").setAttribute("aria-label", (watching ? "Following " : "Steering ") + c.what);
+    $("letGo").setAttribute("aria-label", watching ? "Stop following" : "Let go"); $("letGo").title = (watching ? "Stop following" : "Let go") + " (Escape)";
+    $("sinkKey").style.display = K.holds ? "" : "none";
+    $("flyKey").setAttribute("aria-label", K.holds ? "Up" : "Fly"); $("flyKey").title = K.holds ? "Climb (Space)" : "Fly (Space)";
+    for (const [k, t] of [["left", "Turn left (Left or A)"], ["right", "Turn right (Right or D)"]])
+      $("pad").querySelector(`[data-k="${k}"]`).title = K.track ? t.replace("Turn", "Take the") + " at the next junction" : t;
     $("flyKey").style.display = K.fly ? "" : "none";
     $("drive").style.display = "grid";
   }
@@ -9381,6 +9410,7 @@ async function start(map, transit, flood) {
     const D = drive.D; drive.D = null; drive.keys.clear();
     if (drive.release) drive.release(D);
     $("drive").style.display = "none";
+    for (const b of document.querySelectorAll("#pad .held")) b.classList.remove("held");
     invalidate();
   }
   // Everything on screen that can be taken over (or, for the timetable vehicles, followed).
@@ -9585,6 +9615,7 @@ async function start(map, transit, flood) {
     renderer.info.reset();
     if (drive.D) { steer(t0); invalidate(); }                  // something being steered: keep drawing
     else if (drive.watch) { watching(t0); invalidate(); }      // or followed
+    placeMarker(t0);
     if (fleet) showFleet(fleet.update(clock.t));
     if (traffic) {
       const nowMs = performance.now(), dtw = clock.playing ? Math.min(0.1, (nowMs - (render.last || nowMs)) / 1000) : 0;
@@ -9887,7 +9918,7 @@ async function start(map, transit, flood) {
     requestAnimationFrame(tick);
   }
   function setPlaying(on) {
-    clock.playing = on; $("play").textContent = on ? "Pause" : "Play";
+    clock.playing = on; $("play").classList.toggle("playing", on);
     $("play").setAttribute("aria-label", on ? "Pause the clock" : "Start the clock");
     if (on) { clock.last = performance.now(); requestAnimationFrame(tick); }
   }
@@ -10079,7 +10110,7 @@ async function start(map, transit, flood) {
   spot("fire", "Riverfire", () => riverfire && riverfire.active ? [view.tx, view.tz] : null, 6000);
   const got = new Set(); try { for (const id of JSON.parse(localStorage.getItem("tinyBrisbaneSpotted") || "[]")) got.add(id); } catch (e) { /* nothing kept */ }
   const total = SPOTS.filter(s => s.at() || s.id === "ferry" || s.id === "ibis" || s.id === "mound" || s.id === "mower" || s.id === "bats" || s.id === "fire").length;
-  const showCount = () => { $("spotBtn").textContent = "Spotted " + got.size + "/" + total; };
+  const showCount = () => { $("spotN").textContent = got.size + "/" + total; };
   function drawGuide() {
     const ul = $("spotList"); ul.innerHTML = "";
     for (const sp of SPOTS) { const li = document.createElement("li"); li.className = got.has(sp.id) ? "got" : ""; li.append(sp.name); ul.append(li); }
@@ -10209,7 +10240,7 @@ async function start(map, transit, flood) {
     invalidate();
     return { x, z, hour };
   };
-  window.tinyBrisbane = { labels: { all: labs, show: showLabels }, golf, blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, watch, takeOver, letGo, steer, drive },
+  window.tinyBrisbane = { labels: { all: labs, show: showLabels }, golf, blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, watch, takeOver, letGo, steer, drive, marker },
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
