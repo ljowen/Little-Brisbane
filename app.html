@@ -215,7 +215,6 @@
     <button class="chip ico" id="labelsBtn" aria-pressed="false" aria-label="Labels" title="Labels"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-yellow" d="M4 4h7l9.2 9.2a1.6 1.6 0 0 1 0 2.3l-5.7 5.7a1.6 1.6 0 0 1-2.3 0L4 11Z"/><circle class="i-cream" cx="8" cy="8" r="1.7"/></svg></button>
     <button class="chip ico" id="soundBtn" aria-pressed="false" aria-label="Sound" title="Sound"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" d="M3.5 9.2h3.8L12 5v14l-4.7-4.2H3.5Z"/><g class="on" fill="none"><path d="M15.2 9.2q1.9 2.8 0 5.6"/><path d="M17.8 6.6q3.9 5.4 0 10.8"/></g><g class="off" fill="none"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></g></svg></button>
     <button class="chip ico wide" id="spotBtn" aria-label="Spotter's guide" title="Spotter's guide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect class="i-cream" x="4" y="3.2" width="16" height="18" rx="2.6"/><rect class="i-orange" x="8.4" y="1.8" width="7.2" height="3.4" rx="1.2"/><path fill="none" stroke="#3a9a4e" stroke-width="2" d="M7 9.6l1.4 1.4 2.4-2.6M7 15.6l1.4 1.4 2.4-2.6"/><path fill="none" d="M13 10h4M13 16h4"/></svg><span id="spotN">0</span></button>
-    <button class="chip ico" id="respawnBtn" aria-label="Respawn at Hungry Jack's" title="Respawn at Hungry Jack's"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" d="M3.5 10.6a8.5 6.4 0 0 1 17 0Z"/><path fill="#6ab04c" d="M3 13.2l2.4-1.6 2.3 1.4 2.2-1.4 2.1 1.4 2.2-1.4 2.2 1.4 2.4-1.4 2.2 1.6Z"/><rect fill="#7a4a2a" x="3.4" y="13.6" width="17.2" height="2.6" rx="1.2"/><path class="i-orange" d="M4 17.2h16a.6.6 0 0 1 .5.9 3 3 0 0 1-2.6 1.6H6.1a3 3 0 0 1-2.6-1.6.6.6 0 0 1 .5-.9Z"/></svg></button>
     <button class="chip ico" id="reset" aria-label="Back to the start" title="Back to the start"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-cream" d="M5.8 10.6V20h12.4v-9.4"/><path class="i-orange" d="M3 11.6 12 3.8l9 7.8-2 .1L12 5.9 5 11.7Z"/><path class="i-blue" d="M10.2 20v-5.2h3.6V20"/></svg></button>
     <button class="chip ico" id="aboutBtn" aria-label="Credits" title="Credits"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><circle class="i-blue" cx="12" cy="12" r="9"/><path fill="none" stroke="#fffaf0" stroke-width="2.6" d="M12 11v6"/><circle fill="#fffaf0" stroke="none" cx="12" cy="7.4" r="1.6"/></svg></button>
   </div>
@@ -4015,8 +4014,8 @@ function makeStreets(map, scene, B, addChunked) {
 // ---------- Hungry Jack's ----------
 // A Hungry Jack's shopfront in the Queen Street Mall, by the corner of Albert Street, with a knot of goths hanging
 // about outside it all day and all night, as they always have. The shopfront is drawn, not mapped: it is stuck to the
-// face of whichever building stands on the mall there. The goths are invented. respawn: where the camera goes when
-// the burger button is pressed, [x, z, yaw].
+// face of whichever building stands on the mall there. The goths are invented, and stand round the
+// corner of the shop at the Albert Street end. view: where the camera looks at them from, [x, z, yaw].
 function makeHungryJacks(map, scene, worldOf) {
   const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
   const p0 = worldOf(-27.46963, 153.02545);
@@ -4052,10 +4051,6 @@ function makeHungryJacks(map, scene, worldOf) {
   k.box(0, 3.25, 0.1, 13.4, 0.3, 0.4, red);
   k.box(0, 4.0, 0.25, 14, 1.3, 0.5, red);                          // the fascia the sign hangs on
   k.box(0, 3.15, 1.0, 13.6, 0.18, 1.9, "#f28c28").box(0, 3.0, 1.92, 13.6, 0.3, 0.08, "#f6b04a");   // an orange awning
-  for (const x of [-4.5, 3.8]) {                                   // tables out the front, with two stools each
-    k.limb(V(x, 0, 4.2), V(x, 0.75, 4.2), 0.08, 0.06, "#6d7178", 5).add(new THREE.CylinderGeometry(0.45, 0.45, 0.06, 10).translate(x, 0.78, 4.2), "#e9e4dc");
-    for (const s of [-0.85, 0.85]) k.limb(V(x + s, 0, 4.2), V(x + s, 0.5, 4.2), 0.06, 0.05, "#6d7178", 4).add(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 8).translate(x + s, 0.5, 4.2), red);
-  }
   k.limb(V(6.2, 0, 2.6), V(6.2, 1.0, 2.6), 0.3, 0.33, "#2f5d3a", 8);   // a bin
   const shop = new THREE.Mesh(k.done(), mat); shop.castShadow = true; shop.receiveShadow = true; group.add(shop);
   // The windows: dark by day, lit warm after dark.
@@ -4108,12 +4103,12 @@ function makeHungryJacks(map, scene, worldOf) {
     mullet(g, 0, 4.3, 0, 0.5, o.hair);
     return g.done();
   };
-  const GOTHS = [                                                  // [along, out, facing (radians, 0 = along +x), look]
-    [-1.6, 3.4, 0.2, { hair: "#0d0b10", long: true, pose: "crossed" }],
-    [0.4, 4.8, -2.0, { hair: "#5b2a86", corset: "#6b2c91", pose: "cup" }],
-    [1.4, 3.0, 2.6, { hair: "#0d0b10", long: true, pose: "parasol", corset: "#7a1020" }],
-    [-0.4, 2.2, 1.2, { hair: "#8b1426", pose: "pockets" }],
-    [5.2, 0.8, Math.PI / 2, { hair: "#e8e4f0", long: true, pose: "crossed" }],   // leaning on the window, bleached
+  const GOTHS = [                                                  // [along, out, facing (radians, 0 = along +x), look]: round the corner, along the end wall at the Albert Street end
+    [-8.6, -2.0, 0.3, { hair: "#0d0b10", long: true, pose: "crossed" }],
+    [-10.2, -3.2, -0.6, { hair: "#5b2a86", corset: "#6b2c91", pose: "cup" }],
+    [-10.0, -0.6, -2.0, { hair: "#0d0b10", long: true, pose: "parasol", corset: "#7a1020" }],
+    [-11.2, -1.8, 1.4, { hair: "#8b1426", pose: "pockets" }],
+    [-7.9, -4.4, 0.1, { hair: "#e8e4f0", long: true, pose: "crossed" }],   // propped against the wall, bleached
   ];
   const goths = [];
   for (const [along, out, dir, look] of GOTHS) {
@@ -4121,10 +4116,10 @@ function makeHungryJacks(map, scene, worldOf) {
     m.scale.setScalar(PERSON); m.position.set(along, 0, out); m.rotation.y = dir; m.castShadow = true;
     group.add(m); goths.push(m);
   }
-  const at = [fx + ox * 3.5, fz + oz * 3.5];
+  const at = [fx - ox * 2 - tx * 9.6, fz - oz * 2 - tz * 9.6];
   return {
     group, goths: goths.length, at, turn,
-    respawn: [fx + ox * 4 + tx * 2, fz + oz * 4 + tz * 2, turn - 1.35],   // looking along the mall at the shop and the goths
+    view: [at[0], at[1], turn - 0.9],                                // looking up the mall at the goths with the shop behind
     label: [at[0], at[1], "sight", "Hungry Jack's · Queen Street Mall"],
     update(night) {
       glassMat.color.set(night > 0.4 ? "#3a2c1c" : "#2c3a48"); glassMat.emissive.setRGB(1.0 * night, 0.78 * night, 0.45 * night);
@@ -10384,15 +10379,6 @@ async function start(map, transit, flood) {
     }
   }, 600);
 
-  // Respawn: glide to the goths outside Hungry Jack's in the Queen Street Mall, wherever you are.
-  if (hungry) $("respawnBtn").onclick = () => {
-    letGo(); stopMotion();
-    const [x, z, yaw] = hungry.respawn, to = { tx: x, tz: z, dist: 20, pitch: 0.35, yaw: view.yaw + ((((yaw - view.yaw) % 6.2832) + 9.4248) % 6.2832 - 3.1416) };
-    ease = { t0: performance.now(), from: { tx: view.tx, tz: view.tz, dist: view.dist, pitch: view.pitch, yaw: view.yaw }, to };
-    requestAnimationFrame(animate);
-    showPlaque("Respawned", "Hungry Jack's, Queen Street Mall", 3500);
-  };
-  else $("respawnBtn").hidden = true;
   $("reset").onclick = () => {                                 // glide home rather than jump
     letGo(); stopMotion();
     const to = Object.assign({}, HOME); to.yaw = view.yaw + ((((HOME.yaw - view.yaw) % 6.2832) + 9.4248) % 6.2832 - 3.1416);   // the short way round
@@ -10488,8 +10474,8 @@ async function start(map, transit, flood) {
     playground: { where: () => clubs && near(clubs.playgrounds), dist: 45, pitch: 0.9, hour: 9.5 },
     barbecue: { where: () => clubs && near(clubs.bbqs), dist: 40, pitch: 1.0, hour: 12.2 },
     "bin trucks": { where: () => trucks && trucks.somewhere, dist: 400, pitch: 0.7, yaw: 0.6, hour: 8 },
-    "Hungry Jack's": { where: () => hungry && hungry.respawn, dist: 20, pitch: 0.35, hour: 12 },
-    "Hungry Jack's at night": { where: () => hungry && hungry.respawn, dist: 20, pitch: 0.35, hour: 21 },
+    "Hungry Jack's": { where: () => hungry && hungry.view, dist: 20, pitch: 0.35, hour: 12 },
+    "Hungry Jack's at night": { where: () => hungry && hungry.view, dist: 20, pitch: 0.35, hour: 21 },
     "police helicopter": { at: [-27.4685, 153.0240], dist: 700, pitch: 0.35, yaw: 0.6, hour: 12.5 },
   };
   const goto = name => {
