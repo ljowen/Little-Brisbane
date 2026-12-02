@@ -9482,6 +9482,7 @@ async function start(map, transit, flood) {
   };
   for (const name in ANIMALS) { const [, max, fly] = ANIMALS[name]; STEER[name] = { max, acc: max * 3, turn: 3.5, base: 0.05, cam: 50, fly, flyMax: 14 }; }
   const SIREN_WORDS = ["a police car", "a police car", "a police car", "a police car", "an ambulance", "an ambulance", "a fire engine", "a fire engine"];
+  const TAP_REACH = 10;                                        // how far off something can be tapped, in follow distances (cam)
   const CHASE_PITCH = 0.2;                                     // low behind it, looking out ahead
   const drive = { D: null, watch: null, keys: new Set(), last: 0, settle: false, cam: 0, release: null };
   // A cone, point down, bobbing and turning over whatever is being followed (blue) or steered (red), so it is easy to
@@ -9772,9 +9773,15 @@ async function start(map, transit, flood) {
   function pick(px, py) {
     // Within reach of a fingertip (38 pixels), or anywhere on something that is drawn bigger than that up close (c.r, in
     // metres). The nearest wins, measured against its own reach, so someone standing beside a bus can still be tapped.
+    // Only what is close enough to make out can be tapped: within ten times the distance it is followed from (450 m for
+    // someone walking, 1.5 km for a bus), and not far beyond what the camera is looking at, so a tap on the skyline
+    // does not carry you across the map.
     const v3 = new THREE.Vector3(), perMetre = innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360)); let best = null, bestD = 1;
+    const far = Math.max(400, view.dist * 3);
     for (const c of candidates()) {
-      const reach = Math.max(38, c.r ? c.r * perMetre / camera.position.distanceTo(v3.set(c.x, c.y, c.z)) : 0);
+      const away = camera.position.distanceTo(v3.set(c.x, c.y, c.z));
+      if (away > Math.min(far, STEER[c.kind].cam * TAP_REACH)) continue;
+      const reach = Math.max(38, c.r ? c.r * perMetre / away : 0);
       v3.set(c.x, c.y, c.z).project(camera);
       const d = Math.hypot((v3.x + 1) / 2 * innerWidth - px, (1 - v3.y) / 2 * innerHeight - py) / reach;
       if (v3.z < 1 && d < bestD) { bestD = d; best = c; }
@@ -10317,7 +10324,7 @@ async function start(map, transit, flood) {
   $("plaque").onclick = () => $("plaque").classList.remove("on");
   const lp = new THREE.Vector3();
 
-  // The guide: where each thing is (or a test for the ones that move), and how close you need to be.
+  // The guide: where each thing is (or a test for the ones that move), and how close the camera has to be to it, in metres.
   const SPOTS = [];
   const spot = (id, name, at, close, when) => SPOTS.push({ id, name, at: typeof at === "function" ? at : () => at, close: close || 900, when: when || (() => true) });
   const ll = (lat, lon) => { const w = worldOf(lat, lon); return Math.abs(w[0]) < W / 2 && Math.abs(w[1]) < H / 2 ? w : null; };
@@ -10347,12 +10354,12 @@ async function start(map, transit, flood) {
   spot("mower", "Mower", () => { let best = null, bd = 1e12; for (const m of MOWING.values()) { const d2 = (m.x - view.tx) ** 2 + (m.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [m.x, m.z]; } } return best; }, 300, () => hr() > 8 && hr() < 15);
   spot("golf", "Someone teeing off", () => { if (!golf) return null; const w = golf.near(view.tx, view.tz, clock.t); return w && [w[0], w[1]]; }, 300, () => hr() > 6 && hr() < 18.5);
   spot("bintruck", "A bin truck on its round", () => trucks ? trucks.near(view.tx, view.tz) : null, 300, () => hr() > 5.5 && hr() < 12);
-  spot("bats", "Flying foxes heading out", () => bats && bats.out ? [view.tx, view.tz] : null, 9000);
+  spot("bats", "Flying foxes heading out", () => bats && bats.out ? bats.roost : null, 2500);
   // The flood: floodwater near the middle of the view, once it is well up (about 4:20 to 5:45 pm). Riverfire: on from 6:30 pm.
   spot("flood", "The flood", () => { if (!FLOOD.wetAt || FLOOD.rise < 0.6) return null;
     for (const [dx, dz] of [[0, 0], [120, 0], [-120, 0], [0, 120], [0, -120], [240, 240], [-240, 240], [240, -240], [-240, -240]]) if (FLOOD.wetAt(view.tx + dx, view.tz + dz) && !isWater(view.tx + dx, view.tz + dz)) return [view.tx + dx, view.tz + dz];
-    return null; }, 4000);
-  spot("fire", "Riverfire", () => riverfire && riverfire.active ? [view.tx, view.tz] : null, 6000);
+    return null; }, 2000);
+  spot("fire", "Riverfire", () => riverfire && riverfire.active ? riverfire.centre : null, 3000);
   const got = new Set(); try { for (const id of JSON.parse(localStorage.getItem("tinyBrisbaneSpotted") || "[]")) got.add(id); } catch (e) { /* nothing kept */ }
   const total = SPOTS.filter(s => s.at() || s.id === "ferry" || s.id === "ibis" || s.id === "mound" || s.id === "mower" || s.id === "bintruck" || s.id === "bats" || s.id === "fire" || (s.id === "flood" && FLOOD.mesh)).length;
   const showCount = () => { $("spotN").textContent = got.size + "/" + total; };
@@ -10365,11 +10372,12 @@ async function start(map, transit, flood) {
   setInterval(() => {
     if (document.hidden) return;
     for (const sp of SPOTS) {
-      if (got.has(sp.id) || view.dist > sp.close || !sp.when()) continue;
+      if (got.has(sp.id) || !sp.when()) continue;
       const at = sp.at(); if (!at) continue;
-      lp.set(at[0], groundAt(at[0], at[1]) + 4, at[1]).project(camera);
-      if (lp.z > 1 || Math.abs(lp.x) > 0.6 || Math.abs(lp.y) > 0.6) continue;   // near the middle of the screen
-      if (Math.hypot(at[0] - view.tx, at[1] - view.tz) > sp.close * 1.2) continue;
+      lp.set(at[0], groundAt(at[0], at[1]) + 4, at[1]);
+      if (camera.position.distanceTo(lp) > sp.close) continue;                  // close enough to make it out
+      lp.project(camera);
+      if (lp.z > 1 || Math.abs(lp.x) > 0.6 || Math.abs(lp.y) > 0.6) continue;   // and near the middle of the screen
       got.add(sp.id); showCount();
       try { localStorage.setItem("tinyBrisbaneSpotted", JSON.stringify([...got])); } catch (e) { /* not kept */ }
       showPlaque("Spotted: " + sp.name, got.size + " of " + total + (got.size === total ? ". That's the lot. Good on you." : ""), 5000);
