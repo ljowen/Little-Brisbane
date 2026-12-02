@@ -102,7 +102,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   the width of the mud is invented.
 - Sound (done, off until the Sound button): magpies at dawn, kookaburras at dawn and dusk, crows through the day, cicadas
   in the heat of the day, flying foxes at the roost, a mower in whichever backyard is being mown, rain, and thunder delayed by distance. Real
-  recordings from Wikimedia Commons (the flying foxes, a Torresian crow and an Australian raven from xeno-canto), fetched and prepared by `fetch_sounds.py` during the bake
+  recordings from Wikimedia Commons (the flying foxes, a Torresian crow and an Australian raven from xeno-canto, and the stadium cheer from Pixabay), fetched and prepared by `fetch_sounds.py` during the bake
   (cached; credits in `sounds/CREDITS.md` on the site), placed in 3D with the Web Audio API so they
   swell as you zoom in. The club music, the rock band at the Riverstage in the evening, the crowds at
   Suncorp Stadium and the Gabba (a murmur that roars when the home side scores), the leaf blowers, the engine of whatever you are driving (the rest of the traffic is silent) and the bells that passing cyclists and scooter
@@ -260,7 +260,7 @@ GitHub's servers. It is set up for a public repository.
 
 Map data (c) OpenStreetMap contributors, licensed under the ODbL. Regional extract by BBBike.org.
 Timetable data (c) State of Queensland (Translink), licensed under CC BY 4.0.
-Sound recordings from Wikimedia Commons (public domain, CC BY 3.0, CC BY-SA 3.0 and 4.0) and xeno-canto (the flying foxes: XC1072072 by Romuald Mikusek, CC BY-NC-SA 4.0); see `fetch_sounds.py` for each file and author.
+Sound recordings from Wikimedia Commons (public domain, CC BY 3.0, CC BY-SA 3.0 and 4.0) and xeno-canto (the flying foxes: XC1072072 by Romuald Mikusek, CC BY-NC-SA 4.0), and the stadium cheer from Pixabay ([People crowd cheering](https://pixabay.com/sound-effects/people-crowd-cheering-379666/), Pixabay Content License); see `fetch_sounds.py` for each file and author.
 City Plan 2014 character overlays (c) Brisbane City Council, licensed under CC BY 4.0.
 Flood outlines (c) Brisbane City Council, licensed under CC BY 4.0. Peak heights from the Bureau of Meteorology.
 Extra building outlines from Overture Maps Foundation (Microsoft, Esri Community Maps), ODbL.

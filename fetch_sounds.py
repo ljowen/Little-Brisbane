@@ -1,4 +1,4 @@
-"""Fetch the app's sound recordings (Wikimedia Commons and xeno-canto) and get them ready for the web.
+"""Fetch the app's sound recordings (Wikimedia Commons and xeno-canto, and a stadium cheer from Pixabay) and get them ready for the web.
 
 Writes sounds/*.mp3 and sounds/CREDITS.md. Any original already in sounds_src/ (named as below, e.g.
 sounds_src/magpie-1.ogg) is used as it is; the rest are downloaded. Needs ffmpeg and numpy. The bake workflow runs it and caches
@@ -33,11 +33,14 @@ SOUNDS = [
     ("mower", "loop", 20, C + "8/81/WWS_Lawnmower.ogg", "WWS Lawnmower.ogg", "CC BY 4.0", "Leena Ahonen (Work With Sounds)"),
     ("crow-1", "call", 14, "https://xeno-canto.org/939646/download", "XC939646 Torresian Crow, South Stradbroke Island", "CC BY-NC-SA 4.0", "Richard White"),
     ("raven-1", "verbatim", 0, "https://xeno-canto.org/595979/download", "XC595979 Australian Raven, Sturt National Park", "CC BY-NC-ND 4.0", "Marc Anderson"),
+    # Pixabay serves no direct link, so this one is committed to sounds_src/cheer.mp3 and never downloaded.
+    ("cheer", "cheer", 15, "https://pixabay.com/sound-effects/people-crowd-cheering-379666/", "People crowd cheering", "Pixabay Content License", "Pixabay"),
     ("thunder-3", "thunder", 12, C + "1/13/Booming_Thunder_2023-10-09_2-07-34_am.ogg", "Booming Thunder 2023-10-09 2-07-34 am.ogg", "CC BY-SA 4.0", "KTerPalmers"),
 ]
 # Recordings that are not on Commons: the file type of the download, and the page to credit.
-EXT = {"flying-foxes": ".mp3", "crow-1": ".wav", "raven-1": ".mp3"}
-PAGE = {"flying-foxes": "https://xeno-canto.org/1072072", "crow-1": "https://xeno-canto.org/939646", "raven-1": "https://xeno-canto.org/595979"}
+EXT = {"flying-foxes": ".mp3", "crow-1": ".wav", "raven-1": ".mp3", "cheer": ".mp3"}
+PAGE = {"flying-foxes": "https://xeno-canto.org/1072072", "crow-1": "https://xeno-canto.org/939646", "raven-1": "https://xeno-canto.org/595979",
+        "cheer": "https://pixabay.com/sound-effects/people-crowd-cheering-379666/"}
 # Calls get the background behind them gated out: its spectrum is learnt from the quietest moments, and
 # anything not well above it is pulled down by DENOISE dB. The flying-fox camp is one long chorus, so
 # it is treated more gently.
@@ -147,7 +150,7 @@ def loop(src, dst, seconds, start=0, name=""):
 
 def main():
     os.makedirs(OUT, exist_ok=True); os.makedirs(RAW, exist_ok=True)
-    credits = ["# Sound credits", "", "Recordings from Wikimedia Commons and xeno-canto, trimmed, levelled and re-encoded by `fetch_sounds.py`.", ""]
+    credits = ["# Sound credits", "", "Recordings from Wikimedia Commons, xeno-canto and Pixabay, trimmed, levelled and re-encoded by `fetch_sounds.py`.", ""]
     for name, kind, most, url, title, licence, author in SOUNDS:
         raw = os.path.join(RAW, name + EXT.get(name, os.path.splitext(url)[1]))
         download(url, raw)
@@ -160,6 +163,8 @@ def main():
             os.remove(clean)
         elif kind == "verbatim":                                # as recorded, byte for byte: its licence allows no changes
             shutil.copyfile(raw, dst)
+        elif kind == "cheer":                                   # one cheer, played whole: from its first sound to its fade
+            to_mp3(raw, dst, f"silenceremove=start_periods=1:start_threshold=-50dB,loudnorm=I=-16:TP=-1.5,atrim=0:{most},areverse,afade=t=in:d=1.5,areverse")
         elif kind == "thunder":                                 # start at the crack, fade the rumble out
             to_mp3(raw, dst, f"silenceremove=start_periods=1:start_threshold=-40dB,loudnorm=I=-14:TP=-1,atrim=0:{most},areverse,afade=t=in:d=2,areverse")
         else:

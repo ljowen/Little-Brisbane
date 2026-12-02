@@ -73,7 +73,9 @@
   .chip:disabled, #scrub:disabled { opacity: .4; }
   .chip[aria-pressed="true"] { border-color: var(--jacaranda); box-shadow: inset 0 0 0 1px var(--jacaranda); }
   .chip:focus-visible { outline: 2px solid var(--jacaranda); outline-offset: 2px; }
-  #credit { margin-left: auto; color: var(--muted); font-size: 11px; background: var(--chip); border-radius: 999px; padding: 4px 10px; }
+  #credit { position: fixed; right: 0; bottom: 0; z-index: 2; color: var(--muted); font-size: 11px; background: var(--chip); border-radius: 8px 0 0 0;
+            padding: 3px 10px calc(env(safe-area-inset-bottom, 0px) + 3px); }   /* the bottom right corner of the screen */
+  @media (max-width: 700px) { #bar { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 30px); } }   /* clear of the credit */
   #credit a { color: inherit; }
   #wx { position: fixed; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 8px); font-size: 12px; display: none;
         background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; }
@@ -185,6 +187,7 @@
 <div id="labels"></div>
 <div id="wx" title="The model's weather: the same day, every day"></div>
 <div id="stats"></div>
+<span id="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://translink.com.au/about-translink/open-data">Translink</a></span>
 <div id="bar">
   <div id="floodCard"><div class="row" id="floodChips"></div><div id="floodNote">Flood based on Brisbane City Council flood outlines. Not advice.</div></div>
   <div id="fireCard"><span><b>Riverfire.</b> Fireworks from barges on the river, and a low pass by an Air Force C-17 Globemaster. A re-creation, not live.</span><button class="chip" id="fireStop">Stop</button></div>
@@ -206,7 +209,6 @@
     <button class="chip ico wide" id="spotBtn" aria-label="Spotter's guide" title="Spotter's guide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect class="i-cream" x="4" y="3.2" width="16" height="18" rx="2.6"/><rect class="i-orange" x="8.4" y="1.8" width="7.2" height="3.4" rx="1.2"/><path fill="none" stroke="#3a9a4e" stroke-width="2" d="M7 9.6l1.4 1.4 2.4-2.6M7 15.6l1.4 1.4 2.4-2.6"/><path fill="none" d="M13 10h4M13 16h4"/></svg><span id="spotN">0</span></button>
     <button class="chip ico" id="reset" aria-label="Back to the start" title="Back to the start"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-cream" d="M5.8 10.6V20h12.4v-9.4"/><path class="i-orange" d="M3 11.6 12 3.8l9 7.8-2 .1L12 5.9 5 11.7Z"/><path class="i-blue" d="M10.2 20v-5.2h3.6V20"/></svg></button>
     <button class="chip ico" id="aboutBtn" aria-label="Credits" title="Credits"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><circle class="i-blue" cx="12" cy="12" r="9"/><path fill="none" stroke="#fffaf0" stroke-width="2.6" d="M12 11v6"/><circle fill="#fffaf0" stroke="none" cx="12" cy="7.4" r="1.6"/></svg></button>
-    <span id="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://translink.com.au/about-translink/open-data">Translink</a></span>
   </div>
 </div>
 <dialog id="spotter">
@@ -216,7 +218,6 @@
 </dialog>
 <dialog id="about">
   <h2>Credits</h2>
-  <p>Buses, trains, ferries and the Metro run to the real Translink timetable for a Wednesday.</p>
   <p>Arrow keys or WASD steer what you tap. Slow? Add <b>?detail=low</b> to the address.</p>
   <ul>
     <li>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL</li>
@@ -227,7 +228,7 @@
     <li>Terrain from Mapzen / AWS Terrain Tiles</li>
     <li>Botanic collection trees © Brisbane City Council, CC BY 4.0</li>
     <li>Character areas, pre-1911 and commercial character buildings: City Plan 2014 overlays © Brisbane City Council, CC BY 4.0</li>
-    <li>Sound recordings from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a> (public domain, CC BY and CC BY-SA) and, for the flying foxes and the crows, <a href="https://xeno-canto.org/">xeno-canto</a> (Romuald Mikusek and Richard White, CC BY-NC-SA 4.0; the raven Marc Anderson, CC BY-NC-ND 4.0, unaltered): <a href="sounds/CREDITS.md">who made each one</a></li>
+    <li>Sound recordings from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a> (public domain, CC BY and CC BY-SA) and, for the flying foxes and the crows, <a href="https://xeno-canto.org/">xeno-canto</a> (Romuald Mikusek and Richard White, CC BY-NC-SA 4.0; the raven Marc Anderson, CC BY-NC-ND 4.0, unaltered), and the stadium cheer from <a href="https://pixabay.com/sound-effects/people-crowd-cheering-379666/">Pixabay</a>: <a href="sounds/CREDITS.md">who made each one</a></li>
     <li>Drawn with <a href="https://threejs.org/">three.js</a></li>
   </ul>
   <p><a href="https://github.com/ljowen/Tiny-Brisbane-">Source code</a></p>
@@ -8270,7 +8271,7 @@ const SOUNDS = {
   bats: ["sounds/flying-foxes.mp3"],
   crow: ["sounds/crow-1.mp3", "sounds/raven-1.mp3"],
   thunder: ["sounds/thunder-1.mp3", "sounds/thunder-2.mp3", "sounds/thunder-3.mp3"],
-  cicadas: "sounds/cicadas.mp3", rain: "sounds/rain.mp3", mower: "sounds/mower.mp3",
+  cicadas: "sounds/cicadas.mp3", rain: "sounds/rain.mp3", mower: "sounds/mower.mp3", cheer: "sounds/cheer.mp3",
 };
 // The mix: a level for each kind of sound (1 is as recorded and levelled). Open the page with ?mixer to try
 // other levels with sliders; "Copy" gives the numbers to paste in here.
@@ -8333,7 +8334,7 @@ function makeSound(getState) {
       beds.engine = { at, out, eng, lp, eg, bp, hg, rg };
     }
     // The stadiums: a crowd for each, made from noise. Four bands of it, each swelling and fading on its own slow
-    // wobble, make the murmur of thousands of voices; a brighter rush on top swells into a roar when the home side scores.
+    // wobble, make the murmur of thousands of voices; when the home side scores, a recorded cheer roars over it.
     beds.stadiums = [0, 1, 2].map(() => {                       // Suncorp, the Gabba, and one for the sound test
       const at = placed(0, 0, 0, 0.3, 250, "stadium"), out = ctx.createGain(); out.gain.value = 0; out.connect(at);
       for (const [f, q, rate, depth] of [[420, 1.1, 0.37, 0.25], [850, 1.4, 0.61, 0.3], [1700, 1.3, 0.29, 0.25], [3100, 1.8, 0.83, 0.2]]) {
@@ -8343,10 +8344,7 @@ function makeSound(getState) {
         const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = rate * (0.8 + Math.random() * 0.4); lg.gain.value = depth;
         lfo.connect(lg); lg.connect(g.gain); n.connect(bp); bp.connect(g); g.connect(out); n.start(0, Math.random() * 1.9); lfo.start();
       }
-      const n = ctx.createBufferSource(); n.buffer = noise; n.loop = true;
-      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1300; bp.Q.value = 0.5;
-      const roar = ctx.createGain(); roar.gain.value = 0; n.connect(bp); bp.connect(roar); roar.connect(out); n.start(0, Math.random() * 1.9);
-      return { at, out, roar };
+      return { at, out, cheering: false };
     });
     (function start() { const b = buf[SOUNDS.mower]; if (!b) return setTimeout(start, 500);
       const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.connect(beds.mower); s.start(0, Math.random() * b.duration); })();
@@ -8557,7 +8555,8 @@ function makeSound(getState) {
         near = Math.min(1, Math.max(0, 1 - (Math.hypot(view.tx - x, view.tz - z) - 500) / 2000)) * Math.min(1, Math.max(0, (5000 - view.dist) / 2500)); }
       if (x !== undefined) moveTo(v.at, x, y, z, now, 0.05);
       v.out.gain.setTargetAtTime(0.8 * near, now, test ? 0.1 : 0.8);
-      v.roar.gain.setTargetAtTime(cheer ? 1.4 : 0, now, cheer ? 0.25 : 1.5);
+      if (!cheer) v.cheering = false;                         // the whole cheer, rising, roaring and dying away (once it has loaded)
+      else if (!v.cheering) v.cheering = play(SOUNDS.cheer, v.out, now + 0.05, 0, 1.6) > 0;
     });
     // The band: on stage from half past six to half past ten, heard when you are looking at the Riverstage close up.
     let gigLoud = 0;
@@ -9442,11 +9441,18 @@ async function start(map, transit, flood) {
     showBar(c, K, false);
     invalidate();
   }
+  // What the bar calls it: plain and short ("Kayaker", "Bus"), without the route or the "a".
+  const TITLES = { kayak: "Kayaker", "single scull": "Rower", "rowing eight": "Rowers", paddleboard: "Paddleboarder", "sailing dinghy": "Sailor",
+                   bike: "Cyclist", "someone walking the dog": "Dog walker", "someone out for a walk": "Walker",
+                   "sightseeing helicopter": "Helicopter", "light aircraft": "Light plane" };
+  function title(what) {
+    const w = what.replace(/^(an?|the) /, "").replace(/ \(.*$/, "");
+    return TITLES[w] || w[0].toUpperCase() + w.slice(1);
+  }
   function showBar(c, K, watching) {
     // Its name and the controls, for mouse and touch alike (the keys work too), and an X to let go. While following,
     // any of them takes it over.
-    const name = c.what.replace(/^(an?|the) /, "");
-    $("driveName").textContent = name[0].toUpperCase() + name.slice(1);
+    $("driveName").textContent = title(c.what);
     $("drive").setAttribute("aria-label", (watching ? "Following " : "Steering ") + c.what);
     $("drive").classList.toggle("mine", !watching);
     if (marker) { marker.material.color.set(watching ? 0x2f78d9 : 0xe0392b); marker.material.emissive.set(watching ? 0x18406f : 0x701c15);
