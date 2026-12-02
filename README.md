@@ -134,6 +134,9 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   and magpies, stopping to caw; about one house in twenty has a driveway, and once in the morning and
   once late in the afternoon someone is out on it with a leaf blower (earmuffs, tinnie, leaves into
   the street), heard from the nearest one. Invented, at real houses.
+- Turkey mounds (done): beside about one bush tree in forty, a brush turkey rakes the leaf litter into a
+  mound three or four metres across, kicking it up behind it from the rim or from on top of the heap, one
+  turkey to a mound as in life. Invented and placed by rule.
 - Walkers in the rain hold an umbrella in their free hand and keep sipping; cyclists and scooter
   riders sip too.
 - Share e-scooters lie on their sides beside inner-city footpaths, and a few are in the river.
@@ -146,7 +149,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   South Bank; soft pools of lamplight; lights, crowds, boats and mowers come and go a few at a time instead
   of on the hour; shadows swing from sun to moon through twilight; softer light at midday; faded shopfront
   colours; distance haze. Full stadiums at Suncorp and the Gabba with Mexican waves, now and then a bin knocked
-  over with an ibis in it, and a timber plinth with a brass plaque (all invented). The Spotted chip opens a guide to twenty things to find,
+  over with an ibis in it, and a timber plinth with a brass plaque (all invented). The Spotted chip opens a guide to twenty-five things to find,
   ticked off as you zoom in on them and kept on the device.
 - Taking control: tap a walker (a pig in blue or a heeler among them), a car, a police car, ambulance or fire engine, a cyclist, a scooter, a dog, a koala or one of
   the ibises, brush turkeys, bearded dragons, magpies, kookaburras, possums and crows to steer it yourself, with the
