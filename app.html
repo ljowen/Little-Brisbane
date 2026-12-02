@@ -5008,9 +5008,9 @@ function makeRegattas(map, scene, B, worldOf) {
   };
 }
 
-// ---------- ibises, brush turkeys, bearded dragons, magpies, kookaburras and possums ----------
+// ---------- ibises, brush turkeys, water dragons, magpies, kookaburras and possums ----------
 // Brisbane's familiar wildlife. Ibises work the parks; turkeys scratch about in the bush, wander
-// into parks, and rake the leaf litter up into mounds beside the odd bush tree; bearded dragons bask and then waddle off with the tail swinging. Magpies forage on the
+// into parks, and rake the leaf litter up into mounds beside the odd bush tree; water dragons bask and then waddle off with the tail swinging. Magpies forage on the
 // grass, and in swooping season (August to November) the cranky ones chase passing cyclists.
 // Kookaburras sit on low branches, laugh at dawn and dusk, and drop down to snatch a meal. Brushtail
 // possums come out from dusk to dawn: they sit up in the park and backyard trees, scamper about
@@ -5063,7 +5063,7 @@ function birdModels() {
     k.limb(head, V(head.x + 0.32, head.y - 0.1, 0), 0.07, 0.03, "#3a3532", 4);
     return k.done();
   };
-  // A bearded dragon. sway runs from -1 to 1 through a stride: a lizard walks with its legs sprawled,
+  // A water dragon. sway runs from -1 to 1 through a stride: a lizard walks with its legs sprawled,
   // diagonal pairs stepping together, while the body bends side to side and the tail swings with it.
   // sway null: basking, legs splayed and still; up: head raised when alert.
   const dragon = (sway, up) => {
@@ -9314,7 +9314,7 @@ async function start(map, transit, flood) {
   for (const K of [STEER.airliner, STEER.light, STEER.heli]) K.flyMax = K.max;
   const BOAT_WORDS = { kayak: "a kayak", scull: "a single scull", tinny: "a tinny", sup: "a paddleboard", dinghy: "a sailing dinghy", eight: "a rowing eight" };
   const ANIMALS = {                                            // what to call it, top speed, and whether it flies
-    ibis: ["an ibis", 4], turkey: ["a brush turkey", 6], dragon: ["a bearded dragon", 3], magpie: ["a magpie", 4.5, true],
+    ibis: ["an ibis", 4], turkey: ["a brush turkey", 6], dragon: ["a water dragon", 3], magpie: ["a magpie", 4.5, true],
     kookaburra: ["a kookaburra", 4, true], possum: ["a possum", 4], crow: ["a crow", 4.5, true],
   };
   for (const name in ANIMALS) { const [, max, fly] = ANIMALS[name]; STEER[name] = { max, acc: max * 3, turn: 3.5, base: 0.05, cam: 50, fly, flyMax: 14 }; }

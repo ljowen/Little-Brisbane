@@ -54,7 +54,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
 - Sights and local life (done): the Wheel of Brisbane, swimmers at Streets Beach, the Grand Arbour's
   bougainvillea arches along its real walk, the Milton brewery (its mapped tanks drawn round), the Skyneedle, Kangaroo Point cliffs with climbers, cricket on the real cricket grounds,
   anglers on the piers, dogs in the council's off-leash areas, wheelie bins out on the council's
-  collection days, bull sharks, bearded dragons that waddle with a swinging tail, magpies that
+  collection days, bull sharks, water dragons that waddle with a swinging tail, magpies that
   forage and (in swooping season) chase cyclists with cable-tied helmets, kookaburras laughing from
   low branches at dawn and dusk, possums out from dusk to dawn up in the park and backyard trees and
   walking the wires between the street poles, a State of Origin match
@@ -153,7 +153,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   over with an ibis in it, and a timber plinth with a brass plaque (all invented). The Spotted chip opens a guide to twenty-six things to find,
   ticked off as you zoom in on them and kept on the device.
 - Taking control: tap a walker (a pig in blue or a heeler among them), a car, a police car, ambulance or fire engine, a cyclist, a scooter, a dog, a koala or one of
-  the ibises, brush turkeys, bearded dragons, magpies, kookaburras, possums and crows to follow it as it goes about
+  the ibises, brush turkeys, water dragons, magpies, kookaburras, possums and crows to follow it as it goes about
   its business; press a movement key (the arrow keys or WASD, or the pad on screen) to take it over and steer it yourself. It can go anywhere outdoors and dry, up the ramps and over the bridges;
   Space flies the magpies, kookaburras and crows over the rooftops. The bar shows its name and the controls; a blue cone hangs over whatever is being followed and turns red once it is being steered. The cross hands it back: a vehicle near a road
   rejoins the traffic (or stays parked where it was left), a walker carries on along the nearest footpath (or stands
