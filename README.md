@@ -101,7 +101,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   in the heat of the day, flying foxes at the roost, a mower in whichever backyard is being mown, rain, and thunder delayed by distance. Real
   recordings from Wikimedia Commons (the flying foxes, a Torresian crow and an Australian raven from xeno-canto), fetched and prepared by `fetch_sounds.py` during the bake
   (cached; credits in `sounds/CREDITS.md` on the site), placed in 3D with the Web Audio API so they
-  swell as you zoom in. The club music, the leaf blowers (a two-stroke, revving), the traffic (a quiet hum from the streets
+  swell as you zoom in. The club music, the leaf blowers, the traffic (a quiet hum from the streets
   in view, the nearest few cars, a siren on the nearest emergency vehicle) and the bells that passing cyclists and scooter
   riders ring now and then are synthesised in the browser.
   Add `?mixer` to the address for a slider per kind of sound; Copy gives the levels to paste into `MIX` in `app.html`.
@@ -126,8 +126,8 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   meets a neighbour, a road or water), and someone mowing about one in twelve through the day, one
   hand on the mower and a tinnie in the other.
 - Crows and leaf blowers (done): Torresian crows forage in the parks and lawns by day with the ibises
-  and magpies, stopping to caw; about one house in ten has a driveway, and in the morning, around lunch
-  and late in the afternoon someone is out on it with a leaf blower (earmuffs, tinnie, leaves into
+  and magpies, stopping to caw; about one house in twenty has a driveway, and once in the morning and
+  once late in the afternoon someone is out on it with a leaf blower (earmuffs, tinnie, leaves into
   the street), heard from the nearest one. Invented, at real houses.
 - Walkers in the rain hold an umbrella in their free hand and keep sipping; cyclists and scooter
   riders sip too.
