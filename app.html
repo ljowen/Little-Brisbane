@@ -129,7 +129,7 @@
   #drive { display: none; grid-template-columns: 1fr auto; align-items: center; gap: 8px; pointer-events: auto; background: var(--chip);
            border: 2px solid #2f78d9; border-radius: 22px; padding: 8px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   #drive.mine { border-color: #e0392b; }                       /* blue while following, red once it is yours, like the cone */
-  #driveName { grid-column: 1 / -1; padding: 0 6px; font-size: 14px; font-weight: 700; }
+  #driveName { grid-column: 1 / -1; padding: 0 6px; font-size: 14px; font-weight: 700; max-width: min(78vw, 340px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #pad { display: flex; gap: 8px; touch-action: none; }
   #drive .chip.ico { width: auto; flex: 1; min-height: 48px; padding: 0; justify-content: center; border-width: 2px; background: transparent; touch-action: none; }
   #drive #letGo { width: 48px; flex: none; }
@@ -8392,8 +8392,15 @@ function makeSound(getState) {
     return p;
   }
   // Part of a recording: up to `most` seconds from somewhere in it, faded in and out.
-  function play(url, dest, t0, most, gain) {
+  // With `reach` (metres), it is also one of the `shots`: tick() fades it out early if the clock is moved or the view pans
+  // more than that far from where it was when the sound began.
+  const shots = [];
+  function play(url, dest, t0, most, gain, reach) {
     const b = buf[url]; if (!b) return 0;
+    if (reach) {
+      const st = getState(), fade = ctx.createGain(); fade.connect(dest); dest = fade;
+      if (st) shots.push({ fade, end: t0 + Math.min(b.duration, most || b.duration), t: st.t, wall: performance.now() / 1000, x: st.view.tx, z: st.view.tz, reach });
+    }
     const dur = Math.min(b.duration, most || b.duration), from = Math.random() * (b.duration - dur);
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b;
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(gain || 1, t0 + 0.08);
@@ -8408,7 +8415,7 @@ function makeSound(getState) {
     const g = ctx.createGain(); g.gain.value = Math.min(1.2, Math.pow(2000 / (dist + 700), DROP_OFF / 1.3));
     lp.connect(g); g.connect(chan.thunder);
     const s = ctx.createGain(); s.gain.value = 0.4; g.connect(s); s.connect(verb);
-    play(url, lp, t0, 9);
+    play(url, lp, t0, 9, 1, which ? 0 : Math.max(1500, dist * 0.6));   // (the sound test plays it through)
   }
   // ---- the clubs: a four-on-the-floor groove, muffled as if through the walls, from each party ----
   // Each party's sound sits at the nearest bit of it to the middle of the view (moved every tick).
@@ -8530,6 +8537,14 @@ function makeSound(getState) {
     const L = ctx.listener, cp = camera.position, f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
     if (L.positionX) { L.positionX.value = cp.x; L.positionY.value = cp.y; L.positionZ.value = cp.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = u.x; L.upY.value = u.y; L.upZ.value = u.z; }
     else { L.setPosition(cp.x, cp.y, cp.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
+    // Calls and claps already playing die away if the clock has been moved (a clap from the storm should not carry on
+    // at noon) or the view has gone somewhere else.
+    for (let i = shots.length - 1; i >= 0; i--) {
+      const s = shots[i]; if (now > s.end) { shots.splice(i, 1); continue; }
+      const jumped = Math.abs(((t - s.t - (wall - s.wall)) % 86400 + 129600) % 86400 - 43200) > 60;
+      const far = Math.hypot(view.tx - s.x, view.tz - s.z) / s.reach;
+      s.fade.gain.setTargetAtTime(jumped ? 0 : Math.min(1, Math.max(0, 2 - far)), now, 0.2);
+    }
     const close = 1 - Math.min(1, Math.max(0, (view.dist - 350) / 3500));   // the beds fade as you pull away
     const zoomedIn = Math.min(1, Math.max(0, (2400 - view.dist) / 1400));
     const heat = bell(h, 13.5, 3.2) * (1 - Math.min(1, rain * 4)) * land;
@@ -8546,16 +8561,16 @@ function makeSound(getState) {
     }
     beds.blower.gain.setTargetAtTime(blower ? 0.8 : 0, now, 0.3);
     beds.rain.gain.setTargetAtTime(held("rain") ? 0.9 : 0.9 * Math.min(1, rain * 1.6) * (0.35 + 0.65 * close), now, held("rain") ? 0.1 : 0.5);
-    // The stadiums: heard from a couple of kilometres off when zoomed in.
+    // The stadiums: heard while the view is on or near one, and fading as it pans away (sooner when zoomed in close).
     const fr = traffic ? traffic.frame() : -1;
     beds.stadiums.forEach((v, i) => {
       const S = i < 2 ? stadiums && stadiums[i] : null, test = i === 2 && held("stadium");
       let x, z, y, near = 0;
       if (test) { [x, y, z] = trial.at.stadium; near = 1; }
       else if (S) { [x, z] = S.at; y = groundAt(x, z) + 20;
-        near = Math.min(1, Math.max(0, 1 - (Math.hypot(view.tx - x, view.tz - z) - 500) / 2000)) * Math.min(1, Math.max(0, (5000 - view.dist) / 2500)); }
+        near = Math.min(1, Math.max(0, 1 - (Math.hypot(view.tx - x, view.tz - z) - 300) / Math.max(500, view.dist * 0.7))) * Math.min(1, Math.max(0, (5000 - view.dist) / 2500)); }
       if (x !== undefined) moveTo(v.at, x, y, z, now, 0.05);
-      v.out.gain.setTargetAtTime(0.8 * near, now, test ? 0.1 : 0.8);
+      v.out.gain.setTargetAtTime(0.8 * near, now, test ? 0.1 : 0.4);
     });
     // The band: on stage from half past six to half past ten, heard when you are looking at the Riverstage close up.
     let gigLoud = 0;
@@ -8602,7 +8617,7 @@ function makeSound(getState) {
     const call = (name, rate, most, send, gain, where) => {   // rate: calls a second at full chorus
       if (rate < 0.002 || wall < next[name]) return;
       const [x, y, z] = where || spot(name);
-      const len = play(pick(SOUNDS[name]), placed(x, y, z, send, 0, name), now + 0.05, most, gain);
+      const len = play(pick(SOUNDS[name]), placed(x, y, z, send, 0, name), now + 0.05, most, gain, Math.max(400, view.dist * 0.8));
       next[name] = wall + Math.max(len * 0.8, (0.4 + Math.random() * 1.2) / rate);
     };
     const dry = 1 - Math.min(1, rain * 5);
@@ -9450,7 +9465,7 @@ async function start(map, transit, flood) {
     showBar(c, K, false);
     invalidate();
   }
-  // What the bar calls it: plain and short ("Kayaker", "Bus"), without the route or the "a".
+  // What the bar calls it: plain and short ("Kayaker", "Car"), without the "a". Ferries, buses, trains and the Metro bring their own name.
   const TITLES = { kayak: "Kayaker", "single scull": "Rower", "rowing eight": "Rowers", paddleboard: "Paddleboarder", "sailing dinghy": "Sailor",
                    bike: "Cyclist", "someone walking the dog": "Dog walker", "someone out for a walk": "Walker",
                    "sightseeing helicopter": "Helicopter", "light aircraft": "Light plane" };
@@ -9461,7 +9476,7 @@ async function start(map, transit, flood) {
   function showBar(c, K, watching) {
     // Its name and the controls, for mouse and touch alike (the keys work too), and an X to let go. While following,
     // any of them takes it over.
-    $("driveName").textContent = title(c.what);
+    $("driveName").textContent = c.named || title(c.what);
     $("drive").setAttribute("aria-label", (watching ? "Following " : "Steering ") + c.what);
     $("drive").classList.toggle("mine", !watching);
     if (marker) { marker.material.color.set(watching ? 0x2f78d9 : 0xe0392b); marker.material.emissive.set(watching ? 0x18406f : 0x701c15);
@@ -9517,10 +9532,12 @@ async function start(map, transit, flood) {
     if (fleet) for (const v of fleet.live) {                   // off the timetable until let go
       const where = (v.p.head || v.p.long || "").replace(/^to /i, ""), mode = v.mode;
       const what = { ferry: "a ferry", rail: "a train", metro: "a Metro", bus: "a bus" }[mode] + (v.p.name ? " (" + v.p.name + (where ? " to " + where : "") + ")" : "");
+      // The bar says which one: "Bus 385 to The Gap". (A train's route is a code like BDBR, so it gives only where it is going.)
+      const named = { ferry: "Ferry", rail: "Train", metro: "Metro", bus: "Bus" }[mode] + (v.p.name && mode !== "rail" ? " " + v.p.name : "") + (where ? " to " + where : "");
       // v is pooled and reused for another vehicle on the next frame, so it is looked up again by its id.
       const id = v.id, snap = { path: v.path, d: v.d, dir: v.dir, side: v.side, x: v.x, z: v.z, colour: v.colour }, now = () => fleet.live.find(w => w.id === id);
       const lift = u => fleet.steerTrack.lift(mode, u.path, u.d, u.x, u.z) ?? groundAt(u.x, u.z);
-      out.push({ x: v.x, y: groundAt(v.x, v.z) + 6, z: v.z, head: Math.atan2(-v.hz, v.hx), kind: mode, what,
+      out.push({ x: v.x, y: groundAt(v.x, v.z) + 6, z: v.z, head: Math.atan2(-v.hz, v.hx), kind: mode, what, named,
         track: () => { const u = now(); return u && { x: u.x, y: lift(u), z: u.z, head: Math.atan2(-u.hz, u.hx) }; },
         hold: D => {
           const u = now() || snap;
