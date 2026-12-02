@@ -86,7 +86,12 @@
   .lab { position: absolute; left: 0; top: 0; display: block; white-space: nowrap; font-size: 11px; font-weight: 600;
          background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px 2px 6px; will-change: transform; }
   .lab::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: var(--muted); }
-  .lab.egg::before { background: #f2c230; } .lab.art::before { background: #e0409a; } .lab.heritage::before { background: #b08a3c; }
+  .lab.sight::before { background: #f2c230; } .lab.station::before { background: var(--jacaranda); }
+  /* Suburb names are plain lettering on the ground, centred on the suburb, with a halo so they read over anything. */
+  .lab.suburb, body.night .lab.suburb { background: none; border: 0; padding: 0; font-size: 10.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+  .lab.suburb { color: #3a3f4c; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; }
+  body.night .lab.suburb { color: #ece6d8; text-shadow: 0 0 3px #10131b, 0 0 3px #10131b, 0 0 6px #10131b; }
+  .lab.suburb::before { display: none; }
   #fireCard { display: none; align-items: center; gap: 10px; pointer-events: auto; background: var(--chip);
               border: 1px solid #e0409a; border-radius: 22px; padding: 6px 6px 6px 14px; font-size: 12.5px;
               backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
@@ -168,7 +173,7 @@
   <div class="row">
     <button class="chip" id="floodBtn" aria-pressed="false">Flood</button>
     <button class="chip" id="fireBtn" aria-pressed="false">Riverfire</button>
-    <button class="chip" id="labelsBtn" aria-pressed="true">Labels</button>
+    <button class="chip" id="labelsBtn" aria-pressed="false">Labels</button>
     <button class="chip" id="soundBtn" aria-pressed="false">Sound</button>
     <button class="chip" id="spotBtn">Spotted 0</button>
     <button class="chip" id="reset">Reset</button>
@@ -3697,7 +3702,7 @@ function makeHouses(map, scene) {
 
 // ---------- public art and heritage markers ----------
 // Each artwork gets a simple stand-in on a plinth (a figure, an abstract form, a painted panel or an
-// obelisk), not a copy of the real piece; its name and artist appear as a label. Heritage places get a plaque.
+// obelisk), not a copy of the real piece; Heritage places get a plaque.
 function makeMarkers(map, scene) {
   const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
   const plinth = k => k.box(0, 1.1, 0, 3, 2.2, 3, "#d5cec0");
@@ -3718,7 +3723,7 @@ function makeMarkers(map, scene) {
     (grid.get(k) || grid.set(k, []).get(k)).push(items.length);
     items.push({ x: wx, z: wz, kind: shapes[kind] ? kind : "sculpture", colour: BRIGHT[Math.floor(rnd(seed) * BRIGHT.length)], turn: rnd(seed + 5) * 6.283 });
   };
-  // Artworks are named by a label only. A generic stand-in on a plinth said nothing true about the piece.
+  // Artworks get no stand-in: a generic one on a plinth said nothing true about the piece.
   (map.heritage || []).forEach(([x, y], i) => add(x + 14, y - 14, "heritage", i + 9999));   // beside the door, not in it
   for (const kind in shapes) { const m = new THREE.InstancedMesh(shapes[kind], mat, 220); m.setColorAt(0, BRIGHT[0]); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m); meshes[kind] = m; }
   const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(0.45, 0.45, 0.45), UP = new THREE.Vector3(0, 1, 0);
@@ -9303,47 +9308,71 @@ async function start(map, transit, flood) {
     take(best);
   }
 
-  // Place names, shown only when zoomed in.
-  let labelsOn = true;
-  for (const [lat, lon, name] of [[-27.475323, 153.020895, "Wheel of Brisbane"], [-27.4703892, 153.0178783, "The World Turns · Michael Parekowhai, 2011"], [-27.47826, 153.023599, "Streets Beach"], [-27.4674, 153.0052, "XXXX Brewery"],
-                                  [-27.47387, 153.0203, "Brisbane sign"], [-27.47906, 153.03005, "Riverstage · a gig from 6:30 pm"],
-                                  [-27.4685, 153.0241, "King George Square · a rally at lunchtime"], [-27.46948, 153.05436, "Watermark · Richard Tipping, 2000"]]) {
-    const w = worldOf(lat, lon);
-    if (Math.abs(w[0]) < W / 2 && Math.abs(w[1]) < H / 2) (map.labels = map.labels || []).push([(w[0] + W / 2) / map.meta.unit, (H / 2 - w[1]) / map.meta.unit, "sight", name]);
+  // Place names: suburbs, train stations and the big landmarks. Off until the Labels button is pressed.
+  let labelsOn = false;
+  const MAJOR_BRIDGE = /^(story|captain cook|victoria|william jolly|go between|kurilpa|goodwill|kangaroo point|neville bonner|merivale|walter taylor|eleanor schonell|sir leo hielscher)\b/i;
+  const labelled = [];                                         // [x, z, kind, name], in metres
+  for (const [x, y, kind, name] of map.labels || []) {
+    if (kind === "station") labelled.push([x * map.meta.unit - W / 2, H / 2 - y * map.meta.unit, "station", name]);
+    else if (kind === "airport" || (kind === "bridge" && MAJOR_BRIDGE.test(name))) labelled.push([x * map.meta.unit - W / 2, H / 2 - y * map.meta.unit, "sight", name]);
   }
-  const extraLabels = (map.heritage || []).map(([x, y, name]) => [x, y, "heritage", name]);   // public artworks are no longer labelled
+  for (const [lat, lon, name] of [[-27.475323, 153.020895, "Wheel of Brisbane"], [-27.47826, 153.023599, "Streets Beach"], [-27.4674, 153.0052, "XXXX Brewery"],
+                                  [-27.47387, 153.0203, "Brisbane sign"], [-27.47906, 153.03005, "Riverstage"], [-27.4685, 153.0241, "King George Square"],
+                                  [-27.4858, 153.0381, "The Gabba"], [-27.4648, 153.0096, "Suncorp Stadium"], [-27.4767, 153.0144, "Skyneedle"],
+                                  [-27.4772, 153.0345, "Kangaroo Point cliffs"], [-27.4653, 152.9463, "Mt Coot-tha"]]) {
+    const w = worldOf(lat, lon);
+    if (Math.abs(w[0]) < W / 2 && Math.abs(w[1]) < H / 2) labelled.push([w[0], w[1], "sight", name]);
+  }
+  // Suburb names come from the council's bin-day map, the one layer that knows where each suburb is: each name sits
+  // on the square of its suburb nearest the middle of it.
+  if (map.bins && map.bins.grid) {
+    const { cell, cols, rows, grid, suburbs } = map.bins, sum = suburbs.map(() => [0, 0, 0]);
+    for (let i = 0; i < grid.length; i++) { const s = sum[grid[i]]; if (s) { s[0] += i % cols; s[1] += Math.floor(i / cols); s[2]++; } }
+    const best = suburbs.map(() => [Infinity, 0, 0]);
+    for (let i = 0; i < grid.length; i++) {
+      const s = sum[grid[i]]; if (!s) continue;
+      const c = i % cols, r = Math.floor(i / cols), d = Math.hypot(c - s[0] / s[2], r - s[1] / s[2]);
+      if (d < best[grid[i]][0]) best[grid[i]] = [d, c, r];
+    }
+    suburbs.forEach((sub, k) => {
+      if (!sum[k][2]) return;
+      const x = (best[k][1] + 0.5) * cell - W / 2, z = H / 2 - (best[k][2] + 0.5) * cell;
+      if (Math.abs(x) < W / 2 && Math.abs(z) < H / 2) labelled.push([x, z, "suburb", sub[0]]);
+    });
+  }
   if (DETAIL) { try { eggs = makeEggs(map, scene, B, worldOf, story); } catch (e) { broke("No local legends", e); } }
-  const eggLabels = eggs ? eggs.labels.map(([at, name]) => [(at[0] + W / 2) / map.meta.unit, (H / 2 - at[1]) / map.meta.unit, "egg", name]) : [];
-  const labs = (map.labels || []).concat(extraLabels, eggLabels).map(([x, y, kind, name]) => {
+  const labs = labelled.map(([x, z, kind, name]) => {
     const el = document.createElement("div"); el.className = "lab " + kind; el.textContent = name;
     $("labels").appendChild(el);
-    return { el, x: x * map.meta.unit - W / 2, z: H / 2 - y * map.meta.unit, w: name.length * 6.4 + 30, on: false, order: kind === "sight" ? -1 : kind === "bridge" ? 0 : kind === "art" ? 2 : kind === "heritage" ? 3 : 1, near: kind === "art" || kind === "heritage" ? 1500 : kind === "egg" ? 2600 : 0 };
+    // Landmarks come first, then suburbs, then stations; stations only name themselves up close, suburbs from well out.
+    return { el, x, z, kind, name, w: name.length * (kind === "suburb" ? 8 : 6.4) + (kind === "suburb" ? 4 : 30), on: false, mid: kind === "suburb",
+             order: kind === "sight" ? 0 : kind === "suburb" ? 1 : 2, far: kind === "station" ? 3500 : kind === "sight" ? 9000 : 14000 };
   });
   const lv = new THREE.Vector3();
   function placeLabels() {
-    const show = labelsOn && view.dist < 6000, taken = [];
+    const show = labelsOn, taken = [];
     // Keep clear of the title at the top and the controls at the bottom, wherever they wrap to on this screen.
     const top = 52, bottom = $("bar").getBoundingClientRect().top - 6;
     const cands = [];
     if (show) for (const L of labs) {
-      if (L.near && view.dist > L.near) continue;              // artworks and heritage places only name themselves up close
+      if (view.dist > L.far) continue;
       lv.set(L.x, groundAt(L.x, L.z) + 14, L.z).project(camera);
       if (lv.z > 1 || Math.abs(lv.x) > 0.98) continue;
       L.sx = (lv.x + 1) / 2 * innerWidth; L.sy = (1 - lv.y) / 2 * innerHeight;
       if (L.sy < top + 12 || L.sy > bottom - 12) continue;
       // A label already showing is kept in preference to a new one, so a small pan does not swap them about.
-      L.rank = L.order * 10 + Math.hypot(lv.x, lv.y * 2) - (L.on ? 0.6 : 0);
+      L.rank = L.order * 0.35 + Math.hypot(lv.x, lv.y * 2) - (L.on ? 0.6 : 0);
       cands.push(L);
     }
     cands.sort((a, b) => a.rank - b.rank);
     const keep = new Set();
     for (const L of cands) {
-      if (keep.size >= 9) break;
+      if (keep.size >= 14) break;
       if (L.on && L.el.offsetWidth) L.w = L.el.offsetWidth;    // its real width, once it has been drawn
-      const x0 = L.sx - 10, x1 = x0 + L.w, y0 = L.sy - 12, y1 = L.sy + 12;
+      const x0 = L.mid ? L.sx - L.w / 2 : L.sx - 10, x1 = x0 + L.w, y0 = L.sy - 12, y1 = L.sy + 12;
       if (x0 < 2 || x1 > innerWidth - 4 || taken.some(t => x0 < t[1] && x1 > t[0] && y0 < t[3] && y1 > t[2])) continue;
       taken.push([x0, x1, y0, y1]); keep.add(L);
-      L.el.style.transform = "translate(" + Math.round(L.sx - 10) + "px," + Math.round(L.sy - 11) + "px)";
+      L.el.style.transform = "translate(" + Math.round(x0) + "px," + Math.round(L.sy - 11) + "px)";
     }
     for (const L of labs) { const on = keep.has(L); if (on !== L.on) { L.on = on; L.el.classList.toggle("on", on); } }
   }
@@ -9867,7 +9896,8 @@ async function start(map, transit, flood) {
     ease = { t0: performance.now(), from: { tx: view.tx, tz: view.tz, dist: view.dist, pitch: view.pitch, yaw: view.yaw }, to };
     requestAnimationFrame(animate);
   };
-  $("labelsBtn").onclick = () => { labelsOn = !labelsOn; $("labelsBtn").setAttribute("aria-pressed", labelsOn); invalidate(); };
+  const showLabels = on => { labelsOn = !!on; $("labelsBtn").setAttribute("aria-pressed", labelsOn); invalidate(); };
+  $("labelsBtn").onclick = () => showLabels(!labelsOn);
   $("aboutBtn").onclick = () => { const d = $("about"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); };
   addEventListener("resize", resize);
   DARK.addEventListener("change", setTable);
@@ -9967,7 +9997,7 @@ async function start(map, transit, flood) {
     invalidate();
     return { x, z, hour };
   };
-  window.tinyBrisbane = { golf, blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, letGo, steer, drive },
+  window.tinyBrisbane = { labels: { all: labs, show: showLabels }, golf, blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, letGo, steer, drive },
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 

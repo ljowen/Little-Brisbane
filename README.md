@@ -60,7 +60,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   walking the wires between the street poles, a State of Origin match
   (Queensland against New South Wales) under lights at Suncorp Stadium, and a Riverfire button with fireworks and a low
   C-17 pass. Public art (OpenStreetMap, council data and Wikipedia's list) and heritage places
-  (Wikipedia's Heritage of Brisbane category) are marked and labelled.
+  (Wikipedia's Heritage of Brisbane category) are marked.
 
 - More local life (done): soccer, tennis and lawn bowls on the real pitches, courts and greens
   (OpenStreetMap; juniors after school, tennis early and late, bowls in whites by day and barefoot
