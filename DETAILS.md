@@ -185,8 +185,8 @@
   Story Bridge, the television masts on Mt Coot-tha (positions approximate), and a few walkers who are pigs
   in blue, after the song "Pig City". Places, creatures and props only: no real person is drawn.
 - Hungry Jack's in the Queen Street Mall, by the corner of Albert Street, with a knot of goths in black
-  hanging about outside it at every hour. The shopfront is drawn onto whichever building stands there and its
-  exact spot is approximate; the goths are invented. The burger button in the toolbar respawns you there.
+  hanging about round the corner of it at every hour. The shopfront is drawn onto whichever building stands
+  there and its exact spot is approximate; the goths are invented.
 
 ## Address switches
 
