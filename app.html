@@ -223,7 +223,7 @@
     <li>Drag to move. Pinch to zoom.</li>
     <li>Twist two fingers to turn. Slide two fingers up or down to tilt.</li>
     <li>Tap a walker, a bus, a train, a ferry, a boat, a plane, a helicopter, a car, a cyclist, a scooter, a dog, a koala or one of the birds and lizards to follow it about; press the arrow keys or WASD (or the pad) to take it over and steer it, Space flies the magpies, kookaburras and crows, and Let go hands it back. Planes and helicopters climb with Space and come down with Shift. Boats keep to the water, and trains and the Metro to their rails, where Left or Right picks the way at the next junction.</li>
-    <li>Spotted opens a guide to twenty-five things to find. Zoom in on one to tick it off; your ticks stay on this device.</li>
+    <li>Spotted opens a guide to twenty-six things to find. Zoom in on one to tick it off; your ticks stay on this device.</li>
     <li>Drag the clock to see another time of day.</li>
     <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b>, <b>?trees=off</b>, <b>?yards=off</b>, <b>?terrain=off</b>, <b>?reflect=off</b> or <b>?detail=low</b> if it runs slowly.</li>
     <li>Sound turns on the birds, the cicadas, the rain, the thunder, the mowers, the crowds at Suncorp Stadium and the Gabba, the band at the Riverstage in the evening and, after 7 pm, the music in the Valley and West End, which you hear only when you are close to the party. Zoom in to hear more; each sound comes from where it is on the map.</li>
@@ -8238,6 +8238,11 @@ function makeBinTrucks(map, scene, B) {
   const first = streets[grid.values().next().value[0]].T, somewhere = first.at(first.length / 2);   // a street on today's round
   return {
     streets: grid.size, items, somewhere,
+    near(x, z) {                                               // the truck on its round nearest (x, z), or null
+      let best = null, bd = 1e12;
+      for (const it of items) if (it.line) { const c = it.line.T.at(it.d), d2 = (c[0] - x) ** 2 + (c[1] - z) ** 2; if (d2 < bd) { bd = d2; best = c; } }
+      return best;
+    },
     update(view, t, night) {
       const now = performance.now(), dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
       const h = t / 3600, R = Math.min(1500, Math.max(400, view.dist * 0.5));
@@ -10204,12 +10209,13 @@ async function start(map, transit, flood) {
   spot("ferry", "A ferry on the river", () => { if (!fleet) return null; let best = null, bd = 1e12; for (const v of fleet.live) if (v.p && v.p.mode === "ferry") { const d2 = (v.x - view.tx) ** 2 + (v.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [v.x, v.z]; } } return best; }, 600);
   spot("ibis", "A bin chicken", () => { const slot = clock.t < 12 * 3600 ? "am" : clock.t >= 15 * 3600 ? "pm" : ""; let best = null, bd = 1e12; for (const [x, z, sl] of RAIDS.values()) if (sl === slot) { const d2 = (x - view.tx) ** 2 + (z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [x, z]; } } return best; }, 250);
   spot("mound", "A brush turkey raking up its mound", () => { if (!birds) return null; let best = null, bd = 1e12; for (const m of birds.shown) { const d2 = (m.x - view.tx) ** 2 + (m.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [m.x, m.z]; } } return best; }, 200, () => hr() > 5.5 && hr() < 18);
-  spot("mower", "Someone mowing, tinnie in hand", () => { let best = null, bd = 1e12; for (const m of MOWING.values()) { const d2 = (m.x - view.tx) ** 2 + (m.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [m.x, m.z]; } } return best; }, 300, () => hr() > 8 && hr() < 15);
+  spot("mower", "Mower", () => { let best = null, bd = 1e12; for (const m of MOWING.values()) { const d2 = (m.x - view.tx) ** 2 + (m.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [m.x, m.z]; } } return best; }, 300, () => hr() > 8 && hr() < 15);
   spot("golf", "Someone teeing off", () => { if (!golf) return null; const w = golf.near(view.tx, view.tz, clock.t); return w && [w[0], w[1]]; }, 300, () => hr() > 6 && hr() < 18.5);
+  spot("bintruck", "A bin truck on its round", () => trucks ? trucks.near(view.tx, view.tz) : null, 300, () => hr() > 5.5 && hr() < 12);
   spot("bats", "Flying foxes heading out", () => bats && bats.out ? [view.tx, view.tz] : null, 9000);
   spot("fire", "Riverfire", () => riverfire && riverfire.active ? [view.tx, view.tz] : null, 6000);
   const got = new Set(); try { for (const id of JSON.parse(localStorage.getItem("tinyBrisbaneSpotted") || "[]")) got.add(id); } catch (e) { /* nothing kept */ }
-  const total = SPOTS.filter(s => s.at() || s.id === "ferry" || s.id === "ibis" || s.id === "mound" || s.id === "mower" || s.id === "bats" || s.id === "fire").length;
+  const total = SPOTS.filter(s => s.at() || s.id === "ferry" || s.id === "ibis" || s.id === "mound" || s.id === "mower" || s.id === "bintruck" || s.id === "bats" || s.id === "fire").length;
   const showCount = () => { $("spotN").textContent = got.size + "/" + total; };
   function drawGuide() {
     const ul = $("spotList"); ul.innerHTML = "";
