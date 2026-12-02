@@ -13,7 +13,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   Drag to move, pinch to zoom, twist two fingers to turn, slide two fingers to tilt.
   Add `?stats` to the address to see the time per frame.
 - Phase 3 (done): ferries, trains and Brisbane Metro run to the Translink
-  timetable for an ordinary Wednesday. Scrub the clock, pause it, or change its speed.
+  timetable for an ordinary Wednesday. The clock runs in real time; scrub it or pause it.
 - Phase 4 (done): the sun follows its real path, with night lights after dark; tap a vehicle to follow it; place labels; raised bridges and a
   Story Bridge model; decorative cars and walkers.
 - Phase 5 (since taken out): a Live button swapped the timetable for real vehicle positions.

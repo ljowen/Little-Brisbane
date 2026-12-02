@@ -45,7 +45,7 @@
   .row .chip { padding: 8px 11px; }
   .row > *, #clock { pointer-events: auto; }
   #clock {
-    display: none; grid-template-columns: auto auto 1fr auto; gap: 4px 10px; align-items: center;
+    display: none; grid-template-columns: auto auto 1fr; gap: 4px 10px; align-items: center;
     background: var(--chip); border: 1px solid var(--line); border-radius: 22px; padding: 8px 10px;
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   }
@@ -167,7 +167,6 @@
     <button class="chip" id="play" aria-label="Pause the clock">Pause</button>
     <output id="time" aria-live="off">--:--</output>
     <input id="scrub" type="range" min="0" max="1439" step="1" value="0" aria-label="Time of day">
-    <button class="chip" id="speed" aria-label="Clock speed">20×</button>
     <div id="fleet"></div>
   </div>
   <div class="row">
@@ -8073,7 +8072,7 @@ function makeSky(map, scene, worldOf, B, inMap) {
     void spinOf; void UP;
   }
   // A flock's centre: a straight line across the sky, folded so that one is always within a few kilometres of
-  // where you are looking. Real time, not the model's clock, so they fly at their own pace whatever the speed.
+  // where you are looking. Real time, not the model's clock, so they fly at their own pace even while the clock is paused or scrubbed.
   const fold = (v, c, S) => c + ((((v - c) % S) + S * 1.5) % S) - S / 2;
   const FLOCKS = [
     { kind: "ibis", n: 11, v: 13, a: 0.6, alt: 110, when: h => 0.15 + bellH(h, 6.0, 1.0) + bellH(h, 18.3, 1.0), shape: (i, n) => [-Math.abs(i - (n - 1) / 2) * 6, (i - (n - 1) / 2) * 5.5] },
@@ -9851,7 +9850,7 @@ async function start(map, transit, flood) {
     if (!riverfire) return;
     $("fireBtn").setAttribute("aria-pressed", on); $("fireCard").style.display = on ? "flex" : "none";
     if (on) {
-      clock.t = 19.2 * 3600; clock.minute = -1; clock.speed = 1; $("speed").textContent = "1×"; showClock();   // just after dark
+      clock.t = 19.2 * 3600; clock.minute = -1; showClock();   // just after dark
       letGo(); Object.assign(view, { tx: riverfire.centre[0], tz: riverfire.centre[1], dist: 2900, yaw: 0.85, pitch: 0.42 });
       riverfire.start();
     } else riverfire.stop();
@@ -9859,9 +9858,8 @@ async function start(map, transit, flood) {
   if (riverfire) { $("fireBtn").onclick = () => setFire(!riverfire.active); $("fireStop").onclick = () => setFire(false); } else $("fireBtn").style.display = "none";
 
   // ---------- the clock ----------
-  const SPEEDS = [1, 20, 120];
   const brisbaneNow = () => { const d = new Date(Date.now() + 10 * 3600e3); return d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds(); };
-  const clock = { t: brisbaneNow(), speed: 20, playing: true, last: 0, minute: -1, dragging: false, lastDraw: 0 };
+  const clock = { t: brisbaneNow(), playing: true, last: 0, minute: -1, dragging: false, lastDraw: 0 };
   let fleetText = "";
   function showClock() {
     const minute = Math.floor(clock.t / 60);
@@ -9880,7 +9878,7 @@ async function start(map, transit, flood) {
   function tick(now) {
     if (!clock.playing) return;
     const dt = Math.min(0.25, (now - clock.last) / 1000); clock.last = now;
-    clock.t = (clock.t + dt * clock.speed) % 86400;
+    clock.t = (clock.t + dt) % 86400;              // real time
     showClock();
     // At real speed nothing moves a pixel per frame, so draw less often and save battery.
     invalidate();
@@ -9894,7 +9892,6 @@ async function start(map, transit, flood) {
   {
     $("clock").style.display = "grid";
     $("play").onclick = () => setPlaying(!clock.playing);
-    $("speed").onclick = () => { clock.speed = SPEEDS[(SPEEDS.indexOf(clock.speed) + 1) % SPEEDS.length]; $("speed").textContent = clock.speed + "×"; };
     const scrub = $("scrub");
     scrub.addEventListener("input", () => { clock.dragging = true; clock.t = scrub.value * 60; clock.minute = -1; showClock(); invalidate(); });
     scrub.addEventListener("change", () => { clock.dragging = false; });
@@ -10204,7 +10201,7 @@ async function start(map, transit, flood) {
     if (v.where) { const w = v.where(); if (!w) return null; [x, z] = w; if (w[2] !== undefined && w[2] !== null) yaw = w[2]; if (w[3] !== undefined) hour = w[3]; }
     else [x, z] = worldOf(v.at[0], v.at[1]);
     letGo(); stopMotion();
-    clock.t = hour * 3600; clock.minute = -1; clock.speed = 1; $("speed").textContent = "1×"; showClock();
+    clock.t = hour * 3600; clock.minute = -1; showClock();
     Object.assign(view, { tx: x, tz: z, dist: v.dist, pitch: v.pitch === undefined ? 0.6 : v.pitch, yaw: yaw === undefined ? 0.6 : yaw });
     invalidate();
     return { x, z, hour };
