@@ -5118,7 +5118,7 @@ function makeBirds(parkSpots, scene, yardSpots) {
         for (let i = 0; i < f.birds.length; i++) {
           const b = f.birds[i], scale = b.size * BIRD * TOY;   // scale: for placing things around the model
           if (i >= count && !b.driven) continue;               // (one being steered is drawn whatever the hour)
-          if (!b.driven && b.home < 0 || (spots[b.home] - view.tx) ** 2 + (spots[b.home + 1] - view.tz) ** 2 > (R * 1.4) ** 2) {
+          if (!b.driven && (b.home < 0 || (spots[b.home] - view.tx) ** 2 + (spots[b.home + 1] - view.tz) ** 2 > (R * 1.4) ** 2)) {
             b.home = -1;                                       // find a tree near where you are looking: anywhere the first time,
             const rim = !!b.been; b.been = true; b.born = wall;  // out at the edge of the view after that, so none appear mid-screen
             for (let tries = 0; tries < 3 && b.home < 0; tries++) {
