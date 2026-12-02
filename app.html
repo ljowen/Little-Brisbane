@@ -10492,7 +10492,7 @@ async function start(map, transit, flood) {
   const ll = (lat, lon) => { const w = worldOf(lat, lon); return Math.abs(w[0]) < W / 2 && Math.abs(w[1]) < H / 2 ? w : null; };
   const hr = () => clock.t / 3600;
   spot("wheel", "The Wheel of Brisbane", ll(-27.475323, 153.020895));
-  spot("beach", "Swimmers at Streets Beach", ll(-27.47826, 153.023599), 700);
+  spot("beach", "Swimmers at Streets Beach", ll(-27.47826, 153.023599), 700, () => hr() > 6 && hr() < 19.5);   // while they are in the water (see makeSights)
   spot("elephant", "An elephant, upside down", ll(-27.4703892, 153.0178783), 600);
   spot("arbour", "The Grand Arbour in flower", ll(-27.4785, 153.0230), 500);
   spot("turtle", "Turtles sunning on a log", () => ponds && ponds.logs.length ? [ponds.logs[0].x, ponds.logs[0].z] : null, 300, () => hr() > 8 && hr() < 16);
