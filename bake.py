@@ -38,6 +38,7 @@ of the box. Point lists are flat: [x0, y0, x1, y1, ...].
   play       cricket: flat [x, y, ...] grounds; piers: flat [x, y, ...]; cliffs: [points, ...]
              pitches: flat [sport, cx, cy, length_m, width_m, angle_deg, ...], sport 0 soccer, 1 tennis, 2 bowls;
              the angle is the long side's, anticlockwise from east. playgrounds, bbqs, pubs: flat [x, y, ...]
+  golf       fairways, greens, tees, bunkers: areas like green; holes: [[par, points from tee to green], ...]; pins: flat [x, y, ...]
   bins       grid of suburb indexes on 400 m squares, and per suburb [name, weekday (0 Monday), next recycling date, next garden date]
 
 Map data (c) OpenStreetMap contributors, ODbL.
@@ -446,6 +447,40 @@ def play_layer(elements):
           f"{len(pitches)//6} club pitches, {len(playgrounds)//2} playgrounds, {len(bbqs)//2} barbecues, {len(pubs)//2} pubs")
     return {"cricket": cricket, "piers": piers, "cliffs": lines, "pier_lines": pier_lines, "pier_areas": pier_areas,
             "pitches": pitches, "playgrounds": playgrounds, "bbqs": bbqs, "pubs": pubs}
+
+
+def golf_layer(elements):
+    """Golf courses: fairways, greens, tees and bunkers as areas, each hole's line from tee to green, and the pins."""
+    def kind(name, tol, min_area):
+        return area_layer([el for el in elements if el.get("type") == "way"], tol, min_area,
+                          skip=lambda t: t.get("golf") != name)
+    out = {"fairways": kind("fairway", 1.5, 200), "greens": kind("green", 0.8, 60),
+           "tees": kind("tee", 0.8, 15), "bunkers": kind("bunker", 0.8, 10), "holes": [], "pins": []}
+    for el in elements:
+        tags = el.get("tags", {})
+        if el.get("type") == "way" and tags.get("golf") == "hole":
+            line = element_line(el)                              # mapped from the tee to the green
+            if line is None or line.length < 40:
+                continue
+            clipped = line.intersection(BOX)
+            if clipped.geom_type != "LineString" or clipped.length < 0.9 * line.length:
+                continue                                         # off the edge of the board
+            pts = flat(clipped.simplify(1.0).coords)
+            try:
+                par = int(str(tags.get("par", "")).strip()[:1])
+            except ValueError:
+                par = 0
+            if par not in (3, 4, 5):
+                par = 3 if line.length < 230 else 4 if line.length < 430 else 5
+            if len(pts) >= 4:
+                out["holes"].append([par, pts])
+        elif el.get("type") == "node" and tags.get("golf") == "pin":
+            x, y = proj(el["lat"], el["lon"])
+            if 0 <= x <= WIDTH and 0 <= y <= HEIGHT:
+                out["pins"] += [q(x), q(y)]
+    print(f"  golf: {len(out['holes'])} holes, {len(out['greens'])} greens, {len(out['fairways'])} fairways, "
+          f"{len(out['tees'])} tees, {len(out['bunkers'])} bunkers, {len(out['pins']) // 2} pins")
+    return out
 
 
 def dogpark_layer(elements):
@@ -1169,6 +1204,7 @@ def main():
     wiki_rows = json.load(open(wiki_path, encoding="utf-8")).get("rows", []) if os.path.exists(wiki_path) else []
     art = art_layer(load("art"), load("council_art"), wiki_rows)
     play = play_layer(load("play"))
+    golf = golf_layer(load("golf"))
     power = power_layer(load("power"))
     her_path = os.path.join(config.RAW_DIR, "heritage.json")
     heritage = []
@@ -1203,7 +1239,7 @@ def main():
         },
         "water": water, "green": green, "roads": roads, "rail": rail,
         "ferry": ferry, "buildings": buildings, "labels": labels, "aero": aero, "river": river,
-        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals, "paths": paths, "dogparks": dogparks, "art": art, "heritage": heritage, "play": play, "power": power, "watermask": watermask,
+        "bush": bush, "wetland": wetland, "trees": trees, "tree_types": TREE_TYPES, "signals": signals, "paths": paths, "dogparks": dogparks, "art": art, "heritage": heritage, "play": play, "golf": golf, "power": power, "watermask": watermask,
     }
     if bins:
         doc["bins"] = bins

@@ -97,6 +97,13 @@ def fixture(folder):
     field = [(3000 + u * math.cos(a) - v * math.sin(a), 500 + u * math.sin(a) + v * math.cos(a))
              for u, v in ((-50, -30), (50, -30), (50, 30), (-50, 30), (-50, -30))]
     courts = [(3300, 300), (3334, 300), (3334, 318), (3300, 318), (3300, 300)]   # two tennis courts side by side
+    sq = lambda x, y, r: [(x - r, y - r), (x + r, y - r), (x + r, y + r), (x - r, y + r), (x - r, y - r)]
+    write(folder, "golf", [
+        way(80, [(4000, 1000), (4000, 1350)], {"golf": "hole", "par": "4"}),          # 350 m, tee to green
+        way(81, [(4100, 1000), (4100, 1180)], {"golf": "hole"}),                       # no par: 180 m is a par 3
+        way(82, sq(4000, 1350, 12), {"golf": "green"}), way(83, sq(4000, 1180, 30), {"golf": "fairway"}),
+        way(84, sq(4000, 1000, 5), {"golf": "tee"}), way(85, sq(4015, 1330, 4), {"golf": "bunker"}),
+        {"type": "node", "id": 86, **ll(4000, 1352), "tags": {"golf": "pin"}}])
     write(folder, "play", [
         way(60, field, {"leisure": "pitch", "sport": "soccer"}),
         way(61, field, {"leisure": "pitch", "sport": "soccer"}),                # mapped twice
@@ -192,6 +199,12 @@ def main():
           and abs(soccer[1] * u - 3000) < 2 and abs(soccer[2] * u - 500) < 2)
     check("a playground and a barbecue", len(play.get("playgrounds", [])) == 2 and len(play.get("bbqs", [])) == 2)
     check("a pub mapped twice is one pub", len(play.get("pubs", [])) == 2)
+    golf = d.get("golf", {})
+    holes = golf.get("holes", [])
+    check("two golf holes, par 4 and (guessed from its length) par 3, each from the tee",
+          sorted(h[0] for h in holes) == [3, 4] and all(abs(h[1][1] * u - 1000) < 2 for h in holes))
+    check("a green, a fairway, a tee, a bunker and a pin",
+          [len(golf.get(k, [])) for k in ("greens", "fairways", "tees", "bunkers")] == [1, 1, 1, 1] and len(golf.get("pins", [])) == 2)
     check("cricket still read", len(play.get("cricket", [])) == 2)
     check("all numbers are integers", all(isinstance(v, int) for v in rects)
           and all(isinstance(v, int) for p in d["water"] for r in p for v in r))

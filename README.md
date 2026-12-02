@@ -66,6 +66,9 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   (OpenStreetMap; juniors after school, tennis early and late, bowls in whites by day and barefoot
   in the evening), kids on the real playgrounds and sausage sizzles at the real park barbecues;
   a neon POKIES sign at the kerb outside every pub OpenStreetMap knows of (real pubs, invented signs);
+  golf courses drawn from OpenStreetMap (fairways, greens, tees, bunkers and the flags at the mapped pins), with
+  invented groups of two to four playing every mapped hole from 6 am until about 6:30 pm, teeing off, walking up the
+  fairway with their bags and putting out, and heading in when the storm comes;
   the BRISBANE sign where OpenStreetMap has it beside QPAC, lit in colour at night; Watermark
   (Richard Tipping, 2000), the word FLOOD in red letters half sunk in the ground by the Brisbane Powerhouse; The World Turns
   (Michael Parekowhai, 2011), the bronze elephant upside down against a rock outside GOMA (shaped after a photo); sunbathers on towels on
@@ -105,6 +108,8 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   in view, the nearest few cars) and the bells that passing cyclists and scooter
   riders ring now and then are synthesised in the browser.
   Add `?mixer` to the address for a slider per kind of sound; Copy gives the levels to paste into `MIX` in `app.html`.
+  It also shows a sound test card: a button for each sound plays it in front of you at any hour and anywhere
+  (a recording plays its next file each time; the loops run for five seconds).
 - Nightlife (done): from 7 pm the Valley's entertainment heart (the council's "Valley heart" precinct,
   its footpaths, lanes and malls) and Boundary Street in West End fill with dancers, a few fights and,
   later, people lying on the footpath, with the windows around them flashing in colour on the beat and music you hear only when you are

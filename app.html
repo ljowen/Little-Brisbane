@@ -81,7 +81,13 @@
   #mixer { position: fixed; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 44px); z-index: 5; display: grid; gap: 4px;
            background: var(--chip); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 12px;
            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  #mixer small { color: var(--muted); }
+  #mixer small, #soundTest small { color: var(--muted); }
+  #soundTest { position: fixed; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 44px); z-index: 5; display: grid; gap: 6px; width: min(300px, calc(100vw - 24px));
+               max-height: calc(100vh - 260px); overflow: auto; background: var(--chip); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+               font-size: 12px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #soundTest .row { gap: 6px; } #soundTest .chip { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+  #soundTest output { min-height: 1.3em; font-variant-numeric: tabular-nums; }
+  @media (max-width: 700px) { #soundTest { left: 12px; right: auto; top: calc(env(safe-area-inset-top, 0px) + 470px); max-height: calc(100vh - 700px); min-height: 120px; } }   /* below the mixer */
   #mixer label { display: grid; grid-template-columns: 6.5em 1fr 2.6em; align-items: center; gap: 6px; }
   #mixer input { width: 130px; }
   #mixer output { font-variant-numeric: tabular-nums; text-align: right; }
@@ -203,7 +209,7 @@
   </ul>
   <h3>What is real</h3>
   <p>The model lives the same day over and over, whatever today's date: a Wednesday in early November, with the jacarandas and poincianas out and the magpies still swooping. Every afternoon at about half past three a storm line comes in from the west: the sky darkens ahead of it, the rain sweeps across, lightning strikes near its leading edge (thunder follows at the speed of sound), walkers put up umbrellas, and the roads stay wet and shiny into the evening. After it passes, the clouds it leaves behind light up orange, pink and purple at sunset, the whole city goes pink in the afterglow, and then the stars come out, with the Southern Cross and the Pointers where they really stand over Brisbane at that hour (tilt right down to look out at the sky). The Story Bridge is lit maroon for State of Origin night and the Wheel glows in changing colours. The storm and the weather label are the model's own, not a forecast. A little after sunset a flock of about fifty flying foxes leaves the roost on Indooroopilly Island and heads off over the city, and before dawn it comes home; each bat is steered on the graphics card to keep its place in the flock, fly with its neighbours and avoid a crush. The colony is real (or was: it has come and gone over the years), but the flock and its route here are invented. The river reflects the city, the bridges and the sunset, and CityCats leave wakes. Kayakers and people in tinnies work up and down the river through the day, with single scullers out early from first light until 8 am; the kayaks and sculls keep to the edges, clear of the low-tide mud, and stand-up paddleboarders potter about on Enoggera Reservoir and the bigger lakes; all of them are invented. The river is tidal: at low water a strip of mud shows along the banks, and the rising tide covers it again. For now the tide's times are a stand-in rather than the real predictions for the day, and how wide the mud is is invented. The birds, flying foxes, cicadas, rain, thunder and lawn mower are real recordings from Wikimedia Commons and xeno-canto (see the credits below; the flying foxes are a grey-headed flying fox camp recorded at Yarra Bend Park in Melbourne, the crows are a Torresian crow recorded on South Stradbroke Island and an Australian raven in Sturt National Park, played exactly as recorded), played at invented times and places; the dance music, the leaf blowers, the traffic and the bells that cyclists and scooter riders ring now and then are made in the browser. From 7 pm the streets, malls and footpaths of the Valley's entertainment heart (the "Valley heart" precinct of the council's Fortitude Valley neighbourhood plan) and Boundary Street in West End fill with people dancing (by eleven the Valley's footpaths are packed with a couple of thousand of them), pairs throwing punches up and down the street and, later on, a few laid out on the footpath, while the windows of the buildings around them flash in colour on the beat; the places are real, the crowds are invented. Walkers caught in the storm hold an umbrella in one hand and keep the tinnie in the other, and the cyclists and scooter riders stop for a sip too. Share e-scooters lie where they fell beside footpaths in the inner city, and a few are in the river; they are placed by rule.</p>
-  <p>The map, the timetable and the sun's path (for early November) are real. People, animals and vehicles are their real size when you zoom in close, and grow as you pull back so you can still see them. Most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); an L- or T-shaped outline becomes a main block and its wings, and each faces the nearest street. Houses in Brisbane City Council's traditional building character areas (mostly built before 1947) are drawn as Queenslanders on stumps under tin roofs, and houses elsewhere as low-set brick and tile; shops, warehouses, churches and sheds get shapes of their own where OpenStreetMap or Overture says what a building is, or going by its size. Colours are real-world choices (Colorbond-style steel, terracotta and grey tile, painted weatherboard and brick) washed to pastel, picked at random within each kind; they are not each building's real colours. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census; in fact everyone in the model has a mullet, children, players, rowers and the crowds included, though their skin tones are mixed roughly in line with the 2021 Census ancestry figures; so are the cyclists and the pairs doubling on lime-green scooters, tinnies in hand. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the police cars, ambulances and fire engines, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the magpies, the crows, the kookaburras, the possums, the bull sharks, the planes, the helicopters, the bin trucks and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, a State of Origin match, Queensland against New South Wales, is always on at Suncorp Stadium, and the Brisbane Lions are always playing Collingwood at the Gabba (both scores are invented, and both boards stand at the end of the ground). Dinghy fleets race off the South Brisbane Sailing Club, the Brisbane Sailing Squadron at Bulimba and Oxley Sailing Club at Chelmer through the day, and rowing eights train between Toowong and St Lucia at dawn; the clubs and reaches are real, the races and crews invented. Tower cranes stand where Brisbane is building or is likely to be (Cross River Rail stations, Queen's Wharf, the 2032 Olympic sites, the busier inner suburbs); the places are picked by hand and the cranes set down by rule. anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. Juniors train on the real soccer fields after school, the real tennis courts are busy early and in the evening, and the real bowling greens play in whites by day and barefoot after work; kids fill the real playgrounds, and at lunch and tea someone is on the tongs at the park barbecues. The pitches, courts, greens, playgrounds and barbecues come from OpenStreetMap; the games and the people are invented. Outside every pub OpenStreetMap knows of, a neon POKIES sign stands at the kerb, dim by day and hot pink after dark, with the odd one on the blink; the pubs are real, the signs invented. The big BRISBANE letters stand where OpenStreetMap puts them beside QPAC, lit in colour after dark, and by the Brisbane Powerhouse stands Watermark (Richard Tipping, 2000), the word FLOOD in red letters half sunk in the ground (its size is an estimate). Outside GOMA stands The World Turns (Michael Parekowhai, 2011), the bronze elephant upside down with its legs against a rock (shaped after a photo, sizes estimated); the sunbathers on the sand at Streets Beach are invented. A band plays the Riverstage in the evening, a lunchtime rally with invented slogans fills King George Square, and the Ekka is on at the Showgrounds, rides and all, though the real one is in August. A rescue helicopter calls at the Royal Brisbane and Women's Hospital, a police helicopter circles the city, a sightseeing one follows the river, light aircraft fly circuits at Archerfield, jets climb away over the city, and ibises, lorikeets and pelicans cross the sky; all invented. Airliners stand at the gates at Brisbane Airport on its real aprons, but the stands are placed by rule and the planes are invented. Bin trucks work the streets until noon in the suburbs whose bin day is Wednesday by the council's calendar. And a few of the walkers are heelers on their hind legs, blue or red, a nod to a certain Brisbane-made cartoon family. The William Jolly, Eleanor Schonell, Goodwill, Kurilpa, Merivale, Walter Taylor, Indooroopilly railway, Albert, Kangaroo Point and Neville Bonner bridges are each given the shape of their real structure, stylised and sized from the map. Backyard lawns (where the yard has room), trees, clotheslines and pools are placed by rule behind real houses, and through the day someone is out mowing about one lawn in twelve, tinnie in hand; they pack it in when it rains. Out the front, about one house in twenty has a driveway down one side, and once in the morning and once late in the afternoon someone is out on it with a leaf blower, earmuffs on and tinnie in the other hand, blowing the leaves into the street; the driveways, the people and their timing are invented. A handful of local legends are tucked around the map for you to find. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar for the model's Wednesday: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Which bridge passes over which comes from the map, but bridge heights and the embankments climbing to them are invented, worked out so that decks meet where they join and clear what runs underneath. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. From dusk to dawn brushtail possums sit up in the park and backyard trees, climb down to scamper about, and walk the wires between the timber poles; they are invented. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush, with Illawarra flame trees in scarlet flower in the parks and frangipani in the back yards. Beds of Lomandra, the council's favourite tussock, are set just inside the edges of parks by rule, not surveyed. The Grand Arbour's walk at South Bank comes from OpenStreetMap; its curling steel arches and their magenta bougainvillea are placed by rule along it. The lily pads, water lilies and turtles (paddling about, or basking on half-sunk logs by day until the rain comes) on the lakes, ponds and reservoirs are invented.</p>
+  <p>The map, the timetable and the sun's path (for early November) are real. People, animals and vehicles are their real size when you zoom in close, and grow as you pull back so you can still see them. Most building heights are estimates. The pastel, storybook look is a style choice, not what Brisbane's buildings are painted. Houses come from OpenStreetMap where it has them and otherwise from outlines traced from aerial imagery or contributed by councils (Overture Maps); an L- or T-shaped outline becomes a main block and its wings, and each faces the nearest street. Houses in Brisbane City Council's traditional building character areas (mostly built before 1947) are drawn as Queenslanders on stumps under tin roofs, and houses elsewhere as low-set brick and tile; shops, warehouses, churches and sheds get shapes of their own where OpenStreetMap or Overture says what a building is, or going by its size. Colours are real-world choices (Colorbond-style steel, terracotta and grey tile, painted weatherboard and brick) washed to pastel, picked at random within each kind; they are not each building's real colours. Every pedestrian is the same cheerful caricature (mullet, singlet, short shorts, thongs and a gold tinnie), which is a joke, not a census; in fact everyone in the model has a mullet, children, players, rowers and the crowds included, though their skin tones are mixed roughly in line with the 2021 Census ancestry figures; so are the cyclists and the pairs doubling on lime-green scooters, tinnies in hand. A few are pigs in plain blue uniforms, a nod to the Brisbane protest song "Pig City". The cars, the police cars, ambulances and fire engines, the people, the cyclists, the dogs, the swimmers, the koalas, the ibises, the brush turkeys, the bearded dragons, the magpies, the crows, the kookaburras, the possums, the bull sharks, the planes, the helicopters, the bin trucks and the ships are decoration, not data. The dog parks are the council's real off-leash areas. Cricket is played on real cricket grounds, a State of Origin match, Queensland against New South Wales, is always on at Suncorp Stadium, and the Brisbane Lions are always playing Collingwood at the Gabba (both scores are invented, and both boards stand at the end of the ground). Dinghy fleets race off the South Brisbane Sailing Club, the Brisbane Sailing Squadron at Bulimba and Oxley Sailing Club at Chelmer through the day, and rowing eights train between Toowong and St Lucia at dawn; the clubs and reaches are real, the races and crews invented. Tower cranes stand where Brisbane is building or is likely to be (Cross River Rail stations, Queen's Wharf, the 2032 Olympic sites, the busier inner suburbs); the places are picked by hand and the cranes set down by rule. anglers stand on real piers and climbers are on the real Kangaroo Point cliff lines, though the people are invented. Juniors train on the real soccer fields after school, the real tennis courts are busy early and in the evening, and the real bowling greens play in whites by day and barefoot after work; kids fill the real playgrounds, and at lunch and tea someone is on the tongs at the park barbecues. The pitches, courts, greens, playgrounds and barbecues come from OpenStreetMap; the games and the people are invented. Outside every pub OpenStreetMap knows of, a neon POKIES sign stands at the kerb, dim by day and hot pink after dark, with the odd one on the blink; the pubs are real, the signs invented. The golf courses are drawn from OpenStreetMap, fairways, greens, tees, bunkers and flags on the mapped pins, and from 6 in the morning until about half past six a group of two to four plays every mapped hole, teeing off, walking up the fairway with their bags and putting out; the golfers are invented, and they head in when the storm comes. The big BRISBANE letters stand where OpenStreetMap puts them beside QPAC, lit in colour after dark, and by the Brisbane Powerhouse stands Watermark (Richard Tipping, 2000), the word FLOOD in red letters half sunk in the ground (its size is an estimate). Outside GOMA stands The World Turns (Michael Parekowhai, 2011), the bronze elephant upside down with its legs against a rock (shaped after a photo, sizes estimated); the sunbathers on the sand at Streets Beach are invented. A band plays the Riverstage in the evening, a lunchtime rally with invented slogans fills King George Square, and the Ekka is on at the Showgrounds, rides and all, though the real one is in August. A rescue helicopter calls at the Royal Brisbane and Women's Hospital, a police helicopter circles the city, a sightseeing one follows the river, light aircraft fly circuits at Archerfield, jets climb away over the city, and ibises, lorikeets and pelicans cross the sky; all invented. Airliners stand at the gates at Brisbane Airport on its real aprons, but the stands are placed by rule and the planes are invented. Bin trucks work the streets until noon in the suburbs whose bin day is Wednesday by the council's calendar. And a few of the walkers are heelers on their hind legs, blue or red, a nod to a certain Brisbane-made cartoon family. The William Jolly, Eleanor Schonell, Goodwill, Kurilpa, Merivale, Walter Taylor, Indooroopilly railway, Albert, Kangaroo Point and Neville Bonner bridges are each given the shape of their real structure, stylised and sized from the map. Backyard lawns (where the yard has room), trees, clotheslines and pools are placed by rule behind real houses, and through the day someone is out mowing about one lawn in twelve, tinnie in hand; they pack it in when it rains. Out the front, about one house in twenty has a driveway down one side, and once in the morning and once late in the afternoon someone is out on it with a leaf blower, earmuffs on and tinnie in the other hand, blowing the leaves into the street; the driveways, the people and their timing are invented. A handful of local legends are tucked around the map for you to find. Heritage places come from Wikipedia's Heritage of Brisbane category, and the buildings they stand in get sandstone walls. Wheelie bins follow the council's collection calendar for the model's Wednesday: they stand at the kerb from mid-afternoon the day before a suburb's bin day until noon on the day, with yellow and green lids on their fortnights. Footpaths are grey and cycleways are blue; both are real. Which bridge passes over which comes from the map, but bridge heights and the embankments climbing to them are invented, worked out so that decks meet where they join and clear what runs underneath. Traffic lights stand at real signalled intersections, but their timing is invented. Transmission lines and their towers are real; street lights, timber poles and their wires are spaced along real streets but not surveyed. From dusk to dawn brushtail possums sit up in the park and backyard trees, climb down to scamper about, and walk the wires between the timber poles; they are invented. Road markings are drawn by rule, not copied from the real paint. Trees that have been individually mapped show their real species; the rest are planted at random, mostly eucalypt in the bush, with Illawarra flame trees in scarlet flower in the parks and frangipani in the back yards. Beds of Lomandra, the council's favourite tussock, are set just inside the edges of parks by rule, not surveyed. The Grand Arbour's walk at South Bank comes from OpenStreetMap; its curling steel arches and their magenta bougainvillea are placed by rule along it. The lily pads, water lilies and turtles (paddling about, or basking on half-sunk logs by day until the rain comes) on the lakes, ponds and reservoirs are invented.</p>
   <p>Also invented: the crowds at Suncorp Stadium and the Gabba (and their Mexican waves), the odd wheelie bin knocked over with an ibis in it, and the plinth and plaque the model sits on. The rough building heights on the plaques are estimates, like the buildings.</p>
   <h3>The Flood button</h3>
   <p>Riverfire is a re-creation of the fireworks night, with a C-17 Globemaster flying low along the river as the Air Force has done at the real event. It is not live and not a schedule.</p>
@@ -228,7 +234,7 @@
   <svg viewBox="-6 70 262 186" aria-hidden="true">
     <path class="bank" d="M0.0 243.7 L15.6 241.5 L17.0 238.2 L17.2 229.6 L18.9 226.8 L25.9 225.2 L32.2 225.1 L40.0 226.1 L45.8 229.5 L52.3 235.4 L53.9 241.4 L55.5 243.7 L58.3 244.8 L63.9 244.6 L65.4 243.1 L65.5 241.1 L61.7 232.9 L63.0 224.6 L58.5 214.7 L57.6 209.5 L60.7 201.2 L63.8 200.2 L68.2 202.2 L81.8 216.5 L86.2 219.7 L94.3 220.6 L100.5 219.3 L102.4 216.2 L100.7 213.4 L93.6 212.8 L90.7 211.2 L90.3 208.3 L92.7 203.1 L96.7 200.1 L108.1 198.7 L113.1 196.6 L113.2 192.5 L111.9 189.4 L107.0 184.7 L102.6 183.7 L90.2 184.0 L86.9 181.8 L86.6 180.4 L90.3 172.3 L99.3 163.0 L105.6 158.4 L108.9 158.1 L118.9 171.6 L123.1 171.8 L125.0 168.7 L124.4 155.9 L126.4 152.8 L127.7 152.5 L129.9 153.9 L133.6 165.6 L135.5 167.0 L138.4 167.4 L142.6 165.4 L147.8 160.5 L148.2 158.0 L144.7 149.4 L141.6 132.8 L141.5 128.5 L142.7 127.2 L148.6 126.1 L152.8 126.7 L179.8 134.1 L183.0 134.2 L186.8 133.7 L200.9 128.4 L206.2 124.6 L211.4 117.7 L216.5 112.9 L229.2 106.8 L235.4 101.3 L239.9 94.0 L247.2 78.6"/>
     <path class="river" pathLength="1" id="riverLine" d="M0.0 243.7 L15.6 241.5 L17.0 238.2 L17.2 229.6 L18.9 226.8 L25.9 225.2 L32.2 225.1 L40.0 226.1 L45.8 229.5 L52.3 235.4 L53.9 241.4 L55.5 243.7 L58.3 244.8 L63.9 244.6 L65.4 243.1 L65.5 241.1 L61.7 232.9 L63.0 224.6 L58.5 214.7 L57.6 209.5 L60.7 201.2 L63.8 200.2 L68.2 202.2 L81.8 216.5 L86.2 219.7 L94.3 220.6 L100.5 219.3 L102.4 216.2 L100.7 213.4 L93.6 212.8 L90.7 211.2 L90.3 208.3 L92.7 203.1 L96.7 200.1 L108.1 198.7 L113.1 196.6 L113.2 192.5 L111.9 189.4 L107.0 184.7 L102.6 183.7 L90.2 184.0 L86.9 181.8 L86.6 180.4 L90.3 172.3 L99.3 163.0 L105.6 158.4 L108.9 158.1 L118.9 171.6 L123.1 171.8 L125.0 168.7 L124.4 155.9 L126.4 152.8 L127.7 152.5 L129.9 153.9 L133.6 165.6 L135.5 167.0 L138.4 167.4 L142.6 165.4 L147.8 160.5 L148.2 158.0 L144.7 149.4 L141.6 132.8 L141.5 128.5 L142.7 127.2 L148.6 126.1 L152.8 126.7 L179.8 134.1 L183.0 134.2 L186.8 133.7 L200.9 128.4 L206.2 124.6 L211.4 117.7 L216.5 112.9 L229.2 106.8 L235.4 101.3 L239.9 94.0 L247.2 78.6"/>
-    <rect class="cat" x="-3.5" y="-1.8" width="7" height="3.6" rx="1.6"><animateMotion dur="9s" repeatCount="indefinite" rotate="auto" keyPoints="0.35;0.85;0.35" keyTimes="0;0.5;1" calcMode="linear"><mpath href="#riverLine"/></animateMotion></rect>
+    <rect class="cat" x="-3.5" y="-1.8" width="7" height="3.6" rx="1.6" transform="translate(99.6 213.3) rotate(-175)"><animateTransform attributeName="transform" type="translate" from="0 0" to="0 0" dur="9s" repeatCount="indefinite"/><animateMotion dur="9s" repeatCount="indefinite" rotate="auto" keyPoints="0.35;0.85;0.35" keyTimes="0;0.5;1" calcMode="linear"><mpath href="#riverLine"/></animateMotion></rect>
   </svg>
   <h2>Tiny <span>Brisbane</span></h2>
   <p id="loadStep">Fetching the map…</p>
@@ -7337,6 +7343,155 @@ function makeLandmarks(scene, worldOf, inMap) {
   return out;
 }
 
+// ---------- golf ----------
+// The courses are real: the fairways, greens, tees and bunkers, and each hole's line from the tee to the green, come from
+// OpenStreetMap, and the flags stand at the mapped pins. The golfers are invented. From 6 in the morning until about half
+// past six a group of two to four plays each hole, then the next group a few minutes later: they tee off one by one,
+// walk up the fairway with their bags over their shoulders to play again, and putt out on the green. Everyone heads
+// for the clubhouse when the storm comes through.
+function makeGolf(map, scene, B) {
+  const g = map.golf || {}, U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U, at = (x, y) => [x * U - W / 2, H / 2 - y * U];
+  const pins = []; for (let i = 0; i + 1 < (g.pins || []).length; i += 2) pins.push(at(g.pins[i], g.pins[i + 1]));
+  const SWING = 22, PUTT = 16, PACE = 1.25;                    // seconds a shot, seconds a putt, walking speed in metres a second
+  const holes = [];
+  (g.holes || []).forEach(([par, pts], i) => {
+    const T = B.track(pts), L = T.length; if (L < 40) return;
+    const end = T.at(L); let pin = end, bd = 35 * 35;
+    for (const p of pins) { const d = (p[0] - end[0]) ** 2 + (p[1] - end[1]) ** 2; if (d < bd) { bd = d; pin = p; } }
+    const n = 2 + Math.floor(rnd(i * 5 + 1) * 3), m = Math.max(1, par - 2);   // players; full shots each before the green
+    // Where each player's ball lies before each full shot (k = 0 is the tee), then on the green, then beside the hole.
+    const lie = [];
+    for (let p = 0; p < n; p++) {
+      const row = [];
+      for (let k = 0; k <= m; k++) {
+        if (k === 0) { row.push(T.at(0)); continue; }
+        if (k === m) { const a = rnd(i * 31 + p * 7) * 6.283, r = 2.5 + rnd(i * 37 + p) * 5; row.push([pin[0] + Math.cos(a) * r, pin[1] + Math.sin(a) * r]); continue; }
+        const d = L * k / m * (0.9 + rnd(i * 13 + p * 3 + k) * 0.08), c = T.at(d), c2 = T.at(Math.min(L, d + 4)), len = Math.hypot(c2[0] - c[0], c2[1] - c[1]) || 1;
+        const off = (rnd(i * 17 + p * 5 + k) - 0.5) * 16;    // spread across the fairway
+        row.push([c[0] + (c2[1] - c[1]) / len * off, c[1] - (c2[0] - c[0]) / len * off]);
+      }
+      const last = row[m], dx = pin[0] - last[0], dz = pin[1] - last[1], dl = Math.hypot(dx, dz) || 1;
+      row.push([pin[0] - dx / dl * 0.8, pin[1] - dz / dl * 0.8]);   // the first putt stops just short
+      lie.push(row);
+    }
+    // The hole as a timeline: each full shot in turn, a walk to the next shots, two putts each, and off the green.
+    const ev = []; let t = 0;
+    for (let k = 0; k < m; k++) {
+      for (let p = 0; p < n; p++) { ev.push({ kind: "swing", k, p, t0: t, t1: t + SWING }); t += SWING; }
+      let far = 0; for (let p = 0; p < n; p++) far = Math.max(far, Math.hypot(lie[p][k + 1][0] - lie[p][k][0], lie[p][k + 1][1] - lie[p][k][1]));
+      ev.push({ kind: "walk", k, t0: t, t1: t + far / PACE + 8 }); t += far / PACE + 8;
+    }
+    for (let r = 0; r < 2; r++) for (let p = 0; p < n; p++) { ev.push({ kind: "putt", p, r, t0: t, t1: t + PUTT }); t += PUTT; }
+    ev.push({ kind: "off", t0: t, t1: t + 25 }); t += 25;
+    const mid = T.at(L / 2);
+    holes.push({ T, L, par, n, m, pin, lie, ev, D: t, G: t + 120 + rnd(i * 41) * 420, seed: i, mx: mid[0], mz: mid[1], flag: rnd(i * 3 + 2) < 0.5 });
+  });
+  if (!holes.length) return null;
+
+  // The golfers, in the walkers' model units (facing +x; a right-hander's target is to their left, -z).
+  const club = (k, a, b) => k.limb(a, b, 0.06, 0.05, "#c9ced3", 3).add(new THREE.BoxGeometry(0.4, 0.18, 0.22).translate(b.x, b.y, b.z), "#3a3532");
+  const bag = k => k.add(new THREE.CylinderGeometry(0.42, 0.36, 2.6, 8).rotateZ(0.5).translate(-0.85, 3.2, 0.55), "#3a3532")
+    .add(new THREE.CylinderGeometry(0.44, 0.44, 0.1, 8).rotateZ(0.5).translate(-1.45, 4.35, 0.55), "#c9ced3");
+  const HAT = "#f4f4f2";
+  const shapes = {
+    address: folkShape({ bend: 0.35, hat: HAT, hands: [[1.0, 2.6, 0.12], [1.0, 2.7, -0.12]], extra: k => club(k, V(1.0, 2.6, 0), V(2.3, 0.12, -0.15)) }),
+    top: folkShape({ hat: HAT, hands: [[0.2, 5.0, 0.75], [0.2, 4.9, 0.55]], extra: k => club(k, V(0.2, 5.0, 0.65), V(-0.6, 6.0, 2.1)) }),
+    finish: folkShape({ hat: HAT, hands: [[0.3, 4.9, -0.8], [0.3, 4.8, -0.6]], extra: k => club(k, V(0.3, 4.9, -0.7), V(-1.1, 4.4, 0.6)) }),
+    putt: folkShape({ bend: 0.5, hat: HAT, hands: [[1.05, 2.45, 0.08], [1.05, 2.55, -0.08]], extra: k => club(k, V(1.05, 2.5, 0), V(1.55, 0.1, 0)) }),
+    stand: folkShape({ hat: HAT, hands: [[0.6, 2.4, 0.9], [0.15, 2.2, -1.0]], extra: k => club(k, V(0.6, 2.4, 0.9), V(1.0, 0.1, 1.05)) }),
+    walk0: folkShape({ swing: 0.3, hat: HAT, hands: [[-0.35, 3.3, 0.9], [0.4, 2.3, -0.95]], extra: bag }),
+    walk1: folkShape({ swing: -0.3, hat: HAT, hands: [[-0.35, 3.3, 0.9], [-0.4, 2.3, -0.95]], extra: bag }),
+  };
+  const flag = Kit().limb(V(0, 0, 0), V(0, 2.3, 0), 0.03, 0.03, "#f4f4f2", 4).box(0.36, 2.05, 0, 0.7, 0.46, 0.03, "#ffffff", true).done();
+  const ball = Kit().add(new THREE.IcosahedronGeometry(0.5, 1), "#ffffff").done();
+  const specs = { flag: { geo: flag, cap: 400 }, ball: { geo: ball, cap: 600, shadow: false } };
+  for (const name in shapes) specs[name] = { geo: shapes[name], cap: name === "stand" ? 500 : 260, folk: true };
+  const Tr = Troupe(scene, specs);
+  const C = hex => new THREE.Color(hex);
+  const SHIRTS = ["#ffffff", "#e8574a", "#3d7fc4", "#f2c230", "#49a36b", "#e0409a", "#2b2a26", "#19a7b8", "#f08a3c"].map(C);
+  const FLAGS = [C("#e8574a"), C("#f2c230")], WHITE = C("#ffffff");
+  const heading = (fx, fz) => Math.atan2(-fz, fx);              // the model's +x along (fx, fz)
+  const toward = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
+  const lerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  // Where the group is on a hole at clock time t: null when the hole is empty (between groups, or out of hours).
+  const phase = (h, t) => {
+    if (t < 6 * 3600 || t > 18.5 * 3600) return null;
+    const tau = (t - 6 * 3600 + h.seed * 977) % h.G;
+    if (tau > h.D) return null;
+    let e = h.ev[0]; for (const x of h.ev) if (tau >= x.t0) e = x; else break;
+    return { tau, e, f: Math.min(1, Math.max(0, (tau - e.t0) / (e.t1 - e.t0))) };
+  };
+  const out = {
+    holes: holes.length, list: holes,
+    // Where a group is playing near (x, z) at clock time t: for the named view.
+    near(x, z, t) {
+      let best = null, bd = 1e18;
+      for (const h of holes) { const ph = phase(h, t); if (!ph || ph.e.kind !== "swing" || ph.e.k) continue; const d = (h.mx - x) ** 2 + (h.mz - z) ** 2; if (d < bd) { bd = d; best = h; } }
+      if (!best) return null;
+      const tee = best.lie[0][0], dir = toward(tee, best.T.at(60));
+      return [tee[0] + dir[0] * 6, tee[1] + dir[1] * 6, Math.atan2(-dir[0], -dir[1])];   // from behind the tee, looking up the fairway
+    },
+    update(view, t, night) {
+      Tr.begin();
+      if (view.dist < 2600) {
+        const R = Math.min(1600, Math.max(350, view.dist * 0.8)), wall = performance.now() / 1000, sc = PERSON * TOY;
+        for (const h of holes) {
+          if ((h.mx - view.tx) ** 2 + (h.mz - view.tz) ** 2 > (R + h.L / 2) ** 2) continue;
+          Tr.put("flag", h.pin[0], groundAt(h.pin[0], h.pin[1]), h.pin[1], 0.5, FLAGS[+h.flag], TOY);
+          const ph = phase(h, t); if (!ph || STORM.rainAt(h.mx) > 0.02) continue;
+          const { e, f, tau } = ph, dirTee = toward(h.lie[0][0], h.T.at(Math.min(h.L, 60)));
+          const putPerson = (pose, x, z, hd, p) => Tr.put(pose, x, groundAt(x, z) + 0.05, z, hd, SHIRTS[(h.seed * 3 + p) % SHIRTS.length], 1, h.seed * 7 + p);
+          const putBall = (x, z, up) => Tr.put("ball", x, groundAt(x, z) + 0.1 * TOY + (up || 0), z, 0, WHITE, 0.2 * TOY);
+          const walkPose = p => Math.floor(wall * 1.6 + p * 0.5) % 2 ? "walk0" : "walk1";
+          // Someone playing a shot from a to b: they stand beside the ball, side-on to the line, the club head at the ball.
+          const shot = (p, a, b, local, len, putting) => {
+            const [tx, tz] = toward(a, b), fx = tz, fz = -tx;   // facing the ball, the target on their left
+            const reach = (putting ? 1.55 : 2.3) * sc, x = a[0] - fx * reach, z = a[1] - fz * reach, hd = heading(fx, fz);
+            const hit = putting ? 10 : 15.4;
+            const pose = putting ? "putt" : local < 14 ? "address" : local < hit ? "top" : local < hit + 0.25 ? "address" : "finish";
+            putPerson(pose, x, z, hd, p);
+            if (local < hit) { putBall(a[0], a[1]); return; }
+            const fly = putting ? 3.5 : 2 + Math.hypot(b[0] - a[0], b[1] - a[1]) / 70, g2 = Math.min(1, (local - hit) / fly);
+            const [bx, bz] = lerp(a, b, putting ? 1 - (1 - g2) ** 2 : g2);
+            putBall(bx, bz, putting ? 0 : 4 * g2 * (1 - g2) * Math.min(35, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.15));
+          };
+          for (let p = 0; p < h.n; p++) {
+            const row = h.lie[p];
+            if (e.kind === "swing") {
+              const k = e.k, done = p < e.p;                    // who has already played this round of shots
+              if (p === e.p) { shot(p, row[k], row[k + 1], tau - e.t0); continue; }
+              if (k === 0) {                                    // waiting their turn on the tee: lined up behind it
+                const side = 3 + p * 1.8, x = row[0][0] - dirTee[0] * 4 + dirTee[1] * side, z = row[0][1] - dirTee[1] * 4 - dirTee[0] * side;
+                putPerson("stand", x, z, heading(dirTee[0], dirTee[1]), p);
+              } else {
+                const [ax, az] = row[k], [tx, tz] = toward(row[k], h.pin);
+                putPerson("stand", ax - tx * 3 + tz * 2, az - tz * 3 - tx * 2, heading(tx, tz), p);
+              }
+              putBall(...(done ? row[k + 1] : row[k]));
+            } else if (e.kind === "walk") {
+              const a = e.k === 0 ? [row[0][0] - dirTee[0] * 4, row[0][1] - dirTee[1] * 4] : row[e.k], b = row[e.k + 1], [x, z] = lerp(a, b, f), [tx, tz] = toward(a, b);
+              putPerson(walkPose(p), x, z, heading(tx, tz), p); putBall(...b);
+            } else if (e.kind === "putt") {
+              const from = e.r ? row[h.m + 1] : row[h.m], to = e.r ? h.pin : row[h.m + 1];
+              const holed = e.r === 1 ? p < e.p : false, onLip = e.r === 0 ? p < e.p : true;
+              if (p === e.p) { shot(p, from, to, tau - e.t0, 0, true); continue; }
+              const a = (p * 2.4 + h.seed) % 6.283, x = h.pin[0] + Math.cos(a) * 5, z = h.pin[1] + Math.sin(a) * 5;
+              putPerson("stand", x, z, heading(h.pin[0] - x, h.pin[1] - z), p);
+              if (!holed) putBall(...(onLip && (e.r === 1 || p < e.p) ? row[h.m + 1] : row[h.m]));
+            } else {                                            // walking off the green
+              const [tx, tz] = toward(h.T.at(Math.max(0, h.L - 30)), h.pin), a = (p * 2.4 + h.seed) % 6.283;
+              const x = h.pin[0] + Math.cos(a) * 5 + tx * 25 * f, z = h.pin[1] + Math.sin(a) * 5 + tz * 25 * f;
+              putPerson(walkPose(p), x, z, heading(tx, tz), p);
+            }
+          }
+        }
+      }
+      Tr.end(night);
+    },
+  };
+  return out;
+}
+
 // ---------- the pokies signs ----------
 // Outside every pub OpenStreetMap knows of, a neon POKIES sign on a pole at the kerb of the nearest street, turned
 // to face the traffic both ways. The pubs are real; the signs are invented (a joke about Queensland pubs and their
@@ -8099,8 +8254,8 @@ function makeSound(getState) {
     s.connect(g); g.connect(dest); s.start(t0, from, dur);
     return dur;
   }
-  function thunder(x, z, cam) {
-    const url = pick(SOUNDS.thunder); if (!buf[url]) return;
+  function thunder(x, z, cam, which) {
+    const url = which || pick(SOUNDS.thunder); if (!buf[url]) return;
     const dist = Math.hypot(x - cam.x, z - cam.z, cam.y), t0 = ctx.currentTime + Math.min(9, dist / 343);   // light first, then the sound
     const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 300 + 6000 * Math.max(0, 1 - dist / 5000);   // duller from further off
     const g = ctx.createGain(); g.gain.value = Math.min(1.2, 2000 / (dist + 700));
@@ -8117,7 +8272,8 @@ function makeSound(getState) {
       const g = ctx.createGain(), at = placed(0, 0, 0, 0.15, 300, "club"); g.gain.value = 0; lp.connect(g); g.connect(at);
       return { g, at };
     });
-    return { bus, lp, outs, nextBeat: 0, beat: 0 };
+    const test = { g: ctx.createGain(), at: placed(0, 0, 0, 0.15, 300, "club") }; test.g.gain.value = 0; lp.connect(test.g); test.g.connect(test.at);   // for the sound test
+    return { bus, lp, outs, test, nextBeat: 0, beat: 0 };
   }
   const BASS = [0, 0, 12, 0, 10, 0, 7, 3];                     // semitones above A1, one an eighth note
   function clubBeat(t, n) {
@@ -8148,16 +8304,38 @@ function makeSound(getState) {
       o.connect(g); g.connect(b); o.start(t); o.stop(t + 0.5);
     }
   }
+  // ---- the sound test (?mixer): play any one sound in front of you, whatever the hour or the place ----
+  // A recording plays the next of its files each time, so every one can be checked; a loop is held on for five seconds.
+  const trial = { until: {}, at: {}, next: {} };
+  const held = name => trial.until[name] > ctx.currentTime;
+  function test(name) {
+    const st = getState(); if (!st || !ctx) return "";
+    const cp = st.camera.position, f = new THREE.Vector3(0, 0, -1).applyQuaternion(st.camera.quaternion), now = ctx.currentTime;
+    const ahead = d => [cp.x + f.x * d, cp.y + f.y * d, cp.z + f.z * d];
+    const list = [].concat(SOUNDS[name] || []), i = trial.next[name] = ((trial.next[name] ?? -1) + 1) % Math.max(1, list.length), url = list[i];
+    const file = url ? url.replace(/^.*\//, "") + (buf[url] ? "" : " (loading: it plays when it arrives)") : "";
+    const when = go => { if (!url || buf[url]) go(); else load(url).then(() => { if (buf[url]) go(); }); };   // Sound has only just come on
+    if (name === "thunder") { const [x, , z] = ahead(700); when(() => thunder(x, z, cp, url)); return file + ", 700 m off: the clap comes 2 s late"; }
+    if (name === "bell" || name === "ting") { const [x, y, z] = ahead(15); ring(x, y, z, name === "ting", Math.random()); return name === "ting" ? "a scooter's bell" : "a bike bell"; }
+    if (list.length && typeof SOUNDS[name] !== "string") { const [x, y, z] = ahead(40); when(() => play(url, placed(x, y, z, 0.2, 0, name), ctx.currentTime + 0.05, 12, 1)); return file; }
+    trial.until[name] = now + 5; trial.at[name] = ahead(name === "club" ? 60 : 20);   // a loop: on for five seconds
+    const [x, y, z] = trial.at[name]; trial.at[name] = name === "mower" || name === "blower" ? { x, y, z } : trial.at[name];
+    tick();
+    return (file || name) + " for 5 s";
+  }
   function tick() {
     if (!on || !ctx) return;
     const st = getState(); if (!st) return;
-    const { camera, view, t, rain, land, birds, bats: batsOut, roost, crowd, party, mower, blower, traffic } = st, h = t / 3600, now = ctx.currentTime, wall = performance.now() / 1000;
+    let { mower, blower } = st;                                // (the sound test can put either in front of you)
+    const { camera, view, t, rain, land, birds, bats: batsOut, roost, crowd, party, traffic } = st, h = t / 3600, now = ctx.currentTime, wall = performance.now() / 1000;
     const L = ctx.listener, cp = camera.position, f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
     if (L.positionX) { L.positionX.value = cp.x; L.positionY.value = cp.y; L.positionZ.value = cp.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = u.x; L.upY.value = u.y; L.upZ.value = u.z; }
     else { L.setPosition(cp.x, cp.y, cp.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
     const close = 1 - Math.min(1, Math.max(0, (view.dist - 350) / 3500));   // the beds fade as you pull away
     const heat = bell(h, 13.5, 3.2) * (1 - Math.min(1, rain * 4)) * land;
-    beds.cicadas.gain.setTargetAtTime(0.5 * heat * close, now, 0.8);
+    beds.cicadas.gain.setTargetAtTime(held("cicadas") ? 0.5 : 0.5 * heat * close, now, held("cicadas") ? 0.1 : 0.8);
+    if (held("mower")) mower = trial.at.mower;
+    if (held("blower")) blower = trial.at.blower;
     if (mower) { const P = beds.mowerAt; if (P.positionX) { P.positionX.value = mower.x; P.positionY.value = mower.y; P.positionZ.value = mower.z; } else P.setPosition(mower.x, mower.y, mower.z); }
     beds.mower.gain.setTargetAtTime(mower ? 0.8 : 0, now, 0.4);
     if (blower) {                                              // squeezing the trigger and easing off, every few seconds
@@ -8167,7 +8345,7 @@ function makeSound(getState) {
       beds.rev.ag.gain.setTargetAtTime(0.08 + 0.62 * rev, now, 0.2);
     }
     beds.blower.gain.setTargetAtTime(blower ? 0.8 : 0, now, 0.3);
-    beds.rain.gain.setTargetAtTime(0.9 * Math.min(1, rain * 1.6) * (0.35 + 0.65 * close), now, 0.5);
+    beds.rain.gain.setTargetAtTime(held("rain") ? 0.9 : 0.9 * Math.min(1, rain * 1.6) * (0.35 + 0.65 * close), now, held("rain") ? 0.1 : 0.5);
     // Traffic: the hum from the cars near the middle of the view, the three voices on the cars nearest the camera
     // (a car keeps its voice while it stays among the nearest few). The emergency vehicles have no siren.
     const street = 1 - Math.min(1, Math.max(0, (view.dist - 150) / 1600));
@@ -8179,12 +8357,18 @@ function makeSound(getState) {
       const d2 = (it.sx - cp.x) ** 2 + (it.sy - cp.y) ** 2 + (it.sz - cp.z) ** 2;
       nearCars.push([d2, it]);
     }
-    beds.road.gain.setTargetAtTime(0.3 * Math.min(1, Math.sqrt(inView) / 6) * street, now, 1);
+    beds.road.gain.setTargetAtTime(held("traffic") ? 0.3 : 0.3 * Math.min(1, Math.sqrt(inView) / 6) * street, now, held("traffic") ? 0.2 : 1);
     nearCars.sort((a, b) => a[0] - b[0]);
     const nearest = nearCars.slice(0, 5).map(c => c[1]);
     for (const v of beds.cars) if (v.car && nearest.indexOf(v.car) < 0) v.car = null;
     for (const it of nearest) if (!beds.cars.some(v => v.car === it)) { const free = beds.cars.find(v => !v.car); if (free) { free.car = it; free.px = it.sx; free.pz = it.sz; } }
+    if (held("traffic")) {                                    // the sound test: one car pulling away past you, revving up
+      const v = beds.cars[0], [x, y, z] = trial.at.traffic, u = 1 - (trial.until.traffic - now) / 5;
+      v.car = null; moveTo(v.at, x + (u - 0.5) * 60, y, z, now, 0.06);
+      v.eng.frequency.setTargetAtTime(32 + 25 * u * 1.6, now, 0.3); v.g.gain.setTargetAtTime(0.7, now, 0.1);
+    }
     for (const v of beds.cars) {
+      if (held("traffic") && v === beds.cars[0]) continue;
       const it = v.car; if (!it) { v.g.gain.setTargetAtTime(0, now, 0.3); continue; }
       const speed = Math.min(30, Math.hypot(it.sx - v.px, it.sz - v.pz) / 0.1); v.px = it.sx; v.pz = it.sz;   // metres a second since the last tick
       moveTo(v.at, it.sx, it.sy + 0.6, it.sz, now, 0.06);
@@ -8228,6 +8412,8 @@ function makeSound(getState) {
       if (q) { const y = groundAt(q.x, q.z) + 6; if (at.positionX) { at.positionX.value = q.x; at.positionY.value = y; at.positionZ.value = q.z; } else at.setPosition(q.x, y, q.z); }
       g.gain.setTargetAtTime(0.9 * crowd * near, now, 0.6); loud = Math.max(loud, crowd * near);
     });
+    if (held("club")) { const [x, y, z] = trial.at.club; moveTo(club.test.at, x, y, z, now, 0.01); loud = 1; }
+    club.test.g.gain.setTargetAtTime(held("club") ? 0.9 : 0, now, 0.1);
     if (loud > 0.01) {
       if (club.nextBeat < now) club.nextBeat = now + 0.05;
       while (club.nextBeat < now + 0.35) { clubBeat(club.nextBeat, club.beat++); club.nextBeat += 60 / BPM; }
@@ -8245,6 +8431,7 @@ function makeSound(getState) {
       return on;
     },
     thunder(x, z, cam) { if (on && ctx) thunder(x, z, cam); },
+    test(name) { return on && ctx ? test(name) : ""; },
     level(k, v) {                                              // set one fader live, from the mixer
       MIX[k] = v;
       if (!ctx) return;
@@ -8272,6 +8459,21 @@ function makeMixer(sound) {
     setTimeout(() => { copy.textContent = "Copy"; }, 1500);
   };
   box.append(copy); document.body.append(box);
+  // The sound test card: a button for each sound, played in front of you whatever the hour or the place.
+  const card = document.createElement("div"); card.id = "soundTest";
+  card.innerHTML = "<b>Sound test</b><small>Each plays in front of you. A recording plays its next file each time; a loop runs for five seconds.</small><div class='row'></div><output></output>";
+  const said = card.querySelector("output");
+  for (const [name, label] of [["magpie", "Magpie"], ["kookaburra", "Kookaburra"], ["crow", "Crow"], ["bats", "Flying foxes"], ["thunder", "Thunder"],
+                               ["bell", "Bike bell"], ["ting", "Scooter bell"], ["cicadas", "Cicadas"], ["rain", "Rain"], ["mower", "Mower"],
+                               ["blower", "Leaf blower"], ["traffic", "Traffic"], ["club", "Club music"]]) {
+    const b = document.createElement("button"); b.className = "chip"; b.textContent = label;
+    b.onclick = () => {
+      if (!sound.on) $("soundBtn").click();                    // turn Sound on first, as the button does
+      said.textContent = label + ": " + (sound.test(name) || "nothing to play");
+    };
+    card.querySelector(".row").append(b);
+  }
+  document.body.append(card);
 }
 
 const VERT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
@@ -8529,6 +8731,12 @@ async function start(map, transit, flood) {
   addChunked(B.ribbons((map.paths || []).filter(q => q[0] === 0).map(q => q[1]), 3.2, LIFT(4)), flatMat("#e6e8eb", 4), true);   // footpaths, paler than the roads
   addChunked(B.ribbons((map.paths || []).filter(q => q[0] === 1).map(q => q[1]), 4.4, LIFT(5)), flatMat("#a9b6f5", 5), true);   // cycleways
   addChunked(B.flatPolys(map.wetland || [], LIFT(3)), flatMat("#abd29f", 3), true);   // mangroves and marsh
+  let courses = 0;                                             // golf: fairways, then tees, greens and bunkers on top
+  try {
+    const G = map.golf || {};
+    for (const [list, colour, rank] of [[G.fairways, "#a3dc7c", 2], [G.tees, "#96d672", 3], [G.greens, "#72c65c", 4], [G.bunkers, "#f6e8bd", 5]])
+      if (list && list.length) { addChunked(B.flatPolys(list, LIFT(rank)), flatMat(colour, rank), true); courses += list.length; }
+  } catch (e) { broke("No golf courses", e); }
   addChunked(B.flatPolys(map.water || [], LIFT(6), true), M.water, true);   // water stays level, whatever the cliffs do
   const TIDE = makeTide(map, B, LIFT(6.5), bias(7));
   if (TIDE.mesh) TIDE.mesh = add(TIDE.mesh, TIDE.material, false, true);
@@ -8607,7 +8815,7 @@ async function start(map, transit, flood) {
   if (transit) { try { fleet = makeFleet(transit, map, scene, rideHeights(map)); for (const k in fleet.meshes) if (!/^ferry/.test(k)) mirror(fleet.meshes[k]); } catch (e) { broke("Timetable not usable", e); } }   // ferries are left out of the reflection
   let ponds = null;
   let wakes = null, litter = null, nightlife = null, mowers = null, boats = null, afl = null, cranes = null, regattas = null;
-  let clubs = null, events = null, sky = null, trucks = null, landmarks = null, pokies = null, blowers = null;
+  let golf = null, clubs = null, events = null, sky = null, trucks = null, landmarks = null, pokies = null, blowers = null;
   if (DETAIL) { try { wakes = makeWakes(scene); } catch (e) { broke("No wakes", e); } }
 
   // The sun follows its real path over Brisbane for the model's day in early November, so it sits in the northern sky
@@ -9220,6 +9428,7 @@ async function start(map, transit, flood) {
     if (mowers && mowers.update(view, clock.t, wallNow) && !clock.playing) invalidate();   // keep dancing with the clock stopped
     if (blowers && blowers.update(view, clock.t) && !clock.playing) invalidate();
     if (clubs) clubs.update(view, clock.t, night);
+    if (golf) golf.update(view, clock.t, night);
     if (events) events.update(view, clock.t, night);
     if (sky) sky.update(view, clock.t, night);
     if (trucks) trucks.update(view, clock.t, night);
@@ -9416,6 +9625,7 @@ async function start(map, transit, flood) {
     }
   }
   if (DETAIL) { try { clubs = makeClubs(map, scene); } catch (e) { broke("No club games, playgrounds or barbecues", e); } }
+  if (DETAIL) { try { golf = makeGolf(map, scene, B); } catch (e) { broke("No golfers", e); } }
   if (DETAIL) { try { events = makeEvents(map, scene, worldOf, inMap); } catch (e) { broke("No gig, rally or Ekka", e); } }
   try { sky = makeSky(map, scene, worldOf, B, inMap); } catch (e) { broke("Nothing flying overhead", e); }
   if (DETAIL) { try { trucks = makeBinTrucks(map, scene, B); } catch (e) { broke("No bin trucks", e); } }
@@ -9655,6 +9865,7 @@ async function start(map, transit, flood) {
   spot("ferry", "A ferry on the river", () => { if (!fleet) return null; let best = null, bd = 1e12; for (const v of fleet.live) if (v.p && v.p.mode === "ferry") { const d2 = (v.x - view.tx) ** 2 + (v.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [v.x, v.z]; } } return best; }, 600);
   spot("ibis", "A bin chicken", () => { const slot = clock.t < 12 * 3600 ? "am" : clock.t >= 15 * 3600 ? "pm" : ""; let best = null, bd = 1e12; for (const [x, z, sl] of RAIDS.values()) if (sl === slot) { const d2 = (x - view.tx) ** 2 + (z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [x, z]; } } return best; }, 250);
   spot("mower", "Someone mowing, tinnie in hand", () => { let best = null, bd = 1e12; for (const m of MOWING.values()) { const d2 = (m.x - view.tx) ** 2 + (m.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [m.x, m.z]; } } return best; }, 300, () => hr() > 8 && hr() < 15);
+  spot("golf", "Someone teeing off", () => { if (!golf) return null; const w = golf.near(view.tx, view.tz, clock.t); return w && [w[0], w[1]]; }, 300, () => hr() > 6 && hr() < 18.5);
   spot("bats", "Flying foxes heading out", () => bats && bats.out ? [view.tx, view.tz] : null, 9000);
   spot("fire", "Riverfire", () => riverfire && riverfire.active ? [view.tx, view.tz] : null, 6000);
   const got = new Set(); try { for (const id of JSON.parse(localStorage.getItem("tinyBrisbaneSpotted") || "[]")) got.add(id); } catch (e) { /* nothing kept */ }
@@ -9710,6 +9921,8 @@ async function start(map, transit, flood) {
     ["nightlife", DETAIL, nightlife && 1], ["mowers", DETAIL, mowers && 1], ["leaf blowers", DETAIL, blowers && 1],
     ["crows", trees, birds && birds.flocks.some(f => f.name === "crow") && 1], ["boats", DETAIL, boats && 1], ["lily pads", DETAIL, ponds && ponds.pads.count], ["turtles", DETAIL, ponds && ponds.turtles.length], ["Grand Arbour", DETAIL, sights && sights.arbour && sights.arbour.arches],
     ["Brisbane sign", true, landmarks && landmarks.letters.length], ["Watermark", true, landmarks && landmarks.flood && 1],
+    ["golf courses", !!(map.golf && map.golf.greens && map.golf.greens.length), courses],
+    ["golfers", DETAIL && !!(map.golf && map.golf.holes && map.golf.holes.length), golf && golf.holes],
     ["pokies signs", !!(map.play && map.play.pubs && map.play.pubs.length), pokies && pokies.count],
     ["club pitches", DETAIL && has(play.pitches), clubs && clubs.pitches.length],
     ["playgrounds", DETAIL && has(play.playgrounds), clubs && clubs.playgrounds.length],
@@ -9762,6 +9975,7 @@ async function start(map, transit, flood) {
     "King George Square rally": { where: () => events && events.rally && [events.rally.speaker[0], events.rally.speaker[1], Math.atan2(events.rally.fx, events.rally.fz)], dist: 50, pitch: 0.4, hour: 12.5 },
     "Brisbane sign": { where: () => landmarks && landmarks.sign && [landmarks.sign.position.x, landmarks.sign.position.z, landmarks.sign.rotation.y], dist: 60, pitch: 0.3, hour: 12 },
     "Brisbane sign at night": { where: () => landmarks && landmarks.sign && [landmarks.sign.position.x, landmarks.sign.position.z, landmarks.sign.rotation.y], dist: 60, pitch: 0.3, hour: 20.3 },
+    golf: { where: () => { const c = worldOf(-27.5035, 152.9985); return golf && golf.near(c[0], c[1], 9 * 3600); }, dist: 70, pitch: 0.4, hour: 9 },
     "pokies sign": { where: () => { const s = pokies && pokies.spots.length && near(pokies.spots); if (!s) return null; const p = pokies.spots.find(o => o.x === s[0] && o.z === s[1]); return [s[0], s[1], p.a]; }, dist: 40, pitch: 0.3, hour: 20.5 },
     Watermark: { where: () => landmarks && landmarks.flood && [landmarks.flood.position.x, landmarks.flood.position.z], dist: 40, pitch: 0.35, yaw: 2.0, hour: 11 },
     soccer: { where: () => clubs && near(clubs.pitches, p => p.sport === 0 && rnd(p.seed + 31) <= 0.6), dist: 120, pitch: 0.9, hour: 17.3 },
@@ -9784,7 +9998,7 @@ async function start(map, transit, flood) {
     invalidate();
     return { x, z, hour };
   };
-  window.tinyBrisbane = { blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, letGo, steer, drive, marker },
+  window.tinyBrisbane = { golf, blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, letGo, steer, drive, marker },
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
