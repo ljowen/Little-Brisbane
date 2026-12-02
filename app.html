@@ -188,7 +188,7 @@
   <ul>
     <li>Drag to move. Pinch to zoom.</li>
     <li>Twist two fingers to turn. Slide two fingers up or down to tilt.</li>
-    <li>Tap a walker, a bus, a train, a ferry, a boat, a plane, a helicopter, a car, a cyclist, a scooter, a dog, a koala or one of the birds and lizards to take it over: the arrow keys or WASD (or the pad) steer, Space flies the magpies, kookaburras and crows, and Let go hands it back. Planes and helicopters climb with Space and come down with Shift. Boats keep to the water, and trains and the Metro to their rails, where Left or Right picks the way at the next junction.</li>
+    <li>Tap a walker, a bus, a train, a ferry, a boat, a plane, a helicopter, a car, a cyclist, a scooter, a dog, a koala or one of the birds and lizards to follow it about; press the arrow keys or WASD (or the pad) to take it over and steer it, Space flies the magpies, kookaburras and crows, and Let go hands it back. Planes and helicopters climb with Space and come down with Shift. Boats keep to the water, and trains and the Metro to their rails, where Left or Right picks the way at the next junction.</li>
     <li>Spotted opens a guide to twenty things to find. Zoom in on one to tick it off; your ticks stay on this device.</li>
     <li>Drag the clock to see another time of day.</li>
     <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b>, <b>?trees=off</b>, <b>?yards=off</b>, <b>?terrain=off</b>, <b>?reflect=off</b> or <b>?detail=low</b> if it runs slowly.</li>
@@ -9068,10 +9068,11 @@ async function start(map, transit, flood) {
   }
   function setTable() { invalidate(); }                         // the table colour is set with the light
 
-  // ---------- taking control ----------
-  // Tap a car, a police car, an ambulance or a fire engine, a cyclist, a scooter, a dog or one of the animals to take it
-  // over: the arrow keys or WASD (or the pad on screen) steer it, Space (or Fly) takes the birds that fly up into the
-  // air, and Let go hands it back to the model. Timetable vehicles keep to their timetable, so a tap follows them instead.
+  // ---------- following and taking control ----------
+  // Tap a car, a bus, a police car, an ambulance or a fire engine, a cyclist, a scooter, a dog or one of the animals to
+  // follow it as it goes about its business. Press a movement key (the arrow keys or WASD, or the pad on screen) and you
+  // take it over from there: they steer it, Space (or Fly) takes the birds that fly up into the air, and Let go hands
+  // it back to the model.
   // Speeds are in metres a second (cars, like the traffic, a little quicker than real); turn in radians a second.
   const STEER = {
     car: { max: 26, acc: 9, turn: 1.3, wheels: true, base: 0.2, cam: 110 },
@@ -9106,7 +9107,7 @@ async function start(map, transit, flood) {
   for (const name in ANIMALS) { const [, max, fly] = ANIMALS[name]; STEER[name] = { max, acc: max * 3, turn: 3.5, base: 0.05, cam: 50, fly, flyMax: 14 }; }
   const SIREN_WORDS = ["a police car", "a police car", "a police car", "a police car", "an ambulance", "an ambulance", "a fire engine", "a fire engine"];
   const CHASE_PITCH = 0.2;                                     // low behind it, looking out ahead
-  const drive = { D: null, keys: new Set(), last: 0, settle: false, cam: 0, release: null };
+  const drive = { D: null, watch: null, keys: new Set(), last: 0, settle: false, cam: 0, release: null };
   // Where it can go: the height to stand at (x, z), or null if the way is blocked (a wall, the river, the edge of the map).
   function standAt(D, K, x, z) {
     if (Math.abs(x) > W / 2 - 20 || Math.abs(z) > H / 2 - 20) return null;
@@ -9201,18 +9202,52 @@ async function start(map, transit, flood) {
     drive.D = { x: c.x, y: c.y, z: c.z, head: c.head, v: c.v || 0, air: c.air || 0, stride: 0, K };
     drive.release = c.release; drive.last = 0; drive.settle = true; drive.cam = Math.min(view.dist, K.cam);
     c.hold(drive.D);
+    showBar(c, K, false);
+    invalidate();
+  }
+  function showBar(c, K, watching) {
     $("driveWay").textContent = "";
-    $("driveText").innerHTML = "<b></b> "; $("driveText").firstChild.textContent = "You are " + c.what + ".";
+    $("driveText").innerHTML = "<b></b> "; $("driveText").firstChild.textContent = (watching ? "Following " : "You are ") + c.what + ".";
     const keyboard = matchMedia("(pointer: fine)").matches;    // with a mouse, the keys; on a touch screen, the pad
     $("sinkKey").style.display = K.holds ? "" : "none"; $("flyKey").textContent = K.holds ? "Up" : "Fly";
-    $("driveText").append(K.track ? (keyboard ? "Up and Down to go and stop; Left or Right picks the way at a junction." : "◀ or ▶ picks the way at a junction.")
+    $("driveText").append(watching ? (keyboard ? "Arrow keys or WASD to take over." : "The pad takes over.")
+      : K.track ? (keyboard ? "Up and Down to go and stop; Left or Right picks the way at a junction." : "◀ or ▶ picks the way at a junction.")
       : keyboard ? (K.holds ? "Arrow keys or WASD; Space to climb, Shift to come down." : K.fly ? "Arrow keys or WASD, Space to fly." : "Arrow keys or WASD.") : "");
+    $("letGo").textContent = watching ? "Stop following" : "Let go";
     $("pad").style.display = keyboard ? "none" : "";
     $("flyKey").style.display = K.fly ? "" : "none";
     $("drive").style.display = "grid";
+  }
+  // Following: the camera keeps on it while the model carries on moving it, until a movement key takes it over.
+  function watch(c) {
+    letGo(); stopMotion();
+    const K = STEER[c.kind];
+    drive.watch = { c, K, x: c.x, y: c.y, z: c.z, head: c.head, air: c.air, v: 0, last: 0 };
+    drive.settle = true; drive.cam = Math.min(view.dist, K.cam);
+    showBar(c, K, true);
     invalidate();
   }
+  function watching(now) {
+    const F = drive.watch, at = F.c.track();
+    if (!at) { letGo(); return; }                              // gone: off the map, out of service, or taken by something else
+    const dt = Math.min(0.1, (now - (F.last || now)) / 1000); F.last = now;
+    if (dt > 0) {                                              // its speed, from how far it moved, for the camera and the takeover
+      const sp = Math.hypot(at.x - F.x, at.z - F.z) / dt;
+      if (sp < 400) F.v += (sp - F.v) * Math.min(1, dt * 4);   // (not a jump back to the start of a lap)
+    }
+    Object.assign(F, at);
+    follow(F, dt);
+  }
+  // A movement key while following: take it over where it is, at the speed it was going.
+  function takeOver() {
+    const F = drive.watch, settle = drive.settle;
+    Object.assign(F.c, { x: F.x, y: F.y, z: F.z, head: F.head, v: Math.min(F.K.max, Math.max(F.c.v || 0, F.v)) });
+    if (F.air !== undefined) F.c.air = F.air;
+    take(F.c);
+    if (!settle) drive.settle = false;                         // zoomed out by hand: stay there
+  }
   function letGo() {
+    if (drive.watch) { drive.watch = null; $("drive").style.display = "none"; invalidate(); }
     if (!drive.D) return;
     const D = drive.D; drive.D = null; drive.keys.clear();
     if (drive.release) drive.release(D);
@@ -9225,24 +9260,30 @@ async function start(map, transit, flood) {
     if (fleet) for (const v of fleet.live) {                   // off the timetable until let go
       const where = (v.p.head || v.p.long || "").replace(/^to /i, ""), mode = v.mode;
       const what = { ferry: "a ferry", rail: "a train", metro: "a Metro", bus: "a bus" }[mode] + (v.p.name ? " (" + v.p.name + (where ? " to " + where : "") + ")" : "");
+      // v is pooled and reused for another vehicle on the next frame, so it is looked up again by its id.
+      const id = v.id, snap = { path: v.path, d: v.d, dir: v.dir, side: v.side, x: v.x, z: v.z, colour: v.colour }, now = () => fleet.live.find(w => w.id === id);
+      const lift = u => fleet.steerTrack.lift(mode, u.path, u.d, u.x, u.z) ?? groundAt(u.x, u.z);
       out.push({ x: v.x, y: groundAt(v.x, v.z) + 6, z: v.z, head: Math.atan2(-v.hz, v.hx), kind: mode, what,
+        track: () => { const u = now(); return u && { x: u.x, y: lift(u), z: u.z, head: Math.atan2(-u.hz, u.hx) }; },
         hold: D => {
-          if (mode === "rail" || mode === "metro") Object.assign(D, { mode, path: v.path, d: v.d, dir: v.dir, side: v.side });
-          else D.y = fleet.steerTrack.lift(mode, v.path, v.d, v.x, v.z) ?? groundAt(v.x, v.z);
-          fleet.held.set(v.id, { mode, colour: v.colour, D });
-        }, release: () => fleet.held.delete(v.id) });
+          const u = now() || snap;
+          if (mode === "rail" || mode === "metro") Object.assign(D, { mode, path: u.path, d: u.d, dir: u.dir, side: u.side });
+          else D.y = lift(u);
+          fleet.held.set(id, { mode, colour: u.colour, D });
+        }, release: () => fleet.held.delete(id) });
     }
-    if (boats) for (const b of boats.shown) out.push({ x: b.x, y: b.y, z: b.z, head: b.head, kind: b.kind, what: BOAT_WORDS[b.kind],
+    if (boats) for (const b of boats.shown) out.push({ x: b.x, y: b.y, z: b.z, head: b.head, kind: b.kind, what: BOAT_WORDS[b.kind], track: inList(boats.shown, o => o.ref === b.ref),
       hold: D => { D.y = groundAt(b.x, b.z); boats.taken.add(b.ref); freeBoat(boats.free, { kind: b.kind, seed: b.seed, colours: b.colours, driven: D }); } });
-    if (boats) for (const f of boats.free) if (!f.driven) out.push({ x: f.x, y: f.y, z: f.z, head: f.head, kind: f.kind, what: BOAT_WORDS[f.kind], hold: D => { f.driven = D; } });
-    if (regattas) for (const b of regattas.shown) out.push({ x: b.x, y: b.y + 1, z: b.z, head: b.head, kind: b.kind, what: BOAT_WORDS[b.kind],
+    if (boats) for (const f of boats.free) if (!f.driven) out.push({ x: f.x, y: f.y, z: f.z, head: f.head, kind: f.kind, what: BOAT_WORDS[f.kind], track: loose(boats.free, f), hold: D => { f.driven = D; } });
+    if (regattas) for (const b of regattas.shown) out.push({ x: b.x, y: b.y + 1, z: b.z, head: b.head, kind: b.kind, what: BOAT_WORDS[b.kind], track: inList(regattas.shown, o => o.ref === b.ref),
       hold: D => { regattas.taken.add(b.ref); freeBoat(regattas.free, { kind: b.kind, colour: b.colour, driven: D }); } });
-    if (regattas) for (const f of regattas.free) if (!f.driven) out.push({ x: f.x, y: f.y, z: f.z, head: f.head, kind: f.kind, what: BOAT_WORDS[f.kind], hold: D => { f.driven = D; } });
+    if (regattas) for (const f of regattas.free) if (!f.driven) out.push({ x: f.x, y: f.y, z: f.z, head: f.head, kind: f.kind, what: BOAT_WORDS[f.kind], track: loose(regattas.free, f), hold: D => { f.driven = D; } });
     if (air) {                                                 // airliners at the airport, landing, taking off and parked
       const P = air.planes;
-      for (const p of P.shown) out.push({ x: p.x, y: p.y, z: p.z, head: p.head, kind: "airliner", what: "an airliner", air: p.air, v: p.air > 1 ? 75 : 0,
+      for (const p of P.shown) out.push({ x: p.x, y: p.y, z: p.z, head: p.head, kind: "airliner", what: "an airliner", air: p.air, v: p.air > 1 ? 75 : 0, track: inList(P.shown, o => o.k === p.k),
         hold: D => { D.y = groundAt(D.x, D.z) + D.air; P.held.set(p.k, D); }, release: () => P.held.delete(p.k) });
       P.parked.forEach((p, i) => { if (!p.driven) out.push({ x: p.x, y: groundAt(p.x, p.z) + 5, z: p.z, head: p.head, kind: "airliner", what: "an airliner", air: 0,
+        track: () => !p.driven && { x: p.x, y: groundAt(p.x, p.z), z: p.z, head: p.head },
         hold: D => { D.y = groundAt(p.x, p.z); D.tail = p.tail; p.driven = D; P.held.set("p" + i, D); },
         release: D => { P.held.delete("p" + i); Object.assign(p, { x: D.x, z: D.z, head: D.head, driven: null }); } }); });
     }
@@ -9250,9 +9291,11 @@ async function start(map, transit, flood) {
       const what = { rescue: "the rescue helicopter", police: "the police helicopter", tour: "a sightseeing helicopter" }[c.name] || (c.kind === "light" ? "a light aircraft" : "a jet");
       const kind = c.kind === "jet" ? "airliner" : c.kind, air = c.y - groundAt(c.x, c.z);
       out.push({ x: c.x, y: c.y, z: c.z, head: c.head, kind, what, air, v: kind === "heli" ? 0 : STEER[kind].max * 0.75,
+        track: () => { const o = sky.shown.find(o => o.name === c.name); return o && { x: o.x, y: o.y, z: o.z, head: o.head, air: o.y - groundAt(o.x, o.z) }; },
         hold: D => { D.kind = c.kind; D.tail = c.tail; sky.held.set(c.name, D); }, release: () => sky.held.delete(c.name) });
     }
     if (air) for (const sh of air.ships.shown) out.push({ x: sh.x, y: 12, z: sh.z, head: sh.head, kind: "ship", what: "a container ship",
+      track: () => { const o = air.ships.shown.find(o => o.i === sh.i); return o && { x: o.x, y: 5, z: o.z, head: o.head }; },
       hold: D => { D.y = 5; air.ships.held.set(sh.i, D); }, release: () => air.ships.held.delete(sh.i) });
     if (traffic) {
       const fr = traffic.frame();
@@ -9263,34 +9306,38 @@ async function start(map, transit, flood) {
         out.push({ x: it.sx, y: it.sy + 1, z: it.sz, head: it.sh, kind, air: 0,
           what: kind === "siren" ? SIREN_WORDS[it.kind] || "a police car" : kind === "car" ? "a car" : kind === "bike" ? "a bike" : kind === "scooter" ? "a scooter"
             : pig ? "a pig in blue" : heeler ? "a heeler" : it.dog ? "someone walking the dog" : "someone out for a walk",
+          track: () => !it.driven && traffic.frame() - it.drawn < 5 && { x: it.sx, y: it.sy - (g.model ? 0 : g.size[1] / 2), z: it.sz, head: it.sh },
           hold: D => { D.y = it.sy - (g.model ? 0 : g.size[1] / 2); it.driven = D; it.parked = null; }, release: D => traffic.rejoin(g, it, D) });
       }
       const ppl = traffic.people;
       if (ppl && sights) for (const it of ppl.items) if (it.dog && it.dogDrawn === fr) {   // a dog on a lead: off the lead
         const [x, y, z, head] = it.dogAt;
-        out.push({ x, y, z, head, kind: "dog", what: "a dog", hold: D => { it.dog = false; strayDog(D, ((it.seed / 10) % 1 + 1) % 1); } });
+        out.push({ x, y, z, head, kind: "dog", what: "a dog", track: () => it.dog && traffic.frame() - it.dogDrawn < 5 && { x: it.dogAt[0], y: it.dogAt[1], z: it.dogAt[2], head: it.dogAt[3] },
+          hold: D => { it.dog = false; strayDog(D, ((it.seed / 10) % 1 + 1) % 1); } });
       }
     }
     if (sights) {
       const fr = sights.frame();
       for (const p of sights.parks) for (const dg of p.pack) if (dg.shown === fr)
-        out.push({ x: dg.x, y: groundAt(dg.x, dg.z), z: dg.z, head: dg.head, kind: "dog", what: "a dog", hold: D => { p.pack.splice(p.pack.indexOf(dg), 1); strayDog(D, dg.seed); } });
+        out.push({ x: dg.x, y: groundAt(dg.x, dg.z), z: dg.z, head: dg.head, kind: "dog", what: "a dog", track: () => p.pack.includes(dg) && { x: dg.x, y: groundAt(dg.x, dg.z), z: dg.z, head: dg.head }, hold: D => { p.pack.splice(p.pack.indexOf(dg), 1); strayDog(D, dg.seed); } });
       for (const dg of sights.strays) if (!dg.driven)
-        out.push({ x: dg.x, y: dg.y, z: dg.z, head: dg.head, kind: "dog", what: "a dog", hold: D => { dg.driven = D; } });
+        out.push({ x: dg.x, y: dg.y, z: dg.z, head: dg.head, kind: "dog", what: "a dog", track: loose(sights.strays, dg), hold: D => { dg.driven = D; } });
     }
     if (birds) for (const f of birds.flocks) for (let i = 0; i < (f.count || 0); i++) {
       const b = f.birds[i];
       if (b.home < 0 || b.driven) continue;
       out.push({ x: b.x, y: b.y, z: b.z, head: b.head, kind: f.name, what: ANIMALS[f.name][0], air: b.state === "fly" || b.state === "chase" ? b.y - groundAt(b.x, b.z) : 0,
+        track: () => !b.driven && b.home >= 0 && { x: b.x, y: b.y, z: b.z, head: b.head, air: b.state === "fly" || b.state === "chase" ? b.y - groundAt(b.x, b.z) : 0 },
         hold: D => { b.driven = D; }, release: () => birds.release(f, b) });
     }
     if (koalas) {
-      for (const [x, y, z, h, turn] of koalas.shown) out.push({ x, y, z, head: turn + Math.PI, kind: "koala", what: "a koala", hold: D => {
+      for (const [x, y, z, h, turn] of koalas.shown) out.push({ x, y, z, head: turn + Math.PI, kind: "koala", what: "a koala",
+        track: () => { const o = koalas.shown.find(o => o[3] === h); return o && { x: o[0], y: o[1], z: o[2], head: o[4] + Math.PI }; }, hold: D => {
         koalas.taken.add(h); const k = { x, y, z, head: D.head, driven: D, tree: h }; koalas.out.push(k);
         const loose = koalas.out.filter(o => !o.driven);
         if (loose.length > 8) { koalas.out.splice(koalas.out.indexOf(loose[0]), 1); koalas.taken.delete(loose[0].tree); }   // the longest left goes home
       } });
-      for (const k of koalas.out) if (!k.driven) out.push({ x: k.x, y: k.y, z: k.z, head: k.head, kind: "koala", what: "a koala", hold: D => { k.driven = D; } });
+      for (const k of koalas.out) if (!k.driven) out.push({ x: k.x, y: k.y, z: k.z, head: k.head, kind: "koala", what: "a koala", track: loose(koalas.out, k), hold: D => { k.driven = D; } });
     }
     for (const c of out) if (!c.release && BOAT_WORDS[c.kind]) c.release = D => {   // a small boat stays where it was let go
       for (const list of [boats && boats.free, regattas && regattas.free]) for (const f of list || []) if (f.driven === D) Object.assign(f, { x: D.x, y: D.y, z: D.z, head: D.head, driven: null });
@@ -9299,6 +9346,10 @@ async function start(map, transit, flood) {
     for (const c of out) if (!c.release && c.kind === "dog") c.release = D => { const dg = sights.strays.find(o => o.driven === D); if (dg) Object.assign(dg, { x: D.x, y: D.y, z: D.z, head: D.head, hx: D.x, hz: D.z, tx: D.x, tz: D.z, wait: 1, driven: null }); };
     return out;
   }
+  // How a candidate is found again on later frames, to follow it: in a list rebuilt every frame, by its key; or a
+  // loose one (a boat, dog or koala let go) for as long as it is still about and nobody is steering it.
+  const inList = (list, same) => () => { const o = list.find(same); return o && { x: o.x, y: o.y, z: o.z, head: o.head, air: o.air }; };
+  const loose = (list, o) => () => !o.driven && list.includes(o) && { x: o.x, y: o.y, z: o.z, head: o.head };
   function freeBoat(list, f) {
     const loose = list.filter(o => !o.driven);
     if (loose.length > 6) list.splice(list.indexOf(loose[0]), 1);   // the longest left drifts off
@@ -9317,7 +9368,7 @@ async function start(map, transit, flood) {
       if (v3.z < 1 && d < bestD) { bestD = d; best = c; }
     }
     if (!best) return;
-    take(best);
+    watch(best);
   }
 
   // Place names, shown only when zoomed in.
@@ -9372,6 +9423,7 @@ async function start(map, transit, flood) {
     const t0 = performance.now();
     renderer.info.reset();
     if (drive.D) { steer(t0); invalidate(); }                  // something being steered: keep drawing
+    else if (drive.watch) { watching(t0); invalidate(); }      // or followed
     if (fleet) showFleet(fleet.update(clock.t));
     if (traffic) {
       const nowMs = performance.now(), dtw = clock.playing ? Math.min(0.1, (nowMs - (render.last || nowMs)) / 1000) : 0;
@@ -9430,7 +9482,7 @@ async function start(map, transit, flood) {
     camera.near = Math.max(1.5, view.dist * 0.12); camera.far = view.dist * 3 + 14000;
     scene.fog.near = view.dist * 1.6 + 500; scene.fog.far = view.dist * 6 + 3000;   // thick enough to hide the far edge of the view
     camera.far = Math.max(camera.far, scene.fog.far * 1.05);
-    const gy = groundAt(view.tx, view.tz) + (drive.D ? drive.lift || 0 : 0);   // orbit the ground you are looking at, hill or valley
+    const gy = groundAt(view.tx, view.tz) + (drive.D || drive.watch ? drive.lift || 0 : 0);   // orbit the ground you are looking at, hill or valley
     view.gy = view.gy === undefined ? gy : view.gy + (gy - view.gy) * 0.2;
     if (Math.abs(gy - view.gy) > 0.5) invalidate();
     camera.position.y += view.gy;
@@ -9789,16 +9841,23 @@ async function start(map, transit, flood) {
   canvas.addEventListener("contextmenu", e => e.preventDefault());
   const DRIVE_KEYS = { ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down", ArrowLeft: "left", a: "left", A: "left",
                        ArrowRight: "right", d: "right", D: "right", " ": "fly", Shift: "sink", c: "sink", C: "sink" };
+  // The keys that take over something being followed: the arrows, and climbing or coming down for what can.
+  const takesOver = (k, K) => k === "up" || k === "down" || k === "left" || k === "right" || k === "fly" && K.fly || k === "sink" && K.holds;
   addEventListener("keyup", e => { if (DRIVE_KEYS[e.key]) { drive.keys.delete(DRIVE_KEYS[e.key]); if (drive.D) e.preventDefault(); } });   // (Space would press a focused button)
   addEventListener("blur", () => drive.keys.clear());
   for (const b of document.querySelectorAll("#pad [data-k]")) {   // the pad on screen: held down like a key
     const k = b.dataset.k, up = () => drive.keys.delete(k);
-    b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); drive.keys.add(k); invalidate(); });
+    b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); if (drive.watch) takeOver(); drive.keys.add(k); invalidate(); });
     for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, up);
     b.addEventListener("contextmenu", e => e.preventDefault());
   }
   $("letGo").onclick = letGo;
   addEventListener("keydown", e => {
+    if (drive.watch && (e.key === "Escape" || takesOver(DRIVE_KEYS[e.key], drive.watch.K))) {
+      e.preventDefault();
+      if (e.key === "Escape") letGo(); else { takeOver(); drive.keys.add(DRIVE_KEYS[e.key]); invalidate(); }
+      return;
+    }
     if (drive.D && (DRIVE_KEYS[e.key] || e.key === "Escape")) {
       e.preventDefault();
       if (e.key === "Escape") letGo(); else { drive.keys.add(DRIVE_KEYS[e.key]); invalidate(); }
@@ -9984,7 +10043,7 @@ async function start(map, transit, flood) {
     invalidate();
     return { x, z, hour };
   };
-  window.tinyBrisbane = { golf, blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, letGo, steer, drive },
+  window.tinyBrisbane = { golf, blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, watch, takeOver, letGo, steer, drive },
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
