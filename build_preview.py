@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
-"""Pack the pages and the baked map into self-contained HTML files.
+"""Pack the app and the baked map into one self-contained HTML file.
 
 Usage:  python3 build_preview.py [map.json [transit.json [flood.json]]]
-Writes  dist/index.html                   the 3D tilt-shift diorama (app.html)
-        dist/tiny-brisbane-preview.html   the 2D bake preview (preview.html)
-Each is one file with the map inlined. The diorama also needs three.js,
-which it loads from a CDN, so it needs a connection the first time.
+Writes  dist/index.html, the 3D tilt-shift diorama (app.html), with the map inlined.
+It also needs three.js, which it loads from a CDN, so it needs a connection the first time.
 """
 import os, sys
 import config
 
 SLOT = '<script id="inline-data" type="application/json"></script>'
 TRANSIT_SLOT = '<script id="inline-transit" type="application/json"></script>'
-PAGES = {"app.html": "index.html", "preview.html": "tiny-brisbane-preview.html"}
+PAGES = {"app.html": "index.html"}
 
 
 def main():
