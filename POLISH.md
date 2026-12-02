@@ -1,5 +1,10 @@
 # Polish list
 
+A working list, kept as it was written. Some of what is marked done was simplified away again later (the
+Brisbane facts on the loading screen, the plaque on tapping anything, the About text), and some of what is
+marked open has since been built (possums on the wires, a link to a view). The README says what is in the
+model now.
+
 Ideas for making Tiny Brisbane feel finished and lovingly made: jank to fix, finish, juice, events and easter
 eggs. Drawn from a read through `app.html` and about 25 screenshots (day, dusk, night, storm, phone size).
 

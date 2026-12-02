@@ -2,10 +2,11 @@
 """Pack the app and the baked map into one self-contained HTML file.
 
 Usage:  python3 build_preview.py [map.json [transit.json [flood.json]]]
-Writes  dist/index.html, the 3D tilt-shift diorama (app.html), with the map inlined.
+Writes  dist/index.html, the 3D diorama (app.html), with the map inlined, and copies the picture and icon
+        that show when the address is shared (share.jpg, icon.png) beside it.
 It also needs three.js, which it loads from a CDN, so it needs a connection the first time.
 """
-import os, sys
+import os, shutil, sys
 import config
 
 SLOT = '<script id="inline-data" type="application/json"></script>'
@@ -39,6 +40,9 @@ def main():
         with open(out, "w", encoding="utf-8") as f:
             f.write(page)
         print(f"Wrote {out}: {os.path.getsize(out)/1e6:.2f} MB")
+    for extra in ("share.jpg", "icon.png"):                    # named in the page's head
+        if os.path.exists(extra):
+            shutil.copy(extra, "dist")
 
 
 if __name__ == "__main__":

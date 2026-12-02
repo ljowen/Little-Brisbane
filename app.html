@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#ebe5d6">
 <title>Tiny Brisbane</title>
+<meta name="description" content="A storybook model of Greater Brisbane, built from open data, that lives one November Wednesday on a loop: ferries and trains on the real timetable, an afternoon storm, flying foxes at dusk.">
+<link rel="canonical" href="https://ljowen.github.io/Tiny-Brisbane-/">
+<!-- The card that shows when the address is shared. share.jpg and icon.png sit beside the page (build_preview.py copies them). -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tiny Brisbane">
+<meta property="og:description" content="A storybook model of Greater Brisbane, built from open data, that lives one November Wednesday on a loop.">
+<meta property="og:url" content="https://ljowen.github.io/Tiny-Brisbane-/">
+<meta property="og:image" content="https://ljowen.github.io/Tiny-Brisbane-/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ebe5d6'/%3E%3Cpath d='M-2 50C14 50 20 40 16 30S22 12 34 16s6 20 16 20 12-10 16-12' fill='none' stroke='%238a8f6a' stroke-width='9' stroke-linecap='round'/%3E%3Ccircle cx='46' cy='15' r='7' fill='%237b5ea7'/%3E%3Crect x='44.6' y='20' width='2.8' height='7' fill='%236d675a'/%3E%3Cpath d='M22 50l7-6 7 6v8H22z' fill='%23e8a79a'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon.png">
 <!-- Comic Neue: for the plaque, on devices without Comic Sans -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&display=swap">
@@ -178,7 +191,7 @@
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="3D model of inner Brisbane. Drag to move, pinch to zoom, twist with two fingers to turn."></canvas>
+<canvas id="c" aria-label="3D model of Brisbane. Drag to move, pinch to zoom, twist with two fingers to turn."></canvas>
 <header><h1>Tiny <span>Brisbane</span></h1></header>
 <div id="labels"></div>
 <div id="wx" title="The model's weather: the same day, every day"></div>
@@ -229,6 +242,7 @@
   <p><a href="https://github.com/ljowen/Tiny-Brisbane-">Source code</a></p>
   <form method="dialog"><button class="chip">Close</button></form>
 </dialog>
+<noscript><p style="position:fixed;inset:auto 0 40%;z-index:99;text-align:center">Tiny Brisbane needs JavaScript to build the model.</p></noscript>
 <div id="msg"><div id="load">
   <svg viewBox="-6 70 262 186" aria-hidden="true">
     <path class="bank" d="M0.0 243.7 L15.6 241.5 L17.0 238.2 L17.2 229.6 L18.9 226.8 L25.9 225.2 L32.2 225.1 L40.0 226.1 L45.8 229.5 L52.3 235.4 L53.9 241.4 L55.5 243.7 L58.3 244.8 L63.9 244.6 L65.4 243.1 L65.5 241.1 L61.7 232.9 L63.0 224.6 L58.5 214.7 L57.6 209.5 L60.7 201.2 L63.8 200.2 L68.2 202.2 L81.8 216.5 L86.2 219.7 L94.3 220.6 L100.5 219.3 L102.4 216.2 L100.7 213.4 L93.6 212.8 L90.7 211.2 L90.3 208.3 L92.7 203.1 L96.7 200.1 L108.1 198.7 L113.1 196.6 L113.2 192.5 L111.9 189.4 L107.0 184.7 L102.6 183.7 L90.2 184.0 L86.9 181.8 L86.6 180.4 L90.3 172.3 L99.3 163.0 L105.6 158.4 L108.9 158.1 L118.9 171.6 L123.1 171.8 L125.0 168.7 L124.4 155.9 L126.4 152.8 L127.7 152.5 L129.9 153.9 L133.6 165.6 L135.5 167.0 L138.4 167.4 L142.6 165.4 L147.8 160.5 L148.2 158.0 L144.7 149.4 L141.6 132.8 L141.5 128.5 L142.7 127.2 L148.6 126.1 L152.8 126.7 L179.8 134.1 L183.0 134.2 L186.8 133.7 L200.9 128.4 L206.2 124.6 L211.4 117.7 L216.5 112.9 L229.2 106.8 L235.4 101.3 L239.9 94.0 L247.2 78.6"/>
@@ -324,8 +338,8 @@ let TOY = 1;
 // in bits 3-4 (1 a character-house area, 2 a pre-1911 site, 3 a commercial character building), and bit 7 set on
 // a wing of the building listed just before it. i is an offset into the rects (a multiple of 6).
 let KINDS = null;
-let BREW_TANKS = [];
-let BED_AT = null;                                             // a Lomandra bed near the middle of town, for the named view                                           // the XXXX brewery's tanks, taken out of the buildings to be drawn round: [x, z, radius, height]
+let BREW_TANKS = [];                                           // the XXXX brewery's tanks, taken out of the buildings to be drawn round: [x, z, radius, height]
+let BED_AT = null;                                             // a Lomandra bed near the middle of town, for the named view
 const RAIDS = new Map();                                       // house → where its bin has gone over with an ibis in it (for the spotter's guide)
 const kindAt = i => KINDS ? KINDS[i / 6] : 0;
 const isWing = i => (kindAt(i) & 128) !== 0;
@@ -9966,6 +9980,31 @@ async function start(map, transit, flood) {
   // ---------- the clock ----------
   const brisbaneNow = () => { const d = new Date(Date.now() + 10 * 3600e3); return d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds(); };
   const clock = { t: brisbaneNow(), playing: true, last: 0, minute: -1, dragging: false, lastDraw: 0 };
+  // A link to a view: once the camera has left the start, or the clock has been moved, the address carries the place
+  // (and the time, if the clock was moved) after a #, as lat,lon,distance,tilt,turn[,hours:minutes], so a spot can be sent to someone.
+  const clockMoved = () => Math.abs(((clock.t - brisbaneNow()) % 86400 + 129600) % 86400 - 43200) > 90;
+  {
+    const p = location.hash.slice(1).split(","), n = p.slice(0, 5).map(Number);
+    if (p.length >= 5 && n.every(isFinite)) {
+      const c = worldOf(n[0], n[1]);
+      Object.assign(view, { tx: c[0], tz: c[1], dist: n[2], pitch: n[3], yaw: n[4] });
+      const hm = /^(\d{1,2}):(\d\d)$/.exec(p[5] || "");
+      if (hm && +hm[1] < 24 && +hm[2] < 60) clock.t = +hm[1] * 3600 + +hm[2] * 60;
+    }
+    let last = location.hash;
+    setInterval(() => {
+      const b = map.meta.bbox, moved = clockMoved(), atHome = ["tx", "tz", "dist", "pitch", "yaw"].every(k => Math.abs(view[k] - HOME[k]) < 1e-3);
+      let hash = "";
+      if (!atHome || moved) {
+        hash = "#" + [(b[0] + (H / 2 - view.tz) / H * (b[2] - b[0])).toFixed(5), (b[1] + (view.tx + W / 2) / W * (b[3] - b[1])).toFixed(5),
+          Math.round(view.dist), view.pitch.toFixed(2), (((view.yaw % 6.2832) + 6.2832) % 6.2832).toFixed(2)].join(",");
+        if (moved) hash += "," + Math.floor(clock.t / 3600) + ":" + String(Math.floor(clock.t / 60) % 60).padStart(2, "0");
+      }
+      if (hash === last) return;
+      last = hash;
+      try { history.replaceState(null, "", location.pathname + location.search + hash); } catch (e) { /* the address stays as it was */ }
+    }, 1000);
+  }
   function showClock() {
     const minute = Math.floor(clock.t / 60);
     if (minute === clock.minute) return;
