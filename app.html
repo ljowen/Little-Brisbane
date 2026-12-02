@@ -189,7 +189,7 @@
   <ul>
     <li>Drag to move. Pinch to zoom.</li>
     <li>Twist two fingers to turn. Slide two fingers up or down to tilt.</li>
-    <li>Tap a ferry, train, Metro or bus to follow it. Tap a car, a cyclist, a scooter, a dog, a koala or one of the birds and lizards to take it over: the arrow keys or WASD (or the pad) steer, Space flies the magpies, kookaburras and crows, and Let go hands it back.</li>
+    <li>Tap a ferry, train, Metro or bus to follow it. Tap a walker, a car, a cyclist, a scooter, a dog, a koala or one of the birds and lizards to take it over: the arrow keys or WASD (or the pad) steer, Space flies the magpies, kookaburras and crows, and Let go hands it back.</li>
     <li>Spotted opens a guide to twenty things to find. Zoom in on one to tick it off; your ticks stay on this device.</li>
     <li>Drag the clock to see another time of day.</li>
     <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b>, <b>?trees=off</b>, <b>?yards=off</b>, <b>?terrain=off</b>, <b>?reflect=off</b> or <b>?detail=low</b> if it runs slowly.</li>
@@ -8645,6 +8645,7 @@ async function start(map, transit, flood) {
     scooter: { max: 7, acc: 4, turn: 2, wheels: true, base: 0.11, cam: 70 },
     dog: { max: 9, acc: 14, turn: 4, base: 0.05, cam: 55 },
     koala: { max: 2.5, acc: 4, turn: 2.5, base: 0, cam: 45 },
+    walker: { max: 3, acc: 6, turn: 3.5, base: 0.03, cam: 45 },   // a brisk walk, breaking into a jog
   };
   const ANIMALS = {                                            // what to call it, top speed, and whether it flies
     ibis: ["an ibis", 4], turkey: ["a brush turkey", 6], dragon: ["a bearded dragon", 3], magpie: ["a magpie", 4.5, true],
@@ -8725,10 +8726,13 @@ async function start(map, transit, flood) {
     if (fleet) for (const v of fleet.live) out.push({ x: v.x, y: groundAt(v.x, v.z) + 6, z: v.z, follow: v });
     if (traffic) {
       const fr = traffic.frame();
-      for (const [g, kind] of [[traffic.cars, "car"], [traffic.sirens, "siren"], [traffic.riders, "bike"], [traffic.scooters, "scooter"]]) if (g) for (const it of g.items) {
+      for (const [g, kind] of [[traffic.cars, "car"], [traffic.sirens, "siren"], [traffic.riders, "bike"], [traffic.scooters, "scooter"], [traffic.people, "walker"]]) if (g) for (const it of g.items) {
         if (it.drawn !== fr || it.driven) continue;
+        // Walkers: one in eighteen is a pig in blue and about one in thirty a heeler (as drawn in makeTraffic).
+        const pig = g.model && g.meshes.length > 4 && it.seed < 0.55, heeler = g.model && g.meshes.length > 10 && it.seed >= 0.55 && it.seed < 0.9;
         out.push({ x: it.sx, y: it.sy + 1, z: it.sz, head: it.sh, kind, air: 0,
-          what: kind === "siren" ? SIREN_WORDS[it.kind] || "a police car" : kind === "car" ? "a car" : kind === "bike" ? "a bike" : "a scooter",
+          what: kind === "siren" ? SIREN_WORDS[it.kind] || "a police car" : kind === "car" ? "a car" : kind === "bike" ? "a bike" : kind === "scooter" ? "a scooter"
+            : pig ? "a pig in blue" : heeler ? "a heeler" : it.dog ? "someone walking the dog" : "someone out for a walk",
           hold: D => { D.y = it.sy - (g.model ? 0 : g.size[1] / 2); it.driven = D; it.parked = null; }, release: D => traffic.rejoin(g, it, D) });
       }
       const ppl = traffic.people;
