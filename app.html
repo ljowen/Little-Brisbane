@@ -96,6 +96,13 @@
   #floodCard .chip[aria-pressed="true"] { border-color: #2f78d9; box-shadow: inset 0 0 0 1px #2f78d9; }
   #floodText { font-size: 12.5px; padding: 0 4px; } #floodText b { font-weight: 700; }
   #floodText small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+  #drive { display: none; grid-template-columns: 1fr auto; align-items: center; gap: 8px 10px; pointer-events: auto; background: var(--chip);
+           border: 1px solid #f2c230; border-radius: 22px; padding: 8px 8px 8px 14px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #drive b { font-weight: 700; } #driveText { font-size: 13px; }
+  #drive > .chip { min-height: 34px; padding: 4px 12px; background: transparent; }
+  #pad { grid-column: 1 / -1; display: flex; gap: 8px; touch-action: none; }
+  #pad .chip { flex: 1; min-height: 48px; justify-content: center; font-size: 18px; background: transparent; touch-action: none; }
+  #pad #flyKey { font-size: 14px; font-weight: 700; }
   #follow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #follow b { font-weight: 700; }
   /* A brass plaque: something you have just spotted. */
@@ -149,6 +156,9 @@
   <div id="fireCard"><span><b>Riverfire.</b> Fireworks from barges on the river, and a low pass by an Air Force C-17 Globemaster. A re-creation, not live.</span><button class="chip" id="fireStop">Stop</button></div>
   <div id="plaque" role="status" aria-live="polite"></div>
   <div id="follow"><span id="followText"></span><button class="chip" id="unfollow">Stop following</button></div>
+  <div id="drive"><span id="driveText"></span><button class="chip" id="letGo">Let go</button>
+    <div id="pad"><button class="chip" data-k="left" aria-label="Turn left">◀</button><button class="chip" data-k="up" aria-label="Go">▲</button><button class="chip" data-k="down" aria-label="Stop and back up">▼</button><button class="chip" data-k="right" aria-label="Turn right">▶</button><button class="chip" data-k="fly" id="flyKey">Fly</button></div>
+  </div>
   <div id="clock">
     <button class="chip" id="play" aria-label="Pause the clock">Pause</button>
     <output id="time" aria-live="off">--:--</output>
@@ -179,7 +189,7 @@
   <ul>
     <li>Drag to move. Pinch to zoom.</li>
     <li>Twist two fingers to turn. Slide two fingers up or down to tilt.</li>
-    <li>Tap a ferry, train, Metro or bus to follow it.</li>
+    <li>Tap a ferry, train, Metro or bus to follow it. Tap a car, a cyclist, a scooter, a dog, a koala or one of the birds and lizards to take it over: the arrow keys or WASD (or the pad) steer, Space flies the magpies, kookaburras and crows, and Let go hands it back.</li>
     <li>Spotted opens a guide to twenty things to find. Zoom in on one to tick it off; your ticks stay on this device.</li>
     <li>Drag the clock to see another time of day.</li>
     <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b>, <b>?trees=off</b>, <b>?yards=off</b>, <b>?terrain=off</b>, <b>?reflect=off</b> or <b>?detail=low</b> if it runs slowly.</li>
@@ -2739,11 +2749,14 @@ function makeSights(map, scene, B, worldOf) {
     wearRing(sharks, [1.2, 0.2, 0, 1.8, 0.45, true]);                                   // even the sharks
   }
 
+  let sFrame = 0;
+  const strays = [];                                           // dogs taken over or let go: { x, y, z, head, seed, driven }
   return {
-    brewery, arbour,
+    brewery, arbour, parks, strays,
     begin() { nDogs = 0; },
+    frame: () => sFrame,
     update(night, view, t) {
-      const now = performance.now() / 1000, day = night < 0.5;
+      const now = performance.now() / 1000, day = night < 0.5; sFrame++;
       if (wheel) {
         const turn = now * 6.283 / 90; wheel.rotation.z = turn;                            // one turn every minute and a half
         wheel.material.emissive.setHSL((now * 0.02) % 1, 0.75, 0.42 * Math.min(1, night * 1.4));   // after dark its rim and spokes glow, slowly changing colour
@@ -2771,8 +2784,20 @@ function makeSights(map, scene, B, worldOf) {
             if (d < 0.8) { dg.wait = Math.random() * 2.5; const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * p.r; dg.tx = p.x + Math.cos(a) * r; dg.tz = p.z + Math.sin(a) * r; }
             else { dg.x += dx / d * dg.v * 0.016; dg.z += dz / d * dg.v * 0.016; dg.head = Math.atan2(-dz, dx); }
           }
-          putDog(dg.x, groundAt(dg.x, dg.z) + 0.05, dg.z, dg.head, dg.seed, 1);
+          putDog(dg.x, groundAt(dg.x, dg.z) + 0.05, dg.z, dg.head, dg.seed, 1); dg.shown = sFrame;
         }
+      }
+      for (const dg of strays) if (dg.driven || (dg.x - view.tx) ** 2 + (dg.z - view.tz) ** 2 < 1500 ** 2) {   // dogs taken over, or let go
+        if (!dg.driven && day) {                               // pottering about where they were left
+          if (dg.wait > 0) dg.wait -= 0.016;
+          else {
+            const dx = dg.tx - dg.x, dz = dg.tz - dg.z, d = Math.hypot(dx, dz);
+            if (d < 0.8) { dg.wait = 1 + Math.random() * 4; const a = Math.random() * 6.283, r = 3 + Math.random() * 10; dg.tx = dg.hx + Math.cos(a) * r; dg.tz = dg.hz + Math.sin(a) * r; if (isBuilt(dg.tx, dg.tz) || isWater(dg.tx, dg.tz)) { dg.tx = dg.x; dg.tz = dg.z; } }
+            else { dg.x += dx / d * 4 * 0.016; dg.z += dz / d * 4 * 0.016; dg.head = Math.atan2(-dz, dx); dg.y = groundAt(dg.x, dg.z) + 0.05; }
+          }
+        }
+        const D = dg.driven || dg;
+        putDog(D.x, D.y, D.z, D.head, dg.seed, 1);
       }
       dogMesh.count = nDogs; dogMesh.instanceMatrix.needsUpdate = true; dogMesh.instanceColor.needsUpdate = true;
       if (sharks) {
@@ -5061,8 +5086,19 @@ function makeBirds(parkSpots, scene, yardSpots) {
   // A short flight: from where it is now to (x, y, z), rising in an arc on the way.
   const flyTo = (b, x, y, z, then) => { b.f = { x0: b.x, y0: b.y, z0: b.z, x1: x, y1: y, z1: z, u: 0, T: Math.max(0.6, Math.hypot(x - b.x, z - b.z, y - b.y) / 8), arc: 1.5 + Math.random() * 2 }; b.state = "fly"; b.then = then; b.head = Math.atan2(-(z - b.z), x - b.x); };
   const ground = b => groundAt(b.x, b.z) + 0.05;
+  // Let go after being steered: adopt the nearest tree of its kind as home, and drop back to the ground if up in the air.
+  function release(f, b) {
+    b.driven = null;
+    const list = f.grid.get(Math.floor(b.x / CELL) + "," + Math.floor(b.z / CELL)) || [];
+    let best = 1e18; for (const i of list) { const d2 = (spots[i] - b.x) ** 2 + (spots[i + 1] - b.z) ** 2; if (d2 < best) { best = d2; b.home = i; } }
+    b.tx = b.x; b.tz = b.z; b.wait = 2 + Math.random() * 3; b.state = "ground";
+    if (b.y > groundAt(b.x, b.z) + 0.4) {                      // in the air, or on a roof or a bridge: down to somewhere it can stand
+      if (isBuilt(b.x, b.z) || isWater(b.x, b.z)) wander(b);
+      flyTo(b, b.tx, groundAt(b.tx, b.tz) + 0.05, b.tz, m => { m.state = "ground"; m.y = ground(m); m.wait = 2; });
+    }
+  }
   return {
-    flocks, walkers,                                           // for poking at in the console
+    flocks, walkers, release,                                  // for poking at in the console
     some(name) {                                               // one of a kind that is out and about near the view, for the sound
       const f = flocks.find(q => q.name === name);
       if (!f || !f.count) return null;
@@ -5079,9 +5115,10 @@ function makeBirds(parkSpots, scene, yardSpots) {
         f.used.fill(0);
         const count = awake ? Math.round(f.birds.length * share) : 0;
         f.count = count;
-        for (let i = 0; i < count; i++) {
+        for (let i = 0; i < f.birds.length; i++) {
           const b = f.birds[i], scale = b.size * BIRD * TOY;   // scale: for placing things around the model
-          if (b.home < 0 || (spots[b.home] - view.tx) ** 2 + (spots[b.home + 1] - view.tz) ** 2 > (R * 1.4) ** 2) {
+          if (i >= count && !b.driven) continue;               // (one being steered is drawn whatever the hour)
+          if (!b.driven && b.home < 0 || (spots[b.home] - view.tx) ** 2 + (spots[b.home + 1] - view.tz) ** 2 > (R * 1.4) ** 2) {
             b.home = -1;                                       // find a tree near where you are looking: anywhere the first time,
             const rim = !!b.been; b.been = true; b.born = wall;  // out at the edge of the view after that, so none appear mid-screen
             for (let tries = 0; tries < 3 && b.home < 0; tries++) {
@@ -5098,7 +5135,15 @@ function makeBirds(parkSpots, scene, yardSpots) {
           }
           let pose = 0, pitch = 0;
           const flap = Math.floor(wall * 9 + b.seed) % 2;
-          if (b.state === "fly") {                             // in the air: magpies heading home, kookaburras to and from the branch
+          if (b.driven) {                                      // taken over (see "taking control" in start())
+            const D = b.driven, stride = Math.floor(D.stride * 1.6 + b.seed), up = D.air > 0.3;
+            b.x = D.x; b.y = D.y; b.z = D.z; b.head = D.head; b.state = "ground";
+            const moving = Math.abs(D.v) > 0.1;
+            pose = up ? 2 + Math.floor(D.stride * 0.8 + performance.now() / 110) % 2
+              : name === "dragon" ? (moving ? 2 + [2, 3, 4, 3, 2, 1, 0, 1][stride % 8] : 0)
+              : name === "possum" ? (moving ? 1 + stride % 2 : 0)
+              : name === "kookaburra" ? 4 : 0;
+          } else if (b.state === "fly") {                             // in the air: magpies heading home, kookaburras to and from the branch
             const F = b.f; F.u = Math.min(1, F.u + dt / F.T);
             b.x = F.x0 + (F.x1 - F.x0) * F.u; b.z = F.z0 + (F.z1 - F.z0) * F.u; b.y = F.y0 + (F.y1 - F.y0) * F.u + F.arc * Math.sin(Math.PI * F.u);
             pose = 2 + flap;
@@ -5232,7 +5277,7 @@ function makeKoalas(spots, scene) {
   k.blob(-0.52, 1.98, 0, 0.2, 1.3, "#2b2a28", 0);                                                                 // nose
   for (const z of [-0.2, 0.2]) k.blob(-0.5, 2.2, z, 0.07, 1, "#1b1b1b", 0);                                       // eyes
   for (const z of [-0.55, 0.55]) { k.limb(V(0.1, 1.5, z), V(-0.95, 1.7, z * 0.5), 0.2, 0.15, fur, 4); k.limb(V(0.1, 0.5, z), V(-0.95, 0.5, z * 0.55), 0.24, 0.17, fur, 4); }   // arms and legs round the trunk
-  const mesh = new THREE.InstancedMesh(k.done(), new THREE.MeshLambertMaterial({ vertexColors: true }), 160);
+  const mesh = new THREE.InstancedMesh(k.done(), new THREE.MeshLambertMaterial({ vertexColors: true }), 170);   // and ten to spare for koalas out of their trees
   mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true; scene.add(mesh);
   wearRing(mesh, [0, 1.0, 0, 1.1, 0.3]);
   const CELL = 300, grid = new Map(), homes = [];
@@ -5244,20 +5289,30 @@ function makeKoalas(spots, scene) {
   }
   const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   let last = "";
+  // Koalas taken down out of their trees (see "taking control" in start()): taken holds the trees they came from, and
+  // out where each one is now ({ x, y, z, head, driven }); a koala let go sits where it was left.
+  const taken = new Set(), out = [], shown = [];
   return {
-    count: homes.length, where: n => [spots[homes[n]], spots[homes[n] + 1]],
+    count: homes.length, where: n => [spots[homes[n]], spots[homes[n] + 1]], taken, out, shown,
     update(view) {
       const R = view.dist > 1500 ? 0 : Math.min(600, Math.max(200, view.dist * 0.5)), now = Math.round(view.tx / 40) + "," + Math.round(view.tz / 40) + "," + Math.round(R / 50);
-      if (now === last) return; last = now;
-      let n = 0;
+      if (now === last && !out.length) return; last = now;
+      let n = 0; shown.length = 0;
       if (R) for (let a = Math.floor((view.tx - R) / CELL); a <= Math.floor((view.tx + R) / CELL); a++) for (let b = Math.floor((view.tz - R) / CELL); b <= Math.floor((view.tz + R) / CELL); b++)
         for (const h of grid.get(a + "," + b) || []) {
           const i = homes[h], x = spots[i], z = spots[i + 1], size = spots[i + 3];
-          if (n >= 160 || (x - view.tx) ** 2 + (z - view.tz) ** 2 > R * R) continue;
-          const turn = rnd(i + 77) * 6.283, up = (6.5 + rnd(i + 3) * 3.5) * size * (0.9 + rnd(i + 5) * 0.3), out = 0.75 * size;   // partway up the trunk
+          if (n >= 160 || taken.has(h) || (x - view.tx) ** 2 + (z - view.tz) ** 2 > R * R) continue;
+          const turn = rnd(i + 77) * 6.283, up = (6.5 + rnd(i + 3) * 3.5) * size * (0.9 + rnd(i + 5) * 0.3), off = 0.75 * size;   // partway up the trunk
           quat.setFromAxisAngle(UP, turn);
-          mesh.setMatrixAt(n++, m4.compose(pos.set(x + Math.cos(turn) * out, groundAt(x, z) + up, z - Math.sin(turn) * out), quat, scl.setScalar(0.3 * Math.min(TOY, 1.8))));
+          mesh.setMatrixAt(n++, m4.compose(pos.set(x + Math.cos(turn) * off, groundAt(x, z) + up, z - Math.sin(turn) * off), quat, scl.setScalar(0.3 * Math.min(TOY, 1.8))));
+          shown.push([pos.x, pos.y, pos.z, h, turn]);
         }
+      for (const k of out) {                                   // the model faces -x (its chest is against the trunk)
+        if (n >= 170 || (!k.driven && (k.x - view.tx) ** 2 + (k.z - view.tz) ** 2 > 1500 * 1500)) continue;
+        const P = k.driven || k;
+        quat.setFromAxisAngle(UP, P.head + Math.PI);
+        mesh.setMatrixAt(n++, m4.compose(pos.set(P.x, P.y, P.z), quat, scl.setScalar(0.3 * Math.min(TOY, 1.8))));
+      }
       mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
     },
   };
@@ -5557,8 +5612,12 @@ function makeTraffic(map, scene, B) {
     if (g === people) nBrolly = 0;
     const count = Math.round(g.items.length * share), keep = (R * 1.35) ** 2;
     active.length = 0; g.used.fill(0);
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < g.items.length; i++) {
       const it = g.items[i];
+      if (it.driven) { active.push(it); continue; }           // taken over (see "taking control"): drawn where it has been steered
+      if (it.parked && (it.parked.x - cx) ** 2 + (it.parked.z - cz) ** 2 > keep) { it.parked = null; spawn(g, it, cx, cz, R, true); }
+      if (it.parked) { active.push(it); continue; }            // let go off the road: it stays where it was left
+      if (i >= count) continue;
       if (!it.line && !spawn(g, it, cx, cz, R)) continue;
       let L = it.line;
       const was = it.d;
@@ -5590,7 +5649,7 @@ function makeTraffic(map, scene, B) {
     }
     if (!turnAtEnds) {                                         // cars queue behind the one ahead instead of driving through it
       rows.clear();
-      for (const it of active) { const k = it.line.id * 2 + (it.dir > 0 ? 1 : 0); (rows.get(k) || rows.set(k, []).get(k)).push(it); }
+      for (const it of active) { if (it.driven || it.parked) continue; const k = it.line.id * 2 + (it.dir > 0 ? 1 : 0); (rows.get(k) || rows.set(k, []).get(k)).push(it); }
       for (const row of rows.values()) {
         if (row.length < 2) continue;
         row.sort((p, q) => (q.d - p.d) * p.dir);               // front car first
@@ -5602,6 +5661,10 @@ function makeTraffic(map, scene, B) {
       }
     }
     for (const it of active) {
+      let x, z, tx, tz;
+      const D = it.driven || it.parked;
+      if (D) { x = D.x; z = D.z; tx = Math.cos(D.head); tz = -Math.sin(D.head); pos.set(x, D.y + (g.model ? 0 : g.size[1] / 2), z); }
+      else {
       const end = it.line.T.length;
       if ((it.d < 0 || it.d > end) && it.from && (it.d < 0) === (it.dir > 0)) {   // pushed back off the start of its road: back round the corner
         const over = it.d < 0 ? -it.d : it.d - end;
@@ -5610,9 +5673,9 @@ function makeTraffic(map, scene, B) {
       const L = it.line;
       if (it.d < 0 || it.d > L.T.length) it.d = Math.min(L.T.length, Math.max(0, it.d));   // or, with nowhere to go back to, wait there
       const a = L.T.at(it.d - 2), b = L.T.at(it.d + 2), c = L.T.at(it.d);
-      let tx = (b[0] - a[0]) * it.dir, tz = (b[1] - a[1]) * it.dir; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
+      tx = (b[0] - a[0]) * it.dir; tz = (b[1] - a[1]) * it.dir; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
       const off = turnAtEnds ? L.lane * (L.deck ? it.side : it.side * it.dir) : L.lane;   // cars keep left; people pick a side
-      let x = c[0] + tz * off, z = c[1] - tx * off, lift = 0;
+      x = c[0] + tz * off; z = c[1] - tx * off; let lift = 0;
       if (turnAtEnds && !L.deck) {
         let r = roadAt(x, z);
         if (r && !L.path && r.d < r.half + 1.3) {              // walking beside a road: step out past the kerb of whichever road is nearest
@@ -5623,6 +5686,8 @@ function makeTraffic(map, scene, B) {
         if (r && r.d < r.half) lift = r.y - L.base + 0.06;     // crossing: feet on the road surface, not in it
       }
       pos.set(x, (L.prof ? L.prof.at(it.d) - (L.deck ? 0.2 : 0.18) : 0) + L.base + lift + (L.prof ? 0 : groundAt(x, z)) + (g.model ? 0 : g.size[1] / 2), z);
+      }
+      it.sx = x; it.sy = pos.y; it.sz = z; it.sh = Math.atan2(-tz, tx); it.drawn = frame;    // where it was last drawn, for a tap to find it
       quat.setFromAxisAngle(UP, Math.atan2(-tz, tx) + (it.panic > 0 ? Math.sin(wall * 15 + it.seed) * 0.2 : 0));   // a wobble while ducking a magpie
       if (!turnAtEnds) { it.wx = x; it.wz = z; it.wy = pos.y; it.hx = tx; it.hz = tz; it.r = it.half * g.real * it.grow * TOY; seen.push(it); }
       if (g === riders) { it.px = x; it.pz = z; it.hx = tx; it.hz = tz; it.top = pos.y + 4.9 * g.real * it.grow * TOY; CYCLISTS.push(it); }
@@ -5633,7 +5698,11 @@ function makeTraffic(map, scene, B) {
       if (g.poses && HOOKS.dog) {                              // about one walker in six has a dog trotting ahead
         if (it.dog === undefined) it.dog = !heeler && Math.random() < 0.17;
         const lead = 2.6 * PERSON * TOY;                       // the length of the lead
-        if (it.dog) HOOKS.dog(x + tx * lead + tz * lead * 0.35, pos.y + 0.03, z + tz * lead - tx * lead * 0.35, Math.atan2(-tz, tx), it.seed / 10);
+        if (it.dog) {
+          const dx = x + tx * lead + tz * lead * 0.35, dz = z + tz * lead - tx * lead * 0.35, head = Math.atan2(-tz, tx);
+          HOOKS.dog(dx, pos.y + 0.03, dz, head, it.seed / 10);
+          it.dogAt = [dx, pos.y + 0.03, dz, head]; it.dogDrawn = frame;
+        }
       }
       // Walkers alternate two steps, and stop for a sip about a fifth of the time.
       const step2 = Math.floor(wall * 2.8 + it.seed) % 2;
@@ -5654,10 +5723,43 @@ function makeTraffic(map, scene, B) {
     if (g === cars || g === sirens) { beams.count = nBeam; beams.instanceMatrix.needsUpdate = true; }
     if (g === people && brollies) { brollies.count = nBrolly; brollies.instanceMatrix.needsUpdate = true; brollies.instanceColor.needsUpdate = true; }
   }
+  // --- for taking control (see start()) ---
+  // Bridge decks and footbridges, so a vehicle or animal being steered can go up a ramp and across.
+  const decks = roads.concat(walks).filter(L => L.prof), deckGrid = index(decks, true);
+  function deckAt(x, z, y) {                                   // the height of a deck under (x, z) within reach of y, or null
+    let best = null, bestGap = 3;
+    const gx = Math.floor(x / CELL), gz = Math.floor(z / CELL), done = new Set();
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const li of deckGrid.get((gx + a) + "," + (gz + b)) || []) {
+      if (done.has(li)) continue; done.add(li);
+      const L = decks[li], wide = L.deck ? 2.6 : L.lane + 6;
+      let near = wide * wide, at = -1;
+      for (let d = 0; d <= L.T.length; d += 3) { const c = L.T.at(d), d2 = (c[0] - x) ** 2 + (c[1] - z) ** 2; if (d2 < near) { near = d2; at = d; } }
+      if (at < 0) continue;
+      const h = L.prof.at(at) - (L.deck ? 0.2 : 0.18) + L.base, gap = Math.abs(h - y);
+      if (gap < bestGap) { bestGap = gap; best = h; }
+    }
+    return best;
+  }
+  // When it is let go: back on the nearest road or path heading the way it faces, or parked where it is.
+  function rejoin(g, it, D) {
+    const grid = g === cars || g === sirens ? allRoads : g.grid, gx = Math.floor(D.x / CELL), gz = Math.floor(D.z / CELL);
+    let best = (g === cars || g === sirens ? 12 : 6) ** 2, line = null, at = 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const li of grid.get((gx + a) + "," + (gz + b)) || []) {
+      const L = g.lines[li];
+      for (let d = 0; d <= L.T.length; d += 2) { const c = L.T.at(d), d2 = (c[0] - D.x) ** 2 + (c[1] - D.z) ** 2; if (d2 < best) { best = d2; line = L; at = d; } }
+    }
+    it.driven = null; it.parked = null;
+    if (!line || Math.abs((line.prof ? line.prof.at(at) : groundAt(D.x, D.z)) - D.y) > 3) { it.parked = { x: D.x, y: D.y, z: D.z, head: D.head }; return; }
+    const p = line.T.at(at - 2), q = line.T.at(at + 2);
+    it.line = line; it.d = at; it.from = null; it.hold = it.wait = 0;
+    it.dir = (q[0] - p[0]) * Math.cos(D.head) - (q[1] - p[1]) * Math.sin(D.head) >= 0 ? 1 : -1;
+  }
+  let frame = 0;
   const bell = (h, mid, wide) => Math.exp(-(((h - mid) / wide) ** 2));
   return {
-    sirens, cars,                                              // for poking at in the console
+    sirens, cars, riders, scooters, people, deckAt, rejoin, frame: () => frame,
     update(dt, t, night, view) {
+      frame++;
       const h = t / 3600, busy = Math.min(1, 0.1 + 0.55 * bell(h, 13, 5) + 0.5 * bell(h, 8, 1.3) + 0.5 * bell(h, 17.2, 1.5));
       wall += dt;                                              // the lights keep the cars' time, not the clock's
       drawSignals(view.tx, view.tz, view.dist > 4500 ? 0 : Math.min(1500, Math.max(400, view.dist * 0.5)), wall);
@@ -8488,6 +8590,7 @@ async function start(map, transit, flood) {
   const follow = { id: -1 };
   const MODE = { ferry: "Ferry", rail: "Train", metro: "Metro", bus: "Bus" };
   function setFollow(v) {
+    if (v) letGo();
     follow.id = v ? v.id : -1; marker.visible = !!v;
     $("follow").style.display = v ? "flex" : "none";
     if (v) {
@@ -8506,15 +8609,140 @@ async function start(map, transit, flood) {
     marker.position.set(v.x, groundAt(v.x, v.z) + 52 + 4 * Math.sin(performance.now() / 300), v.z);
     if (Math.abs(dx) + Math.abs(dz) > 2) invalidate();          // keep gliding until the view catches up
   }
-  function pick(px, py) {
-    if (!fleet) return;
-    const v3 = new THREE.Vector3(); let best = null, bestD = 38;   // reach of a fingertip, in pixels
-    for (const v of fleet.live) {
-      v3.set(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera);
-      const d = Math.hypot((v3.x + 1) / 2 * innerWidth - px, (1 - v3.y) / 2 * innerHeight - py);
-      if (v3.z < 1 && d < bestD) { bestD = d; best = v; }
+  // ---------- taking control ----------
+  // Tap a car, a police car, an ambulance or a fire engine, a cyclist, a scooter, a dog or one of the animals to take it
+  // over: the arrow keys or WASD (or the pad on screen) steer it, Space (or Fly) takes the birds that fly up into the
+  // air, and Let go hands it back to the model. Timetable vehicles keep to their timetable, so a tap follows them instead.
+  // Speeds are in metres a second (cars, like the traffic, a little quicker than real); turn in radians a second.
+  const STEER = {
+    car: { max: 26, acc: 9, turn: 1.3, wheels: true, base: 0.2, cam: 300 },
+    siren: { max: 32, acc: 11, turn: 1.3, wheels: true, base: 0.2, cam: 320 },
+    bike: { max: 9, acc: 4, turn: 1.8, wheels: true, base: 0.12, cam: 160 },
+    scooter: { max: 7, acc: 4, turn: 2, wheels: true, base: 0.11, cam: 160 },
+    dog: { max: 9, acc: 14, turn: 4, base: 0.05, cam: 110 },
+    koala: { max: 2.5, acc: 4, turn: 2.5, base: 0, cam: 80 },
+  };
+  const ANIMALS = {                                            // what to call it, top speed, and whether it flies
+    ibis: ["an ibis", 4], turkey: ["a brush turkey", 6], dragon: ["a bearded dragon", 3], magpie: ["a magpie", 4.5, true],
+    kookaburra: ["a kookaburra", 4, true], possum: ["a possum", 4], crow: ["a crow", 4.5, true],
+  };
+  for (const name in ANIMALS) { const [, max, fly] = ANIMALS[name]; STEER[name] = { max, acc: max * 3, turn: 3.5, base: 0.05, cam: 90, fly, flyMax: 14 }; }
+  const SIREN_WORDS = ["a police car", "a police car", "a police car", "a police car", "an ambulance", "an ambulance", "a fire engine", "a fire engine"];
+  const drive = { D: null, keys: new Set(), last: 0, settle: 0, cam: 0, release: null };
+  // Where it can go: the height to stand at (x, z), or null if the way is blocked (a wall, the river, the edge of the map).
+  function standAt(D, K, x, z) {
+    if (Math.abs(x) > W / 2 - 20 || Math.abs(z) > H / 2 - 20) return null;
+    const g = groundAt(x, z);
+    if (D.air > 0.3) {                                         // flying: over anything lower than it is
+      const roof = roofNear(x, z, 0.5), top = roof > -1e8 ? roof : isBuilt(x, z) ? g + 7 : g, y = g + D.air;
+      if (y >= top) return y;
+      if (top <= D.y + 0.6) { D.air = top - g; return top; }   // come down on a roof
+      return null;
     }
-    if (best) setFollow(best);
+    const deck = traffic ? traffic.deckAt(x, z, D.y) : null;   // up a ramp and over a bridge
+    if (deck !== null) return deck + (K.wheels ? 0 : K.base - 0.15);
+    if (isBuilt(x, z) || isWater(x, z)) return null;
+    return g + K.base;
+  }
+  function steer(now) {
+    const D = drive.D, K = D.K, k = drive.keys, dt = Math.min(0.1, (now - (drive.last || now)) / 1000);
+    drive.last = now;
+    const go = (k.has("up") ? 1 : 0) - (k.has("down") ? 1 : 0), turn = (k.has("left") ? 1 : 0) - (k.has("right") ? 1 : 0);
+    const top = K.fly && D.air > 0.3 ? K.flyMax : K.max;
+    if (go > 0) D.v = Math.min(top, D.v + K.acc * dt * (D.v < 0 ? 2.5 : 1));
+    else if (go < 0) D.v = Math.max(-K.max * 0.35, D.v - K.acc * dt * (D.v > 0 ? 2.5 : 1));   // brake, then back up
+    else D.v -= Math.sign(D.v) * Math.min(Math.abs(D.v), K.acc * 0.6 * dt);
+    D.head += turn * K.turn * dt * (K.wheels ? Math.max(-1, Math.min(1, D.v / 4)) : 1);   // wheels only turn when rolling
+    if (K.fly) D.air = k.has("fly") ? Math.min(160, D.air + 8 * dt) : Math.max(0, D.air - 5 * dt);
+    const nx = D.x + Math.cos(D.head) * D.v * dt, nz = D.z - Math.sin(D.head) * D.v * dt;
+    let y = standAt(D, K, nx, nz);
+    if (y === null) { D.v = 0; y = standAt(D, K, D.x, D.z); } else { D.x = nx; D.z = nz; }
+    if (y === null) y = D.y;
+    if (K.fly && D.air <= 0.3 && D.air > 0) D.air = 0;
+    D.y = y < D.y - 1 && !(K.fly && D.air > 0.3) ? Math.max(y, D.y - 9 * dt) : y;   // climbing down from a tree, say
+    D.stride += Math.abs(D.v) * dt;
+    // The camera follows close behind, swinging round as it turns.
+    const f = 1 - Math.exp(-dt * 5);
+    view.tx += (D.x - view.tx) * f; view.tz += (D.z - view.tz) * f;
+    if (D.v > 0.5) { const want = Math.atan2(-Math.cos(D.head), Math.sin(D.head)), d = ((want - view.yaw) % 6.2832 + 9.4248) % 6.2832 - 3.1416; view.yaw += d * (1 - Math.exp(-dt * 1.6)); }
+    if (now < drive.settle) { view.dist += (drive.cam - view.dist) * f; view.pitch += (0.5 - view.pitch) * f; }
+  }
+  function take(c) {
+    letGo(); setFollow(null); stopMotion();
+    const K = STEER[c.kind];
+    drive.D = { x: c.x, y: c.y, z: c.z, head: c.head, v: 0, air: c.air || 0, stride: 0, K };
+    drive.release = c.release; drive.last = 0; drive.settle = performance.now() + 1500; drive.cam = Math.min(view.dist, K.cam);
+    c.hold(drive.D);
+    $("driveText").innerHTML = "<b></b> "; $("driveText").firstChild.textContent = "You're steering " + c.what + ".";
+    $("driveText").append(matchMedia("(pointer: fine)").matches ? (K.fly ? "Arrow keys or WASD, Space to fly." : "Arrow keys or WASD.") : "");
+    $("flyKey").style.display = K.fly ? "" : "none";
+    $("drive").style.display = "grid";
+    invalidate();
+  }
+  function letGo() {
+    if (!drive.D) return;
+    const D = drive.D; drive.D = null; drive.keys.clear();
+    if (drive.release) drive.release(D);
+    $("drive").style.display = "none";
+    invalidate();
+  }
+  // Everything on screen that can be taken over (or, for the timetable vehicles, followed).
+  function candidates() {
+    const out = [];
+    if (fleet) for (const v of fleet.live) out.push({ x: v.x, y: groundAt(v.x, v.z) + 6, z: v.z, follow: v });
+    if (traffic) {
+      const fr = traffic.frame();
+      for (const [g, kind] of [[traffic.cars, "car"], [traffic.sirens, "siren"], [traffic.riders, "bike"], [traffic.scooters, "scooter"]]) if (g) for (const it of g.items) {
+        if (it.drawn !== fr || it.driven) continue;
+        out.push({ x: it.sx, y: it.sy + 1, z: it.sz, head: it.sh, kind, air: 0,
+          what: kind === "siren" ? SIREN_WORDS[it.kind] || "a police car" : kind === "car" ? "a car" : kind === "bike" ? "a bike" : "a scooter",
+          hold: D => { D.y = it.sy - (g.model ? 0 : g.size[1] / 2); it.driven = D; it.parked = null; }, release: D => traffic.rejoin(g, it, D) });
+      }
+      const ppl = traffic.people;
+      if (ppl && sights) for (const it of ppl.items) if (it.dog && it.dogDrawn === fr) {   // a dog on a lead: off the lead
+        const [x, y, z, head] = it.dogAt;
+        out.push({ x, y, z, head, kind: "dog", what: "a dog", hold: D => { it.dog = false; strayDog(D, ((it.seed / 10) % 1 + 1) % 1); } });
+      }
+    }
+    if (sights) {
+      const fr = sights.frame();
+      for (const p of sights.parks) for (const dg of p.pack) if (dg.shown === fr)
+        out.push({ x: dg.x, y: groundAt(dg.x, dg.z), z: dg.z, head: dg.head, kind: "dog", what: "a dog", hold: D => { p.pack.splice(p.pack.indexOf(dg), 1); strayDog(D, dg.seed); } });
+      for (const dg of sights.strays) if (!dg.driven)
+        out.push({ x: dg.x, y: dg.y, z: dg.z, head: dg.head, kind: "dog", what: "a dog", hold: D => { dg.driven = D; } });
+    }
+    if (birds) for (const f of birds.flocks) for (let i = 0; i < (f.count || 0); i++) {
+      const b = f.birds[i];
+      if (b.home < 0 || b.driven) continue;
+      out.push({ x: b.x, y: b.y, z: b.z, head: b.head, kind: f.name, what: ANIMALS[f.name][0], air: b.state === "fly" || b.state === "chase" ? b.y - groundAt(b.x, b.z) : 0,
+        hold: D => { b.driven = D; }, release: () => birds.release(f, b) });
+    }
+    if (koalas) {
+      for (const [x, y, z, h, turn] of koalas.shown) out.push({ x, y, z, head: turn + Math.PI, kind: "koala", what: "a koala", hold: D => {
+        koalas.taken.add(h); const k = { x, y, z, head: D.head, driven: D, tree: h }; koalas.out.push(k);
+        const loose = koalas.out.filter(o => !o.driven);
+        if (loose.length > 8) { koalas.out.splice(koalas.out.indexOf(loose[0]), 1); koalas.taken.delete(loose[0].tree); }   // the longest left goes home
+      } });
+      for (const k of koalas.out) if (!k.driven) out.push({ x: k.x, y: k.y, z: k.z, head: k.head, kind: "koala", what: "a koala", hold: D => { k.driven = D; } });
+    }
+    for (const c of out) if (!c.release && c.kind === "koala") c.release = D => { const k = koalas.out.find(o => o.driven === D); if (k) Object.assign(k, { x: D.x, y: D.y, z: D.z, head: D.head, driven: null }); };
+    for (const c of out) if (!c.release && c.kind === "dog") c.release = D => { const dg = sights.strays.find(o => o.driven === D); if (dg) Object.assign(dg, { x: D.x, y: D.y, z: D.z, head: D.head, hx: D.x, hz: D.z, tx: D.x, tz: D.z, wait: 1, driven: null }); };
+    return out;
+  }
+  function strayDog(D, seed) {
+    const S = sights.strays, loose = S.filter(o => !o.driven);
+    if (loose.length > 8) S.splice(S.indexOf(loose[0]), 1);   // the longest left wanders off
+    S.push({ x: D.x, y: D.y, z: D.z, head: D.head, seed, driven: D });
+  }
+  function pick(px, py) {
+    const v3 = new THREE.Vector3(); let best = null, bestD = 38;   // reach of a fingertip, in pixels
+    for (const c of candidates()) {
+      v3.set(c.x, c.y, c.z).project(camera);
+      const d = Math.hypot((v3.x + 1) / 2 * innerWidth - px, (1 - v3.y) / 2 * innerHeight - py);
+      if (v3.z < 1 && d < bestD) { bestD = d; best = c; }
+    }
+    if (!best) return;
+    if (best.follow) setFollow(best.follow); else take(best);
   }
 
   // Place names, shown only when zoomed in.
@@ -8568,6 +8796,7 @@ async function start(map, transit, flood) {
     queued = false;
     const t0 = performance.now();
     renderer.info.reset();
+    if (drive.D) { steer(t0); invalidate(); }                  // something being steered: keep drawing
     if (fleet) { showFleet(fleet.update(clock.t)); track(); }
     if (traffic) {
       const nowMs = performance.now(), dtw = clock.playing ? Math.min(0.1, (nowMs - (render.last || nowMs)) / 1000) : 0;
@@ -8981,7 +9210,23 @@ async function start(map, transit, flood) {
   canvas.addEventListener("pointercancel", e => { touches.delete(e.pointerId); tap = null; moves = []; if (touches.size < 2) gesture = null; busyNow(); });
   canvas.addEventListener("wheel", e => { e.preventDefault(); stopMotion(); anchored(e.clientX, e.clientY, e.clientX, e.clientY, () => { view.dist *= Math.exp(e.deltaY * 0.0012); }); invalidate(); }, { passive: false });
   canvas.addEventListener("contextmenu", e => e.preventDefault());
+  const DRIVE_KEYS = { ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down", ArrowLeft: "left", a: "left", A: "left",
+                       ArrowRight: "right", d: "right", D: "right", " ": "fly" };
+  addEventListener("keyup", e => { if (DRIVE_KEYS[e.key]) drive.keys.delete(DRIVE_KEYS[e.key]); });
+  addEventListener("blur", () => drive.keys.clear());
+  for (const b of document.querySelectorAll("#pad [data-k]")) {   // the pad on screen: held down like a key
+    const k = b.dataset.k, up = () => drive.keys.delete(k);
+    b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); drive.keys.add(k); invalidate(); });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, up);
+    b.addEventListener("contextmenu", e => e.preventDefault());
+  }
+  $("letGo").onclick = letGo;
   addEventListener("keydown", e => {
+    if (drive.D && (DRIVE_KEYS[e.key] || e.key === "Escape")) {
+      e.preventDefault();
+      if (e.key === "Escape") letGo(); else { drive.keys.add(DRIVE_KEYS[e.key]); invalidate(); }
+      return;
+    }
     const step = 40, k = e.key;
     if (k === "ArrowLeft") pan(step, 0); else if (k === "ArrowRight") pan(-step, 0);
     else if (k === "ArrowUp") pan(0, step); else if (k === "ArrowDown") pan(0, -step);
@@ -9056,7 +9301,7 @@ async function start(map, transit, flood) {
   }, 600);
 
   $("reset").onclick = () => {                                 // glide home rather than jump
-    setFollow(null); stopMotion();
+    letGo(); setFollow(null); stopMotion();
     const to = Object.assign({}, HOME); to.yaw = view.yaw + ((((HOME.yaw - view.yaw) % 6.2832) + 9.4248) % 6.2832 - 3.1416);   // the short way round
     ease = { t0: performance.now(), from: { tx: view.tx, tz: view.tz, dist: view.dist, pitch: view.pitch, yaw: view.yaw }, to };
     requestAnimationFrame(animate);
@@ -9158,7 +9403,7 @@ async function start(map, transit, flood) {
     invalidate();
     return { x, z, hour };
   };
-  window.tinyBrisbane = { blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, setFollow, pick, weather, FLOOD, worldOf, HOME, air,
+  window.tinyBrisbane = { blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, setFollow, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, letGo, keys: drive.keys, now: () => drive.D },
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 

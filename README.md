@@ -141,6 +141,12 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   colours; distance haze. Full stadiums at Suncorp and the Gabba with Mexican waves, now and then a bin knocked
   over with an ibis in it, and a timber plinth with a brass plaque (all invented). The Spotted chip opens a guide to twenty things to find,
   ticked off as you zoom in on them and kept on the device.
+- Taking control: tap a car, a police car, ambulance or fire engine, a cyclist, a scooter, a dog, a koala or one of
+  the ibises, brush turkeys, bearded dragons, magpies, kookaburras, possums and crows to steer it yourself, with the
+  arrow keys or WASD or the pad on screen. It can go anywhere outdoors and dry, up the ramps and over the bridges;
+  Space flies the magpies, kookaburras and crows over the rooftops. Let go hands it back: a vehicle near a road
+  rejoins the traffic (or stays parked where it was left), a bird finds the nearest tree, and a dog or koala potters
+  about where it was let go. Ferries, trains, the Metro and buses keep to their timetable, so a tap follows them.
 - Sky and night (done): a sky over the model, seen when you tilt down to the horizon. Pale blue by day with a few
   clouds; at sunset a deep orange band on the horizon to the west, gold toward the sun, the clouds left by the storm
   lit orange, pink and then purple from underneath, a pink band low in the east, and the whole city tinted pink in
