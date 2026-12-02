@@ -120,12 +120,6 @@
   body.night .lab.suburb { color: #ece6d8; text-shadow: 0 0 3px #10131b, 0 0 3px #10131b, 0 0 6px #10131b; }
   .lab.suburb::before { display: none; }
   .lab.sight::before { background: #e8574a; } .lab.airport::before { background: #5d6066; } .lab.ferry::before { background: #1f74c4; } .lab.bridge::before { background: var(--jacaranda); }
-  #floodCard { display: none; pointer-events: auto; background: var(--chip); border: 1px solid #2f78d9; border-radius: 22px;
-               padding: 8px 10px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  #floodCard .row { margin-bottom: 6px; }
-  #floodNote { font-size: 11.5px; color: var(--muted); padding: 0 4px; }
-  #floodCard .chip { min-height: 34px; padding: 4px 12px; background: transparent; }
-  #floodCard .chip[aria-pressed="true"] { border-color: #2f78d9; box-shadow: inset 0 0 0 1px #2f78d9; }
   #drive { display: none; grid-template-columns: 1fr auto; align-items: center; gap: 8px; pointer-events: auto; background: var(--chip);
            border: 2px solid #2f78d9; border-radius: 22px; padding: 8px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   #drive.mine { border-color: #e0392b; }                       /* blue while following, red once it is yours, like the cone */
@@ -198,7 +192,6 @@
 <div id="stats"></div>
 <span id="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://translink.com.au/about-translink/open-data">Translink</a></span>
 <div id="bar">
-  <div id="floodCard"><div class="row" id="floodChips"></div><div id="floodNote">Flood based on Brisbane City Council flood outlines.</div></div>
   <div id="plaque" role="status" aria-live="polite"></div>
   <div id="drive"><b id="driveName"></b>
     <div id="pad"><button class="chip ico" data-k="left" aria-label="Turn left" title="Turn left (Left or A)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(-90 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">A</span></button><button class="chip ico" data-k="up" aria-label="Go" title="Go (Up or W)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(0 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">W</span></button><button class="chip ico" data-k="down" aria-label="Stop and back up" title="Stop and back up (Down or S)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(180 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">S</span></button><button class="chip ico" data-k="right" aria-label="Turn right" title="Turn right (Right or D)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(90 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">D</span></button><button class="chip ico" data-k="fly" id="flyKey" aria-label="Fly" title="Fly (Space)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 3.5 19 10h-4v3.5H9V10H5Z"/><path class="i-blue" d="M9 16h6v4.5H9Z"/></svg><span class="cap" aria-hidden="true">Space</span></button><button class="chip ico" data-k="sink" id="sinkKey" aria-label="Down" title="Come down (Shift)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 20.5 19 14h-4v-3.5H9V14H5Z"/><path class="i-blue" d="M9 3.5h6V8H9Z"/></svg><span class="cap" aria-hidden="true">Shift</span></button></div>
@@ -210,8 +203,6 @@
     <input id="scrub" type="range" min="0" max="1439" step="1" value="0" aria-label="Time of day">
   </div>
   <div class="row">
-    <button class="chip ico" id="floodBtn" aria-pressed="false" aria-label="Flood" title="Flood"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 2.8C12 2.8 5.2 10.4 5.2 14.6a6.8 6.8 0 0 0 13.6 0C18.8 10.4 12 2.8 12 2.8Z"/><path fill="none" stroke="#fffaf0" stroke-width="1.6" d="M7.6 15.2q2.2-1.6 4.4 0t4.4 0"/><path fill="none" stroke="#fffaf0" stroke-width="1.4" d="M8.6 11.4q.7-1.5 1.8-2.8"/></svg></button>
-    <button class="chip ico" id="fireBtn" aria-pressed="false" aria-label="Riverfire" title="Riverfire"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-pink" d="M12.0 2.4 L13.8 7.8 L18.8 5.2 L16.2 10.2 L21.6 12.0 L16.2 13.8 L18.8 18.8 L13.8 16.2 L12.0 21.6 L10.2 16.2 L5.2 18.8 L7.8 13.8 L2.4 12.0 L7.8 10.2 L5.2 5.2 L10.2 7.8Z"/><circle class="i-yellow" cx="12" cy="12" r="3"/></svg></button>
     <button class="chip ico" id="labelsBtn" aria-pressed="false" aria-label="Labels" title="Labels"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-yellow" d="M4 4h7l9.2 9.2a1.6 1.6 0 0 1 0 2.3l-5.7 5.7a1.6 1.6 0 0 1-2.3 0L4 11Z"/><circle class="i-cream" cx="8" cy="8" r="1.7"/></svg></button>
     <button class="chip ico" id="soundBtn" aria-pressed="false" aria-label="Sound" title="Sound"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" d="M3.5 9.2h3.8L12 5v14l-4.7-4.2H3.5Z"/><g class="on" fill="none"><path d="M15.2 9.2q1.9 2.8 0 5.6"/><path d="M17.8 6.6q3.9 5.4 0 10.8"/></g><g class="off" fill="none"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></g></svg></button>
     <button class="chip ico wide" id="spotBtn" aria-label="Spotter's guide" title="Spotter's guide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect class="i-cream" x="4" y="3.2" width="16" height="18" rx="2.6"/><rect class="i-orange" x="8.4" y="1.8" width="7.2" height="3.4" rx="1.2"/><path fill="none" stroke="#3a9a4e" stroke-width="2" d="M7 9.6l1.4 1.4 2.4-2.6M7 15.6l1.4 1.4 2.4-2.6"/><path fill="none" d="M13 10h4M13 16h4"/></svg><span id="spotN">0</span></button>
@@ -4371,6 +4362,8 @@ function makeTide(map, B, lift, offset) {
 // ---------- Riverfire ----------
 // A re-creation of Brisbane's river fireworks night: shells burst over barges moored between South
 // Bank and the Story Bridge, and a C-17 Globemaster flies low along the river through the city.
+// Every evening in the model, from 6 pm for half an hour (FIRE_FROM to FIRE_TO, in seconds after midnight).
+const FIRE_FROM = 18 * 3600, FIRE_TO = 18.5 * 3600;
 function makeRiverfire(map, scene, B, worldOf, wake) {
   let line = null;
   for (const pts of map.river || []) { const T = B.track(pts); if (!line || T.length > line.length) line = T; }
@@ -4399,7 +4392,7 @@ function makeRiverfire(map, scene, B, worldOf, wake) {
   const sparks = new THREE.Points(geo, new THREE.PointsMaterial({ size: 24, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, fog: false, depthWrite: false }));
   sparks.frustumCulled = false; sparks.visible = false; scene.add(sparks);
   const HUES = [[1, 0.35, 0.3], [1, 0.82, 0.3], [0.45, 0.8, 1], [0.75, 0.5, 1], [0.5, 1, 0.6], [1, 0.55, 0.85], [1, 1, 1]];
-  let next = 0, cursor = 0, active = false, last = 0, flightAt = 0;
+  let next = 0, cursor = 0, active = false, last = 0, age = 0;
   function shell(x, z) {
     const y = 130 + Math.random() * 130, c = HUES[Math.floor(Math.random() * HUES.length)], power = 48 + Math.random() * 34, n = 90 + Math.floor(Math.random() * 60);
     for (let i = 0; i < n; i++) {
@@ -4413,12 +4406,15 @@ function makeRiverfire(map, scene, B, worldOf, wake) {
   return {
     get active() { return active; }, jet, sparks,
     centre: line.at((lo + hi) / 2),
-    start() { active = true; last = performance.now(); next = 0; flightAt = last + 3000; sparks.visible = true; life.fill(0); wake(); },
-    stop() { active = false; sparks.visible = false; jet.visible = false; wake(); },
-    update() {
+    // t: the model's clock. The sparks fly in real time while the clock runs, and hang in the air while it is paused.
+    update(t, playing) {
+      const on = t >= FIRE_FROM && t < FIRE_TO;
+      if (on !== active) { active = on; sparks.visible = on; jet.visible = false; last = performance.now(); next = 0; if (on) life.fill(0); wake(); }
       if (!active) return;
-      const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
-      if (now > next) { const b = barges[Math.floor(Math.random() * barges.length)]; shell(b[0] + (Math.random() - 0.5) * 30, b[1] + (Math.random() - 0.5) * 30); next = now + 140 + Math.random() * 420; }
+      const now = performance.now(), gap = playing ? Math.min(1, (now - last) / 1000) : 0, dt = Math.min(0.1, gap); last = now;
+      if (!dt) return;
+      age += gap;                                              // shells go up on time however slowly the page is drawing
+      if (age > next) { const b = barges[Math.floor(Math.random() * barges.length)]; shell(b[0] + (Math.random() - 0.5) * 30, b[1] + (Math.random() - 0.5) * 30); next = age + 0.14 + Math.random() * 0.42; }
       for (let k = 0; k < MAX; k++) {
         if (life[k] <= 0) { col[k * 3] = col[k * 3 + 1] = col[k * 3 + 2] = 0; continue; }
         life[k] -= dt; const f = Math.max(0, life[k] / span[k]), drag = 1 - 1.1 * dt;
@@ -4427,13 +4423,14 @@ function makeRiverfire(map, scene, B, worldOf, wake) {
         col[k * 3] = base[k * 3] * f; col[k * 3 + 1] = base[k * 3 + 1] * f; col[k * 3 + 2] = base[k * 3 + 2] * f;
       }
       geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
-      // The low pass: in along the river from upstream of South Bank, out past the Story Bridge, every 50 seconds.
-      const t = (now - flightAt) / 1000, run = hi - lo + 5200, sp = 105, gone = t * sp;
+      // The low pass: in along the river from upstream of South Bank, out past the Story Bridge, then round again
+      // 18 seconds later; the first a few seconds after six.
+      const run = hi - lo + 5200, sp = 105, gone = ((t - FIRE_FROM - 3) % (run / sp + 18)) * sp;
       const dd = dir > 0 ? lo - 2600 + gone : hi + 2600 - gone;
-      if (t >= 0 && gone <= run && dd > 100 && dd < line.length - 100) {
+      if (gone >= 0 && gone <= run && dd > 100 && dd < line.length - 100) {
         const a = line.at(dd - 90), b = line.at(dd + 90), c = line.at(dd), hx = (b[0] - a[0]) * dir, hz = (b[1] - a[1]) * dir;
         jet.visible = true; jet.position.set(c[0], 105, c[1]); jet.rotation.set(0, Math.atan2(-hz, hx), 0);
-      } else { jet.visible = false; if (gone > run) flightAt = now + 18000; }
+      } else jet.visible = false;
       wake();
     },
   };
@@ -9880,13 +9877,13 @@ async function start(map, transit, flood) {
     if (wakes && fleet) wakes.update(fleet.live, night, wallNow);
     WATER.u.uTime.value = wallNow;
     if (TIDE.mesh) TIDE.mesh.visible = TIDE.update(clock.t) > 0.02;
-    if (FLOOD.step) FLOOD.step(t0);
+    if (FLOOD.step) FLOOD.step(clock.t);
     if (air) air.update(clock.t, night);
     if (sights) sights.update(night, view, clock.t);
     if (boats) boats.update(view, clock.t, clock.playing);
     if (ponds) ponds.update(view, clock.t, wallNow);
     if (markers) markers.update(view);
-    if (riverfire) riverfire.update();
+    if (riverfire) riverfire.update(clock.t, clock.playing);
     TOY = 1 + 1.6 * Math.min(1, Math.max(0, (view.dist - 400) / 2600));
     if (leisure) leisure.update(view, night);
     if (origin) origin.update(view, night);
@@ -9992,10 +9989,12 @@ async function start(map, transit, flood) {
     }
   }
 
-  // ---------- historic floods ----------
+  // ---------- the flood ----------
   // A sheet of river-coloured water just above street level. It is only ever drawn inside the council's mapped
-  // outline of the chosen flood; terrain heights decide the order in which that outline fills.
-  const FLOOD = { on: null, level: 0, target: 0, mesh: null, tex: null };
+  // outline of the February 2022 flood, the widest of the three it has mapped (1974, 2011 and 2022); terrain heights
+  // decide the order in which that outline fills. In the model it comes with the afternoon storm: the water starts to
+  // rise at a quarter to four, is all the way up an hour later, and drains away between 6 and 6:30 pm.
+  const FLOOD = { on: null, level: 0, rise: 0, mesh: null, tex: null, from: 15.75 * 3600, full: 16.75 * 3600, ebb: 18 * 3600, to: 18.5 * 3600 };
   if (flood && flood.meta && flood.meta.events && flood.meta.events.length) {
     try {
       const { cols, rows, events } = flood.meta, bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
@@ -10025,40 +10024,25 @@ async function start(map, transit, flood) {
         FLOOD.mesh.position.set((cols * flood.meta.cell - W) / 2, 3.7, -(rows * flood.meta.cell - H) / 2);   // grid starts at the south-west corner
       }
       FLOOD.mesh.visible = false; FLOOD.mesh.renderOrder = 5; scene.add(FLOOD.mesh);
-      function choose(ev) {
-        FLOOD.on = ev;
-        for (const b of $("floodChips").children) b.setAttribute("aria-pressed", b.dataset.id === (ev ? ev.id : "off"));
-        if (ev) {
-          for (let i = 0; i < data.length; i++) data[i] = mask[i] & ev.bit ? Math.min(250, elev[i]) : 255;
-          FLOOD.tex.needsUpdate = true; FLOOD.mesh.visible = true; FLOOD.level = 0; FLOOD.rise = 0;
-          FLOOD.top = Math.min(250, Math.round((ev.ground_p95 || 10) * 2));
-        }
-        FLOOD.dir = ev ? 1 : 0; FLOOD.last = performance.now(); invalidate();
-      }
+      const ev = events.find(e => e.id === "2022") || events[0];
+      for (let i = 0; i < data.length; i++) data[i] = mask[i] & ev.bit ? Math.min(250, elev[i]) : 255;
+      FLOOD.tex.needsUpdate = true; FLOOD.event = ev;
+      FLOOD.top = Math.min(250, Math.round((ev.ground_p95 || 10) * 2));
       // Is there floodwater here, at the height it has risen to so far? (x, z in metres)
       FLOOD.wetAt = (x, z) => {
         if (!FLOOD.on) return false;
         const c = Math.floor((x + W / 2) / flood.meta.cell), r = Math.floor((H / 2 - z) / flood.meta.cell);
         return c >= 0 && r >= 0 && c < cols && r < rows && data[r * cols + c] < FLOOD.level - 1;
       };
-      const chip = (label, id, ev) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = label; b.dataset.id = id; b.onclick = () => choose(ev); $("floodChips").appendChild(b); };
-      for (const ev of events) chip(ev.id, ev.id, ev);
-      chip("Off", "off", null);
-      FLOOD.step = now => {                                    // about six seconds to fill
-        if (!FLOOD.on) { FLOOD.mesh.visible = false; return; }
-        const dt = Math.min(0.1, (now - FLOOD.last) / 1000); FLOOD.last = now;
-        FLOOD.rise = Math.min(1, FLOOD.rise + dt / 6);
-        const f = FLOOD.rise; FLOOD.level = f < 0.85 ? FLOOD.top * (f / 0.85) : FLOOD.top + (254 - FLOOD.top) * ((f - 0.85) / 0.15);
+      const ramp = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+      FLOOD.step = t => {                                      // t: the model's clock
+        const f = FLOOD.rise = ramp(FLOOD.from, FLOOD.full, t) * (1 - ramp(FLOOD.ebb, FLOOD.to, t));
+        FLOOD.on = f > 0 ? ev : null; FLOOD.mesh.visible = f > 0;
+        FLOOD.level = f < 0.85 ? FLOOD.top * (f / 0.85) : FLOOD.top + (254 - FLOOD.top) * ((f - 0.85) / 0.15);
         mat.uniforms.level.value = FLOOD.level;
-        if (f < 1) invalidate();
       };
-      $("floodBtn").onclick = () => {
-        const open = $("floodCard").style.display !== "block";
-        $("floodCard").style.display = open ? "block" : "none"; $("floodBtn").setAttribute("aria-pressed", open);
-        choose(open ? events.find(e => e.id === "2011") || events[0] : null);
-      };
-    } catch (e) { broke("Flood data not usable", e); $("floodBtn").style.display = "none"; }
-  } else $("floodBtn").style.display = "none";
+    } catch (e) { broke("Flood data not usable", e); }
+  }
 
   try { air = makeAir(map, scene, B, worldOf); } catch (e) { broke("No planes or ships", e); }
   if (DETAIL) { try { sights = makeSights(map, scene, B, worldOf); } catch (e) { broke("No sights", e); } }
@@ -10111,16 +10095,6 @@ async function start(map, transit, flood) {
   STORM.strike = (x, z) => sound.thunder(x, z, camera.position);
   $("soundBtn").onclick = () => $("soundBtn").setAttribute("aria-pressed", sound.toggle());
   if (QUERY.has("mixer")) makeMixer(sound);                    // ?mixer: sliders for each kind of sound
-  const setFire = on => {
-    if (!riverfire) return;
-    $("fireBtn").setAttribute("aria-pressed", on);
-    if (on) {
-      clock.t = 19.2 * 3600; clock.minute = -1; showClock();   // just after dark
-      letGo(); Object.assign(view, { tx: riverfire.centre[0], tz: riverfire.centre[1], dist: 2900, yaw: 0.85, pitch: 0.42 });
-      riverfire.start();
-    } else riverfire.stop();
-  };
-  if (riverfire) { $("fireBtn").onclick = () => setFire(!riverfire.active); } else $("fireBtn").style.display = "none";
 
   // ---------- the clock ----------
   const brisbaneNow = () => { const d = new Date(Date.now() + 10 * 3600e3); return d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds(); };
@@ -10359,9 +10333,13 @@ async function start(map, transit, flood) {
   spot("golf", "Someone teeing off", () => { if (!golf) return null; const w = golf.near(view.tx, view.tz, clock.t); return w && [w[0], w[1]]; }, 300, () => hr() > 6 && hr() < 18.5);
   spot("bintruck", "A bin truck on its round", () => trucks ? trucks.near(view.tx, view.tz) : null, 300, () => hr() > 5.5 && hr() < 12);
   spot("bats", "Flying foxes heading out", () => bats && bats.out ? [view.tx, view.tz] : null, 9000);
+  // The flood: floodwater near the middle of the view, once it is well up (4 to 6 pm). Riverfire: on at 6 pm.
+  spot("flood", "The flood", () => { if (!FLOOD.wetAt || FLOOD.rise < 0.6) return null;
+    for (const [dx, dz] of [[0, 0], [120, 0], [-120, 0], [0, 120], [0, -120], [240, 240], [-240, 240], [240, -240], [-240, -240]]) if (FLOOD.wetAt(view.tx + dx, view.tz + dz) && !isWater(view.tx + dx, view.tz + dz)) return [view.tx + dx, view.tz + dz];
+    return null; }, 4000);
   spot("fire", "Riverfire", () => riverfire && riverfire.active ? [view.tx, view.tz] : null, 6000);
   const got = new Set(); try { for (const id of JSON.parse(localStorage.getItem("tinyBrisbaneSpotted") || "[]")) got.add(id); } catch (e) { /* nothing kept */ }
-  const total = SPOTS.filter(s => s.at() || s.id === "ferry" || s.id === "ibis" || s.id === "mound" || s.id === "mower" || s.id === "bintruck" || s.id === "bats" || s.id === "fire").length;
+  const total = SPOTS.filter(s => s.at() || s.id === "ferry" || s.id === "ibis" || s.id === "mound" || s.id === "mower" || s.id === "bintruck" || s.id === "bats" || s.id === "fire" || (s.id === "flood" && FLOOD.mesh)).length;
   const showCount = () => { $("spotN").textContent = got.size + "/" + total; };
   function drawGuide() {
     const ul = $("spotList"); ul.innerHTML = "";
@@ -10458,6 +10436,8 @@ async function start(map, transit, flood) {
     city: { at: [-27.4698, 153.0251], dist: 2600, pitch: 0.55, yaw: 0.6, hour: 12 },
     "city at night": { at: [-27.4698, 153.0251], dist: 2200, pitch: 0.5, yaw: 0.6, hour: 20.5 },
     storm: { at: [-27.47, 153.0], dist: 3200, pitch: 0.4, yaw: 1.2, hour: 15.9 },
+    flood: { at: [-27.545, 153.005], dist: 2500, pitch: 0.5, yaw: 0.6, hour: 17 },   // Rocklea, nearly all of it under water
+    Riverfire: { where: () => riverfire && riverfire.centre, dist: 2900, pitch: 0.42, yaw: 0.85, hour: 18.25 },
     "Story Bridge": { at: [-27.4637, 153.0357], dist: 520, pitch: 0.45, yaw: 0.9, hour: 10 },
     "South Bank": { at: [-27.4765, 153.0215], dist: 420, pitch: 0.55, yaw: 0.4, hour: 11 },
     "Victoria Bridge": { at: [-27.4722, 153.0199], dist: 450, pitch: 0.5, yaw: 5.2, hour: 10 },

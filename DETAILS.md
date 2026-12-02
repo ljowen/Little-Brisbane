@@ -17,9 +17,11 @@
   Wednesday. The clock runs in real time; scrub it or pause it.
 - Light: the sun follows its real path, with night lights after dark; place labels; raised bridges and a
   Story Bridge model; decorative cars and walkers.
-- Flood button: fills Brisbane City Council's mapped outlines of the 1974, 2011 and 2022
-  floods, rising lowest ground first. A picture of what happened, not a flood model. While a flood
-  is showing, every person and animal wears a red and white flotation ring and tinnies and stand-up
+- The flood: every afternoon the storm brings one. From a quarter to four the water fills Brisbane City
+  Council's mapped outline of the February 2022 flood (the widest of the three it has mapped: 1974, 2011
+  and 2022), rising lowest ground first; it is all the way up an hour later and drains away between 6 and
+  6:30 pm. A picture of what happened, not a flood model, and the timing is invented. While the water is
+  up, every person and animal wears a red and white flotation ring and tinnies and stand-up
   paddleboards wander the floodwater, turning at its edges (invented, for fun).
 - Greater Brisbane: the map runs from Mt Coot-tha to the Port of Brisbane and from the
   airport to Toohey Forest, about 29 km by 27 km.
@@ -49,7 +51,7 @@
   forage and (in swooping season) chase cyclists with cable-tied helmets, kookaburras laughing from
   low branches at dawn and dusk, possums out from dusk to dawn up in the park and backyard trees and
   walking the wires between the street poles, a State of Origin match
-  (Queensland against New South Wales) under lights at Suncorp Stadium, and a Riverfire button with fireworks and a low
+  (Queensland against New South Wales) under lights at Suncorp Stadium, and Riverfire every evening from 6 pm for half an hour, with fireworks and a low
   C-17 pass. Public art (OpenStreetMap, council data and Wikipedia's list) and heritage places
   (Wikipedia's Heritage of Brisbane category) are marked.
 - More local life: soccer, tennis and lawn bowls on the real pitches, courts and greens
@@ -139,7 +141,7 @@
   South Bank; soft pools of lamplight; lights, crowds, boats and mowers come and go a few at a time instead
   of on the hour; shadows swing from sun to moon through twilight; softer light at midday; faded shopfront
   colours; distance haze. Full stadiums at Suncorp and the Gabba with Mexican waves, now and then a bin knocked
-  over with an ibis in it, and a timber plinth with a brass plaque (all invented). The clipboard button opens a guide to twenty-six things to find,
+  over with an ibis in it, and a timber plinth with a brass plaque (all invented). The clipboard button opens a guide to twenty-eight things to find,
   ticked off as you zoom in on them and kept on the device.
 - Taking control: tap a walker (a pig in blue or a heeler among them), a car, a police car, ambulance or fire engine, a cyclist, a scooter, a dog, a koala or one of
   the ibises, brush turkeys, water dragons, magpies, kookaburras, possums and crows to follow it as it goes about
