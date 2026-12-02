@@ -8641,9 +8641,11 @@ async function start(map, transit, flood) {
     }
     const deck = traffic ? traffic.deckAt(x, z, D.y) : null;   // up a ramp and over a bridge
     if (deck !== null) return deck + (K.wheels ? 0 : K.base - 0.15);
-    if (isBuilt(x, z) || isWater(x, z)) return null;
+    if (isBuilt(x, z) || deepWater(x, z)) return null;
     return g + K.base;
   }
+  // The water map is in 10 m squares, so a riverside path can sit inside one: only water all round counts.
+  const deepWater = (x, z) => isWater(x, z) && isWater(x + 8, z) && isWater(x - 8, z) && isWater(x, z + 8) && isWater(x, z - 8);
   function steer(now) {
     const D = drive.D, K = D.K, k = drive.keys, dt = Math.min(0.1, (now - (drive.last || now)) / 1000);
     drive.last = now;
