@@ -867,6 +867,12 @@ function solveDecks(map) {
   // bridge end with nothing to climb (a footbridge stepping down to a path). A bridge end that stops
   // just short of another bridge (unjoined in the map) is tied to it instead, and so is a footway that
   // runs beside a bridge or its approach and stops just short of where the road comes down.
+  // A footbridge end that a footpath on the ground joins (ends at, or passes through) steps down to it, even
+  // with a road bridge close by (the riverwalk under the Riverside Expressway): it is held to the ground, not
+  // tied to the road.
+  const pathEnds = new Set(), footEnds = new Set();
+  for (const L of lines) if (L.deck && L.kind === "foot") for (const e of [0, 1]) footEnds.add(endKey(L, e).slice(L.fam.length));
+  for (const [, pts] of map.paths || []) for (let k = 0; k < pts.length; k += 2) { const q = pts[k] + "," + pts[k + 1]; if (footEnds.has(q)) pathEnds.add(q); }
   const deckLines = lines.filter(L => L.deck), cell = 60, deckGrid = new Map();
   for (const L of lines) for (const P of L.pieces) P.ids.forEach((id, k) => {
     const key = Math.floor(nx[id] / cell) + "," + Math.floor(nz[id] / cell);
@@ -879,16 +885,17 @@ function solveDecks(map) {
     if (!here[0].deck) { pin[i] = 1; continue; }               // a dead end
     const L = here[0];
     const foot = L.kind === "foot";
-    let best = foot ? 15 : 4.5, hit = -1;
+    let best = foot ? 15 : 4.5, hit = -1, hitLine = null;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
       const list = deckGrid.get((Math.floor(nx[i] / cell) + a) + "," + (Math.floor(nz[i] / cell) + b)) || [];
       for (let k = 0; k < list.length; k += 3) {
         if (list[k] === L || list[k].fam !== L.fam || (!foot && !list[k].deck) || (foot && list[k].kind === "foot" && !list[k].deck)) continue;
         const d = Math.hypot(nx[list[k + 2]] - nx[i], nz[list[k + 2]] - nz[i]);
-        if (d < best) { best = d; hit = list[k + 2]; }
+        if (d < best) { best = d; hit = list[k + 2]; hitLine = list[k]; }
       }
     }
-    if (hit >= 0) link(i, hit, best, L.kind); else pin[i] = 1;
+    const onPath = foot && pathEnds.has(key.slice(L.fam.length));
+    if (hit >= 0 && !(onPath && hitLine.kind !== "foot")) link(i, hit, best, L.kind); else pin[i] = 1;
   }
   // A footway mapped as its own line beside a road bridge (the footpaths on the Victoria Bridge) is part
   // of that bridge: it rides at the deck's height, point for point, and never goes over or under it.
@@ -917,11 +924,22 @@ function solveDecks(map) {
   // ----- what each bridge must clear -----
   const N = nx.length, need = Float64Array.from(nlo);           // hard lower limits, before crossings between bridges
   // Water: the river (water at least 40 m out to each side) or a creek.
-  for (const L of deckLines) for (const P of L.pieces) P.ids.forEach((id, k) => {
-    if (!isWater(nx[id], nz[id])) return;
-    const p = pointAt(L, P.ds[k]), wide = isWater(nx[id] + p[3] * 40, nz[id] - p[2] * 40) && isWater(nx[id] - p[3] * 40, nz[id] + p[2] * 40);
-    need[id] = Math.max(need[id], ng[id] + BASE[L.cls] + (wide ? RIVER : CREEK));
-  });
+  // A footway out over the river only briefly (a lookout, or the riverwalk skirting the bank) is not crossing
+  // it, so keeps low: only a run of 60 m or more over the water gets the river's headroom.
+  for (const L of deckLines) for (const P of L.pieces) {
+    const wet = P.ids.map(id => isWater(nx[id], nz[id])), long = new Uint8Array(wet.length);
+    for (let a = 0; a < wet.length; a++) {
+      if (!wet[a]) continue;
+      let b = a; while (b + 1 < wet.length && wet[b + 1]) b++;
+      if (L.kind !== "foot" || P.ds[b] - P.ds[a] >= 60) long.fill(1, a, b + 1);
+      a = b;
+    }
+    P.ids.forEach((id, k) => {
+      if (!wet[k]) return;
+      const p = pointAt(L, P.ds[k]), wide = long[k] && isWater(nx[id] + p[3] * 40, nz[id] - p[2] * 40) && isWater(nx[id] - p[3] * 40, nz[id] + p[2] * 40);
+      need[id] = Math.max(need[id], ng[id] + BASE[L.cls] + (wide ? RIVER : CREEK));
+    });
+  }
   // A long bridge stands clear of the land, away from where it touches down.
   const reach0 = new Float64Array(N).fill(Infinity), heap0 = Heap();
   for (let i = 0; i < N; i++) if (pin[i]) { reach0[i] = 0; heap0.push(0, i); }
@@ -934,7 +952,7 @@ function solveDecks(map) {
     for (const P of L.pieces) for (const id of P.ids) if (reach0[id] * GRADE[L.kind] > SPAN) need[id] = Math.max(need[id], ng[id] + BASE[L.cls] + SPAN);
   }
   // Roads, tracks and paths on the ground that pass under a bridge.
-  const SC = 50, under = new Map(), us = [];                   // segments: ax, az, bx, bz, clearance
+  const SC = 50, under = new Map(), us = [];                   // segments: ax, az, bx, bz, clearance, ends (1: a ends its line, 2: b does)
   for (const L of deckLines) for (let i = 0; i + 1 < L.n; i++)  // only the squares a bridge passes over matter
     for (let a = Math.floor(Math.min(L.x[i], L.x[i + 1]) / SC); a <= Math.floor(Math.max(L.x[i], L.x[i + 1]) / SC); a++)
       for (let b = Math.floor(Math.min(L.z[i], L.z[i + 1]) / SC); b <= Math.floor(Math.max(L.z[i], L.z[i + 1]) / SC); b++) under.set(a + "," + b, []);
@@ -944,7 +962,7 @@ function solveDecks(map) {
       for (let a = Math.floor(Math.min(xs[i], xs[i + 1]) / SC); a <= Math.floor(Math.max(xs[i], xs[i + 1]) / SC); a++)
         for (let b = Math.floor(Math.min(zs[i], zs[i + 1]) / SC); b <= Math.floor(Math.max(zs[i], zs[i + 1]) / SC); b++) {
           const list = under.get(a + "," + b); if (!list) continue;
-          if (id < 0) { id = us.length / 5; us.push(xs[i], zs[i], xs[i + 1], zs[i + 1], clear); }
+          if (id < 0) { id = us.length / 6; us.push(xs[i], zs[i], xs[i + 1], zs[i + 1], clear, (i === 0 ? 1 : 0) | (i + 2 === xs.length ? 2 : 0)); }
           list.push(id);
         }
     }
@@ -981,8 +999,10 @@ function solveDecks(map) {
         for (let b = Math.floor(Math.min(L.z[i], L.z[i + 1]) / SC); b <= Math.floor(Math.max(L.z[i], L.z[i + 1]) / SC); b++)
           for (const s of under.get(a + "," + b) || []) {
             if (seen.has(s)) continue; seen.add(s);
-            const o = s * 5, t = cross(L.x[i], L.z[i], L.x[i + 1], L.z[i + 1], us[o], us[o + 1], us[o + 2], us[o + 3]);
+            const o = s * 6, t = cross(L.x[i], L.z[i], L.x[i + 1], L.z[i + 1], us[o], us[o + 1], us[o + 2], us[o + 3]);
             if (t < 0) continue;
+            const u = cross(us[o], us[o + 1], us[o + 2], us[o + 3], L.x[i], L.z[i], L.x[i + 1], L.z[i + 1]), sl = Math.hypot(us[o + 2] - us[o], us[o + 3] - us[o + 1]);
+            if (((us[o + 5] & 1) && u * sl < 1) || ((us[o + 5] & 2) && (1 - u) * sl < 1)) continue;   // a path that ends on the deck joins it: it does not pass under
             const d = L.cum[i] + (L.cum[i + 1] - L.cum[i]) * t;
             if (d < 2 || d > L.length - 2) continue;
             const px = L.x[i] + (L.x[i + 1] - L.x[i]) * t, pz = L.z[i] + (L.z[i + 1] - L.z[i]) * t;
