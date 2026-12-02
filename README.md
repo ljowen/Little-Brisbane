@@ -104,8 +104,8 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   in the heat of the day, flying foxes at the roost, a mower in whichever backyard is being mown, rain, and thunder delayed by distance. Real
   recordings from Wikimedia Commons (the flying foxes, a Torresian crow and an Australian raven from xeno-canto), fetched and prepared by `fetch_sounds.py` during the bake
   (cached; credits in `sounds/CREDITS.md` on the site), placed in 3D with the Web Audio API so they
-  swell as you zoom in. The club music, the leaf blowers, the traffic (a quiet hum from the streets
-  in view, the nearest few cars) and the bells that passing cyclists and scooter
+  swell as you zoom in. The club music, the rock band at the Riverstage in the evening, the crowds at
+  Suncorp Stadium and the Gabba (a murmur that roars when the home side scores), the leaf blowers, the engine of whatever you are driving (the rest of the traffic is silent) and the bells that passing cyclists and scooter
   riders ring now and then are synthesised in the browser.
   Add `?mixer` to the address for a slider per kind of sound and a "drop off" slider for how quickly sounds fade away
   from where they are made; Copy gives the numbers to paste into `MIX` and `DROP_OFF` in `app.html`.
