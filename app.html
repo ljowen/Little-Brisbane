@@ -123,6 +123,23 @@
   #drive .chip.ico { width: auto; flex: 1; min-height: 48px; padding: 0; justify-content: center; border-width: 2px; background: transparent; touch-action: none; }
   #drive #letGo { width: 48px; flex: none; }
   #pad .chip.held { transform: translateY(2px); box-shadow: none; background: var(--i-on); }
+  /* With a mouse, the controls are keycaps laid out as on the keyboard (W over A S D, Space, Shift, Esc), and each
+     goes down while its key is held. On a touch screen they stay the arrow pad. */
+  #drive .cap { display: none; }
+  @media (pointer: fine) {
+    #pad { display: grid; grid-template-columns: repeat(3, 44px) auto; grid-template-areas: ". up . sink" "left down right fly"; gap: 6px; }
+    #pad [data-k="up"] { grid-area: up; } #pad [data-k="left"] { grid-area: left; } #pad [data-k="down"] { grid-area: down; }
+    #pad [data-k="right"] { grid-area: right; } #pad [data-k="fly"] { grid-area: fly; } #pad [data-k="sink"] { grid-area: sink; justify-self: start; }
+    #drive { align-items: end; grid-template-columns: auto auto; gap: 14px; width: fit-content; margin-inline: auto; }
+    #drive .chip.ico, #drive #letGo { width: auto; min-width: 44px; min-height: 40px; height: 40px; padding: 3px; border-radius: 8px; border: 2px solid #2a2a35;
+      background: #d9d9e6; box-shadow: 0 3px 0 #2a2a35; transition: transform .06s ease, box-shadow .06s ease; }
+    #drive .ic { display: none; }
+    #drive .cap { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 0 9px; box-sizing: border-box;
+      background: #f7f7fb; border: 1.5px solid #2a2a35; border-radius: 5px; color: #1f1f28; font: 700 13px/1 system-ui, sans-serif; }
+    #pad [data-k="fly"] .cap { min-width: 104px; }
+    #drive .chip.ico:active, #pad .chip.down, #pad .chip.held { transform: translateY(3px); box-shadow: 0 0 0 #2a2a35; }
+    #pad .chip.held .cap { background: var(--i-on); }
+  }
   /* A brass plaque: something you have just spotted. */
   #plaque { display: none; pointer-events: auto; padding: 8px 14px 9px; border-radius: 12px; color: #3b2a10; font-size: 12.5px;
             background: linear-gradient(#efd99f, #c9a256); border: 1px solid #8c6a2c; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 3px 10px rgba(0,0,0,.2); }
@@ -173,8 +190,8 @@
   <div id="fireCard"><span><b>Riverfire.</b> Fireworks from barges on the river, and a low pass by an Air Force C-17 Globemaster. A re-creation, not live.</span><button class="chip" id="fireStop">Stop</button></div>
   <div id="plaque" role="status" aria-live="polite"></div>
   <div id="drive">
-    <div id="pad"><button class="chip ico" data-k="left" aria-label="Turn left" title="Turn left (Left or A)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(-90 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg></button><button class="chip ico" data-k="up" aria-label="Go" title="Go (Up or W)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(0 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg></button><button class="chip ico" data-k="down" aria-label="Stop and back up" title="Stop and back up (Down or S)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(180 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg></button><button class="chip ico" data-k="right" aria-label="Turn right" title="Turn right (Right or D)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(90 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg></button><button class="chip ico" data-k="fly" id="flyKey" aria-label="Fly" title="Fly (Space)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 3.5 19 10h-4v3.5H9V10H5Z"/><path class="i-blue" d="M9 16h6v4.5H9Z"/></svg></button><button class="chip ico" data-k="sink" id="sinkKey" aria-label="Down" title="Come down (Shift)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 20.5 19 14h-4v-3.5H9V14H5Z"/><path class="i-blue" d="M9 3.5h6V8H9Z"/></svg></button></div>
-    <button class="chip ico" id="letGo" aria-label="Let go" title="Let go (Escape)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path fill="none" stroke-width="2.6" d="M7 7l10 10M17 7 7 17"/></svg></button>
+    <div id="pad"><button class="chip ico" data-k="left" aria-label="Turn left" title="Turn left (Left or A)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(-90 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">A</span></button><button class="chip ico" data-k="up" aria-label="Go" title="Go (Up or W)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(0 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">W</span></button><button class="chip ico" data-k="down" aria-label="Stop and back up" title="Stop and back up (Down or S)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(180 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">S</span></button><button class="chip ico" data-k="right" aria-label="Turn right" title="Turn right (Right or D)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(90 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">D</span></button><button class="chip ico" data-k="fly" id="flyKey" aria-label="Fly" title="Fly (Space)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 3.5 19 10h-4v3.5H9V10H5Z"/><path class="i-blue" d="M9 16h6v4.5H9Z"/></svg><span class="cap" aria-hidden="true">Space</span></button><button class="chip ico" data-k="sink" id="sinkKey" aria-label="Down" title="Come down (Shift)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 20.5 19 14h-4v-3.5H9V14H5Z"/><path class="i-blue" d="M9 3.5h6V8H9Z"/></svg><span class="cap" aria-hidden="true">Shift</span></button></div>
+    <button class="chip ico" id="letGo" aria-label="Let go" title="Let go (Escape)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path fill="none" stroke-width="2.6" d="M7 7l10 10M17 7 7 17"/></svg><span class="cap" aria-hidden="true">Esc</span></button>
   </div>
   <div id="clock">
     <button class="chip ico playing" id="play" aria-label="Pause the clock" title="Pause or start the clock"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><g class="pz"><rect class="i-blue" x="6" y="5" width="4.4" height="14" rx="1.6"/><rect class="i-blue" x="13.6" y="5" width="4.4" height="14" rx="1.6"/></g><path class="pl i-orange" d="M7.5 4.8v14.4a.8.8 0 0 0 1.2.7l11.2-7.2a.8.8 0 0 0 0-1.4L8.7 4.1a.8.8 0 0 0-1.2.7Z"/></svg></button>
@@ -9492,7 +9509,7 @@ async function start(map, transit, flood) {
     const D = drive.D; drive.D = null; drive.keys.clear();
     if (drive.release) drive.release(D);
     $("drive").style.display = "none";
-    for (const b of document.querySelectorAll("#pad .held")) b.classList.remove("held");
+    for (const b of document.querySelectorAll("#pad .held, #pad .down")) b.classList.remove("held", "down");
     invalidate();
   }
   // Everything on screen that can be taken over (or, for the timetable vehicles, followed).
@@ -10120,8 +10137,9 @@ async function start(map, transit, flood) {
                        ArrowRight: "right", d: "right", D: "right", " ": "fly", Shift: "sink", c: "sink", C: "sink" };
   // The keys that take over something being followed: the arrows, and climbing or coming down for what can.
   const takesOver = (k, K) => k === "up" || k === "down" || k === "left" || k === "right" || k === "fly" && K.fly || k === "sink" && K.holds;
-  addEventListener("keyup", e => { if (DRIVE_KEYS[e.key]) { drive.keys.delete(DRIVE_KEYS[e.key]); if (drive.D) e.preventDefault(); } });   // (Space would press a focused button)
-  addEventListener("blur", () => drive.keys.clear());
+  const capDown = (k, on) => { const b = k && $("pad").querySelector(`[data-k="${k}"]`); if (b) b.classList.toggle("down", on); };   // the keycap on screen goes down with the key
+  addEventListener("keyup", e => { if (DRIVE_KEYS[e.key]) { drive.keys.delete(DRIVE_KEYS[e.key]); capDown(DRIVE_KEYS[e.key], false); if (drive.D) e.preventDefault(); } });   // (Space would press a focused button)
+  addEventListener("blur", () => { drive.keys.clear(); for (const b of document.querySelectorAll("#pad .down")) b.classList.remove("down"); });
   for (const b of document.querySelectorAll("#pad [data-k]")) {   // the pad on screen: held down like a key
     const k = b.dataset.k, up = () => drive.keys.delete(k);
     b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); if (drive.watch) takeOver(); drive.keys.add(k); invalidate(); });
@@ -10132,12 +10150,12 @@ async function start(map, transit, flood) {
   addEventListener("keydown", e => {
     if (drive.watch && (e.key === "Escape" || takesOver(DRIVE_KEYS[e.key], drive.watch.K))) {
       e.preventDefault();
-      if (e.key === "Escape") letGo(); else { takeOver(); drive.keys.add(DRIVE_KEYS[e.key]); invalidate(); }
+      if (e.key === "Escape") letGo(); else { takeOver(); drive.keys.add(DRIVE_KEYS[e.key]); capDown(DRIVE_KEYS[e.key], true); invalidate(); }
       return;
     }
     if (drive.D && (DRIVE_KEYS[e.key] || e.key === "Escape")) {
       e.preventDefault();
-      if (e.key === "Escape") letGo(); else { drive.keys.add(DRIVE_KEYS[e.key]); invalidate(); }
+      if (e.key === "Escape") letGo(); else { drive.keys.add(DRIVE_KEYS[e.key]); capDown(DRIVE_KEYS[e.key], true); invalidate(); }
       return;
     }
     const step = 40, k = e.key;
