@@ -10504,7 +10504,76 @@ async function start(map, transit, flood) {
     invalidate();
     return { x, z, hour };
   };
-  window.tinyBrisbane = { labels: { all: labs, show: showLabels }, golf, blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, hungry, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, watch, takeOver, letGo, steer, drive, marker },
+  // ---------- ?tune: a panel for trying out how fast things go ----------
+  // Shows the speed of whatever is being steered, with sliders for its top speed, how quickly it gets there and how
+  // fast it turns, changed as it goes. Buttons take the nearest of each kind in view. The numbers are kept in this
+  // browser, and Copy gives them back as lines to paste over the ones in STEER.
+  const TUNE = QUERY.has("tune") ? (() => {
+    const KEPT = "tinyBrisbane.tune", ORIGINAL = {}, KINDS = ["car", "siren", "bus", "bike", "scooter", "rail", "metro", "ferry", "ship", "tinny",
+      "kayak", "scull", "sup", "dinghy", "eight", "airliner", "light", "heli"];
+    for (const k of KINDS) ORIGINAL[k] = { max: STEER[k].max, acc: STEER[k].acc, turn: STEER[k].turn };
+    const apply = (k, key, x) => { STEER[k][key] = x; if (key === "max" && STEER[k].flyMax !== undefined) STEER[k].flyMax = x; };
+    try { const kept = JSON.parse(localStorage.getItem(KEPT) || "{}"); for (const k in kept) if (STEER[k]) for (const key in kept[k]) apply(k, key, kept[k][key]); } catch (e) { /* none kept */ }
+    const keep = () => { try { const out = {}; for (const k of KINDS) for (const key of ["max", "acc", "turn"]) if (STEER[k][key] !== ORIGINAL[k][key]) (out[k] = out[k] || {})[key] = STEER[k][key]; localStorage.setItem(KEPT, JSON.stringify(out)); } catch (e) { /* not kept */ } };
+    const box = document.createElement("div");
+    box.id = "tune";
+    box.style.cssText = "position:fixed;top:12px;left:12px;z-index:50;width:min(300px,calc(100vw - 32px));max-height:calc(100vh - 24px);overflow:auto;" +
+      "background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:13px/1.35 system-ui,sans-serif;" +
+      "backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:auto";
+    box.innerHTML = `<b style="font-size:14px">Tune the speeds</b>
+      <div id="tuneSpeed" style="font:700 28px/1.1 system-ui,sans-serif;margin:6px 0 2px">–</div>
+      <div id="tuneWhat" style="color:var(--muted);margin-bottom:6px">Tap a vehicle and press a movement key, or take one:</div>
+      <div id="tuneTake" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px"></div>
+      <div id="tuneSliders"></div>
+      <div style="display:flex;gap:6px;margin-top:8px"><button id="tuneCopy">Copy numbers</button><button id="tuneReset">Reset this one</button></div>
+      <div id="tuneNote" style="color:var(--muted);margin-top:4px;min-height:1.3em"></div>`;
+    document.body.appendChild(box);
+    for (const b of box.querySelectorAll("button")) b.style.cssText = "font:inherit;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer";
+    const SLIDERS = [["max", "Top speed", 0, 200, 0.5, x => `${x} m/s (${Math.round(x * 3.6)} km/h)`], ["acc", "Acceleration", 0.1, 40, 0.1, x => `${x} m/s²`],
+                     ["turn", "Turning", 0, 5, 0.05, x => `${x} rad/s`]];
+    let shown = null;
+    function sliders(k) {
+      shown = k; const S = $("tuneSliders"); S.innerHTML = "";
+      if (!k || !ORIGINAL[k]) { $("tuneReset").disabled = true; return; }
+      $("tuneReset").disabled = false;
+      for (const [key, name, lo, hi, step, say] of SLIDERS) {
+        if (STEER[k][key] === undefined) continue;
+        const row = document.createElement("label"); row.style.cssText = "display:block;margin:4px 0";
+        row.innerHTML = `<span style="display:flex;justify-content:space-between"><span>${name}</span><span></span></span><input type="range" min="${lo}" max="${hi}" step="${step}" style="width:100%">`;
+        const out = row.querySelector("span span:last-child"), inp = row.querySelector("input");
+        inp.value = STEER[k][key]; out.textContent = say(STEER[k][key]);
+        inp.oninput = () => { const x = +inp.value; apply(k, key, x); out.textContent = say(x); keep(); };
+        inp.onkeydown = e => e.stopPropagation();              // arrow keys move the slider, not the vehicle
+        inp.onpointerup = () => inp.blur();                    // let go, and the keys drive again
+        S.appendChild(row);
+      }
+    }
+    for (const k of KINDS) {
+      const b = document.createElement("button"); b.textContent = k; b.style.cssText = "font:inherit;padding:2px 7px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer";
+      b.onclick = () => {
+        const all = candidates().filter(c => c.kind === k);
+        if (!all.length) { $("tuneNote").textContent = `No ${k} in view: move to where they are, or zoom out.`; return; }
+        const c = all.reduce((a, b) => Math.hypot(b.x - view.tx, b.z - view.tz) < Math.hypot(a.x - view.tx, a.z - view.tz) ? b : a);
+        take(c); $("tuneNote").textContent = ""; b.blur();
+      };
+      $("tuneTake").appendChild(b);
+    }
+    $("tuneCopy").onclick = () => {
+      const lines = KINDS.map(k => `${k}: max ${STEER[k].max}, acc ${STEER[k].acc}` + (STEER[k].turn !== undefined ? `, turn ${STEER[k].turn}` : "")).join("\n");
+      (navigator.clipboard ? navigator.clipboard.writeText(lines) : Promise.reject()).then(() => { $("tuneNote").textContent = "Copied."; }, () => { $("tuneNote").textContent = "Copy failed; they are in the console."; });
+      console.log(lines);
+    };
+    box.addEventListener("click", e => { if (e.target.tagName === "BUTTON") e.target.blur(); });   // or Space would press it again
+    $("tuneReset").onclick = () => { if (!shown) return; for (const key in ORIGINAL[shown]) apply(shown, key, ORIGINAL[shown][key]); keep(); sliders(shown); };
+    setInterval(() => {
+      const D = drive.D, F = drive.watch, k = D ? drive.kind : F ? F.c.kind : null, v = D ? D.v : F ? F.v : null;
+      $("tuneSpeed").textContent = v === null ? "–" : `${Math.round(Math.abs(v) * 3.6)} km/h`;
+      $("tuneWhat").textContent = k ? `${D ? "Steering" : "Following"} ${k}` + (D && STEER[k] ? `, top ${Math.round(STEER[k].max * 3.6)} km/h` : "") : "Tap a vehicle and press a movement key, or take one:";
+      if (k !== shown) sliders(k);
+    }, 120);
+    return { STEER, ORIGINAL, sliders };
+  })() : null;
+  window.tinyBrisbane = { TUNE, labels: { all: labs, show: showLabels }, golf, blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, hungry, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, watch, takeOver, letGo, steer, drive, marker },
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
