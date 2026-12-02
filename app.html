@@ -52,7 +52,6 @@
   #clock .chip { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; min-width: 64px; justify-content: center; }
   #time { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; min-width: 7ch; text-align: center; }
   #scrub { width: 100%; min-width: 0; height: 32px; accent-color: var(--jacaranda); touch-action: pan-y; }
-  #fleet { grid-column: 1 / -1; color: var(--muted); font-size: 12px; padding: 0 4px; font-variant-numeric: tabular-nums; }
   .chip {
     font: inherit; color: var(--ink); background: var(--chip); text-decoration: none;
     border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; min-height: 40px;
@@ -198,7 +197,6 @@
     <button class="chip ico playing" id="play" aria-label="Pause the clock" title="Pause or start the clock"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><g class="pz"><rect class="i-blue" x="6" y="5" width="4.4" height="14" rx="1.6"/><rect class="i-blue" x="13.6" y="5" width="4.4" height="14" rx="1.6"/></g><path class="pl i-orange" d="M7.5 4.8v14.4a.8.8 0 0 0 1.2.7l11.2-7.2a.8.8 0 0 0 0-1.4L8.7 4.1a.8.8 0 0 0-1.2.7Z"/></svg></button>
     <output id="time" aria-live="off">--:--</output>
     <input id="scrub" type="range" min="0" max="1439" step="1" value="0" aria-label="Time of day">
-    <div id="fleet"></div>
   </div>
   <div class="row">
     <button class="chip ico" id="floodBtn" aria-pressed="false" aria-label="Flood" title="Flood"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 2.8C12 2.8 5.2 10.4 5.2 14.6a6.8 6.8 0 0 0 13.6 0C18.8 10.4 12 2.8 12 2.8Z"/><path fill="none" stroke="#fffaf0" stroke-width="1.6" d="M7.6 15.2q2.2-1.6 4.4 0t4.4 0"/><path fill="none" stroke="#fffaf0" stroke-width="1.4" d="M8.6 11.4q.7-1.5 1.8-2.8"/></svg></button>
@@ -218,6 +216,7 @@
 </dialog>
 <dialog id="about">
   <h2>Credits</h2>
+  <p>Buses, trains, ferries and the Metro run to the real Translink timetable for a Wednesday.</p>
   <p>Arrow keys or WASD steer what you tap. Slow? Add <b>?detail=low</b> to the address.</p>
   <ul>
     <li>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL</li>
@@ -9700,7 +9699,7 @@ async function start(map, transit, flood) {
     if (drive.D) { steer(t0); invalidate(); }                  // something being steered: keep drawing
     else if (drive.watch) { watching(t0); invalidate(); }      // or followed
     placeMarker(t0);
-    if (fleet) showFleet(fleet.update(clock.t));
+    if (fleet) fleet.update(clock.t);
     if (traffic) {
       const nowMs = performance.now(), dtw = clock.playing ? Math.min(0.1, (nowMs - (render.last || nowMs)) / 1000) : 0;
       render.last = nowMs; if (sights) sights.begin();
@@ -9966,7 +9965,6 @@ async function start(map, transit, flood) {
   // ---------- the clock ----------
   const brisbaneNow = () => { const d = new Date(Date.now() + 10 * 3600e3); return d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds(); };
   const clock = { t: brisbaneNow(), playing: true, last: 0, minute: -1, dragging: false, lastDraw: 0 };
-  let fleetText = "";
   function showClock() {
     const minute = Math.floor(clock.t / 60);
     if (minute === clock.minute) return;
@@ -9974,12 +9972,6 @@ async function start(map, transit, flood) {
     const h = Math.floor(minute / 60), m = minute % 60;
     $("time").textContent = ((h + 11) % 12 + 1) + ":" + String(m).padStart(2, "0") + (h < 12 ? " am" : " pm");
     if (!clock.dragging) $("scrub").value = minute;
-  }
-  function showFleet(c) {
-    const part = (n, one, many) => n + " " + (n === 1 ? one : many);
-    const what = part(c.ferry, "ferry", "ferries") + " · " + part(c.rail, "train", "trains") + " · " + c.metro + " Metro" + (c.bus ? " · " + part(c.bus, "bus", "buses") : "");
-    const text = fleet.day + " timetable · " + what;
-    if (text !== fleetText) { fleetText = text; $("fleet").textContent = text; }
   }
   function tick(now) {
     if (!clock.playing) return;
