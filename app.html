@@ -1717,7 +1717,10 @@ function builders(map) {
       mesh.setMatrixAt(k++, m.compose(c.set(b.x, b.y / 2, b.z), q.identity(), sc.set(9, b.y, 9)));
     }
     mesh.castShadow = true; mesh.receiveShadow = true;
-    mesh.userData.climb = [0, 1, 2, 3, 4, 5, 6].map(i => node(-SPAN - bay * 2.4 + i * bay * 0.42, 1, true));   // up the top chord toward a peak
+    // Climbers up the top chord toward a peak. The chord is straight between the joints (not the curve the joints
+    // sit on), so each one stands on the line between the two joints either side, on top of the 2.4 m beam.
+    const onChord = s => { const i = Math.floor(s / bay), f = s / bay - i; return node(i * bay, 1, true).lerp(node((i + 1) * bay, 1, true), f).add(new THREE.Vector3(0, 1.2, 0)); };
+    mesh.userData.climb = [0, 1, 2, 3, 4, 5, 6].map(i => onChord(-SPAN - bay * 2.4 + i * bay * 0.42));
     return mesh;
   }
   // Brisbane's other named bridges, each given the shape of its real structure over its mapped deck:
@@ -3964,7 +3967,7 @@ function makeEggs(map, scene, B, worldOf, story) {
       .limb(V(0, 2.0, 0), V(0, 3.7, 0), 0.5, 0.6, "#8d949c", 6).blob(0, 4.2, 0, 0.45, 1, "#dcae86", 1);
     mullet(k, 0, 4.2, 0, 0.45);
     const g = k.done(), mesh = new THREE.InstancedMesh(g, mat, story.userData.climb.length), m4 = new THREE.Matrix4();
-    story.userData.climb.forEach((v, i) => mesh.setMatrixAt(i, m4.makeScale(PERSON, PERSON, PERSON).setPosition(v.x, v.y + 0.6, v.z)));
+    story.userData.climb.forEach((v, i) => mesh.setMatrixAt(i, m4.makeScale(PERSON, PERSON, PERSON).setPosition(v.x, v.y, v.z)));
     mesh.frustumCulled = false; scene.add(mesh); wearRing(mesh, [0, 2.75, 0, 1.0, 0.28]);
   }
   // Flying foxes leaving their camps at dusk, streaming down the river.
