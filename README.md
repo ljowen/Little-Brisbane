@@ -131,8 +131,8 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   meets a neighbour, a road or water), and someone mowing about one in twelve through the day, one
   hand on the mower and a tinnie in the other.
 - Crows and leaf blowers (done): Torresian crows forage in the parks and lawns by day with the ibises
-  and magpies, stopping to caw; about one house in twenty has a driveway, and once in the morning and
-  once late in the afternoon someone is out on it with a leaf blower (earmuffs, tinnie, leaves into
+  and magpies, stopping to caw; about one house in twelve has a driveway, and through the day (as often and
+  at the same hours as the mowers) someone is out on it with a leaf blower (earmuffs, tinnie, leaves into
   the street), heard from the nearest one. Invented, at real houses.
 - Walkers in the rain hold an umbrella in their free hand and keep sipping; cyclists and scooter
   riders sip too.
