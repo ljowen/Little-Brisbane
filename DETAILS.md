@@ -1,4 +1,4 @@
-# Tiny Brisbane: the details
+# Little Brisbane: the details
 
 ## How it is made
 

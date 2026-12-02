@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bake real flood outlines and ground heights for Tiny Brisbane's Flood button.
+"""Bake real flood outlines and ground heights for Little Brisbane's Flood button.
 
 Usage:  python3 bake_flood.py
 Needs:  pip install shapely numpy pillow

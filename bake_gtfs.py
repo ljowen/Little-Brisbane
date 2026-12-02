@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bake the Translink timetable into moving-vehicle data for Tiny Brisbane.
+"""Bake the Translink timetable into moving-vehicle data for Little Brisbane.
 
 Usage:  python3 bake_gtfs.py [path/to/gtfs.zip]
 Reads   the South East Queensland GTFS zip (downloaded if no path is given)

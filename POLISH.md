@@ -5,7 +5,7 @@ Brisbane facts on the loading screen, the plaque on tapping anything, the About 
 marked open has since been built (possums on the wires, a link to a view). The README says what is in the
 model now.
 
-Ideas for making Tiny Brisbane feel finished and lovingly made: jank to fix, finish, juice, events and easter
+Ideas for making Little Brisbane feel finished and lovingly made: jank to fix, finish, juice, events and easter
 eggs. Drawn from a read through `app.html` and about 25 screenshots (day, dusk, night, storm, phone size).
 
 Effort: **S** = under half a day, **M** = a day or two, **L** = more. Impact is out of three stars.

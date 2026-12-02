@@ -1,4 +1,4 @@
-"""Tiny Brisbane - shared settings for the fetch and bake scripts."""
+"""Little Brisbane - shared settings for the fetch and bake scripts."""
 
 # Bounding box of the diorama (south, west, north, east), WGS84 degrees.
 # Greater Brisbane, about 29 km by 27 km: Mt Coot-tha in the west, the Port of Brisbane

@@ -1,4 +1,4 @@
-# Fetches OpenStreetMap data, bakes the Tiny Brisbane map and packs a preview.
+# Fetches OpenStreetMap data, bakes the Little Brisbane map and packs a preview.
 # For a PUBLIC repository: results go to the 'baked' branch and to GitHub Pages.
 # The model is a snapshot, not a live copy of the city: the data is downloaded once and kept (in the
 # Actions cache), and only a manual run with "refresh" ticked downloads it again.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download raw OpenStreetMap data for the Tiny Brisbane box via Overpass.
+"""Download raw OpenStreetMap data for the Little Brisbane box via Overpass.
 
 Usage:  python3 fetch_osm.py [--force] [layer ...]
 Writes one JSON file per layer into data/raw/. Layers already on disk are

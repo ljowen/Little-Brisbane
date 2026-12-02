@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Tiny Brisbane · bake preview</title>
+<title>Little Brisbane · bake preview</title>
 <style>
   :root {
     color-scheme: light;
@@ -69,7 +69,7 @@
 </head>
 <body>
 <canvas id="c" aria-label="Map preview. Drag to pan, pinch or scroll to zoom."></canvas>
-<header><h1>Tiny <span>Brisbane</span></h1><small id="sub">bake preview</small></header>
+<header><h1>Little <span>Brisbane</span></h1><small id="sub">bake preview</small></header>
 <div id="panel">
   <div id="layers" role="group" aria-label="Layers"></div>
   <div id="stats">Loading…</div>
@@ -111,7 +111,7 @@ document.getElementById("file").addEventListener("change", async e => {
     const text = await f.text();
     document.getElementById("empty").style.display = "none";
     use(JSON.parse(text), f.name, text.length);
-  } catch (err) { alert("That file is not a baked Tiny Brisbane map: " + err.message); }
+  } catch (err) { alert("That file is not a baked Little Brisbane map: " + err.message); }
 });
 
 function use(data, source, bytes) {

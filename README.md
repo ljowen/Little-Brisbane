@@ -1,10 +1,10 @@
-# Tiny Brisbane
+# Little Brisbane
 
 A pocket-sized storybook model of Greater Brisbane, built from open data, that runs in a browser (a phone will do).
 
 **See it: https://ljowen.github.io/Tiny-Brisbane-/**
 
-![Tiny Brisbane: the city and the river](share.jpg)
+![Little Brisbane: the city and the river](share.jpg)
 
 It is a work of art, not a digital twin: a snapshot of the city from open data, living the same Wednesday in
 early November over and over. The streets, buildings, river and timetable are real; the people, animals, cars

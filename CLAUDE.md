@@ -1,4 +1,4 @@
-# Tiny Brisbane: notes for agents
+# Little Brisbane: notes for agents
 
 ## Git workflow
 - Commit straight to `main` and push it. No feature branches and no pull requests: a push to `main`

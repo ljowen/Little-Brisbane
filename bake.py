@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bake raw OpenStreetMap layers into one compact file for the Tiny Brisbane app.
+"""Bake raw OpenStreetMap layers into one compact file for the Little Brisbane app.
 
 Usage:  python3 bake.py
 Reads   data/raw/*.json   (from fetch_osm.py)
@@ -1230,7 +1230,7 @@ def main():
               "cycle_paths": sum(1 for p in paths if p[0] == 1)}
     doc = {
         "meta": {
-            "schema": 1, "name": "Tiny Brisbane",
+            "schema": 1, "name": "Little Brisbane",
             "bbox": list(config.BBOX), "inner": list(getattr(config, "INNER_BBOX", config.BBOX)), "unit": U,
             "size": [q(WIDTH), q(HEIGHT)],
             "generated": datetime.date.today().isoformat(),
