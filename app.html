@@ -306,6 +306,9 @@ let groundAt = () => 0, TERRAIN = null;
 // Three quick questions about a spot, filled in once the map is loaded: is it water, is it inside a
 // building, and is there a road here (and how wide, how high, and which way is off it)?
 let isWater = () => false, isBuilt = () => false, roadAt = () => null, roofNear = () => -1e9;
+// A square of a grid as one number, for the grids looked up thousands of times a frame (a string key costs far more).
+// Good for squares within 32 768 of the middle either way.
+const cellKey = (gx, gz) => gx * 65536 + gz, NONE = [];
 // People, animals and vehicles are modelled at their real size. TOY enlarges them as the camera pulls
 // back (1 within about 400 m, up to 2.6 from 3 km), because a real-size person seen from 3 km is a speck.
 let TOY = 1;
@@ -456,14 +459,14 @@ function useGrids(map) {
       const ax = pts[i] * U - W / 2, az = H / 2 - pts[i + 1] * U, bx = pts[i + 2] * U - W / 2, bz = H / 2 - pts[i + 3] * U, id = seg.length / 5;
       seg.push(ax, az, bx, bz, cls);
       const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (RC * 0.7)));
-      let last = "";
-      for (let k = 0; k <= steps; k++) { const key = Math.floor((ax + (bx - ax) * k / steps) / RC) + "," + Math.floor((az + (bz - az) * k / steps) / RC); if (key !== last) { last = key; (cells.get(key) || cells.set(key, []).get(key)).push(id); } }
+      let last = NaN;
+      for (let k = 0; k <= steps; k++) { const key = cellKey(Math.floor((ax + (bx - ax) * k / steps) / RC), Math.floor((az + (bz - az) * k / steps) / RC)); if (key !== last) { last = key; (cells.get(key) || cells.set(key, []).get(key)).push(id); } }
     }
   }
   const hit = { d: 0, half: 0, y: 0, nx: 0, nz: 0 };
   roadAt = (x, z) => {                                         // the nearest road within reach, or null
     const gx = Math.floor(x / RC), gz = Math.floor(z / RC); let best = 22 * 22, found = false;
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const id of cells.get((gx + a) + "," + (gz + b)) || []) {
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const id of cells.get(cellKey(gx + a, gz + b)) || NONE) {
       const o = id * 5, ax = seg[o], az = seg[o + 1], dx = seg[o + 2] - ax, dz = seg[o + 3] - az, len2 = dx * dx + dz * dz;
       const t = len2 ? Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / len2)) : 0, qx = ax + dx * t, qz = az + dz * t, d2 = (x - qx) ** 2 + (z - qz) ** 2;
       if (d2 < best) {
@@ -551,7 +554,7 @@ function refineCliffs(lines) {
       const id = segs.push({ ax: P[i][0], az: P[i][1], bx: P[i + 1][0], bz: P[i + 1][1], T0: T[i], T1: T[i + 1], F0: F[i], F1: F[i + 1], pit,
                              first: i === 0, last: i === n - 2, c0: cum[i], c1: cum[i + 1], total }) - 1;
       const x0 = Math.min(P[i][0], P[i + 1][0]) - 66, x1 = Math.max(P[i][0], P[i + 1][0]) + 66, z0 = Math.min(P[i][1], P[i + 1][1]) - 66, z1 = Math.max(P[i][1], P[i + 1][1]) + 66;
-      for (let a = Math.floor(x0 / SC); a <= Math.floor(x1 / SC); a++) for (let b = Math.floor(z0 / SC); b <= Math.floor(z1 / SC); b++) { const k = a + "," + b; (segGrid.get(k) || segGrid.set(k, []).get(k)).push(id); }
+      for (let a = Math.floor(x0 / SC); a <= Math.floor(x1 / SC); a++) for (let b = Math.floor(z0 / SC); b <= Math.floor(z1 / SC); b++) { const k = cellKey(a, b); (segGrid.get(k) || segGrid.set(k, []).get(k)).push(id); }
       for (let ci = Math.max(0, Math.floor((x0 + W / 2) / G)); ci <= Math.min(cols - 2, Math.floor((x1 + W / 2) / G)); ci++)
         for (let cj = Math.max(0, Math.floor((H / 2 - z1) / G)); cj <= Math.min(rows - 2, Math.floor((H / 2 - z0) / G)); cj++) flagged.add(cj * cols + ci);
       if (!pit) faces.push({ x: P[i][0], z: P[i][1], rx: R[i][0], rz: R[i][1], top: T[i], foot: F[i] });
@@ -560,7 +563,7 @@ function refineCliffs(lines) {
   // The nearest cliff line to a spot: which segment, how far along it, how far from it, and which side.
   const near = (x, z) => {
     let best = 62 * 62, hit = null, ht = 0;
-    for (const id of segGrid.get(Math.floor(x / SC) + "," + Math.floor(z / SC)) || []) {
+    for (const id of segGrid.get(cellKey(Math.floor(x / SC), Math.floor(z / SC))) || NONE) {
       const g = segs[id], dx = g.bx - g.ax, dz = g.bz - g.az, len2 = dx * dx + dz * dz || 1;
       const raw = ((x - g.ax) * dx + (z - g.az) * dz) / len2;
       if ((g.first && raw < 0) || (g.last && raw > 1)) continue;
@@ -2003,7 +2006,7 @@ function makeFleet(transit, map, scene, heights) {
   // network; ferries to starboard), so opposite directions pass side by side. Vehicles heading the
   // same way that would overlap are moved one more lane across, as if on the next track or berth.
   const LANE = { ferry: 15, rail: 5.5, metro: 4, bus: 3.4 }, NEAR = { ferry: 62, rail: 205, metro: 52, bus: 24 };
-  const lanes = new Map(), queue = [];
+  const lanes = new Map(), queue = [], near = new Map();
   let frame = 0;
   function centre(v) {                                         // where the vehicle is on its line, and which way it points
     const path = v.path, d = Math.min(path.length, Math.max(0, v.d));
@@ -2017,18 +2020,19 @@ function makeFleet(transit, map, scene, heights) {
     frame++;
     const order = queue.slice(0, n).sort((a, b) => a.id - b.id);
     for (const v of order) centre(v);
-    const near = new Map(), SQ = 220;
+    const SQ = 220;
+    if (near.size > 3000) near.clear(); else for (const list of near.values()) list.length = 0;
     for (let i = 0; i < order.length; i++) {
       const a = order[i], reach = NEAR[a.mode] ** 2, gx = Math.floor(a.cx / SQ), gz = Math.floor(a.cz / SQ);
       let k = 0;
       for (; k < 3; k++) {
         let clash = false;
-        for (let u = -1; u <= 1 && !clash; u++) for (let w = -1; w <= 1 && !clash; w++) for (const b of near.get((gx + u) + "," + (gz + w)) || []) {
+        for (let u = -1; u <= 1 && !clash; u++) for (let w = -1; w <= 1 && !clash; w++) for (const b of near.get(cellKey(gx + u, gz + w)) || NONE) {
           if (b.mode === a.mode && b.slot === k && a.hx * b.hx + a.hz * b.hz > 0.2 && (a.cx - b.cx) ** 2 + (a.cz - b.cz) ** 2 < reach) { clash = true; break; }
         }
         if (!clash) break;
       }
-      const cellKey = gx + "," + gz; (near.get(cellKey) || near.set(cellKey, []).get(cellKey)).push(a);
+      const key = cellKey(gx, gz); (near.get(key) || near.set(key, []).get(key)).push(a);
       a.slot = k;
       const want = (0.5 + k) * LANE[a.mode] * (a.mode === "ferry" ? -1 : 1), had = lanes.get(a.id);
       const now = had ? had.side + (want - had.side) * 0.12 : want;   // drift across, never jump
@@ -2352,20 +2356,37 @@ function carModels() {
     .box(-2.9, 2.6, 2.0, 4.0, 0.6, 0.18, "#ffffff", true).box(-2.9, 2.6, -2.0, 4.0, 0.6, 0.18, "#ffffff", true).box(-4.9, 2.6, 0, 0.18, 0.6, 4.0, "#ffffff", true).done();
   return [sedan, sedan, van, ute];
 }
+// An instanced mesh whose copies never move is drawn only when the ball round all of them is in view. three.js culls
+// an instanced mesh by its shape's own bounds, so the shape gets a copy of its own (sharing the GPU buffers) with
+// bounds that take in every copy. pad: metres to allow for anything a shader moves.
+function cullWhole(mesh, pad) {
+  const src = mesh.geometry, g = new THREE.BufferGeometry(), m4 = new THREE.Matrix4(), v = new THREE.Vector3(), box = new THREE.Box3();
+  for (const name in src.attributes) g.setAttribute(name, src.attributes[name]);
+  g.setIndex(src.index); g.groups = src.groups; g.drawRange = src.drawRange;
+  if (!src.boundingSphere) src.computeBoundingSphere();
+  const r = src.boundingSphere.radius + (pad || 0), c = src.boundingSphere.center;
+  for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m4); box.expandByPoint(v.copy(c).applyMatrix4(m4)); }
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  let grow = 1; for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m4); grow = Math.max(grow, m4.getMaxScaleOnAxis()); }
+  sphere.radius += r * grow; g.boundingSphere = sphere;
+  mesh.geometry = g; mesh.frustumCulled = true;
+  return mesh;
+}
 // ---------- the mullet ----------
 // Every person in the model has a mullet: business at the front (short on top) and a party at the back, a wide,
 // full spill from ear to ear down to the shoulders that flicks out over each one, not a narrow tail. Every figure
 // that is a person gets one from here, children, players, crowds and rowers included, hats and helmets on top.
 // (x, y, z): the middle of the head; r: its radius, in the figure's own units. up: which way the crown points, and
 // front: which way the face looks, if not +y and +x (someone lying on their back, a rower facing the stern).
+// coarse: the same mullet in a quarter of the triangles, for figures that are only ever a few pixels high (a stadium crowd).
 const HAIR = "#7a5230";
-function mullet(k, x, y, z, r, colour, up, front) {
+function mullet(k, x, y, z, r, colour, up, front, coarse) {
   const s = r / 0.5, c = colour || HAIR, U = V(...(up || [0, 1, 0])), F = V(...(front || [1, 0, 0]));
   const M = new THREE.Matrix4().makeBasis(F, U, new THREE.Vector3().crossVectors(F, U)).scale(V(s, s, s)).setPosition(x, y, z);
-  const piece = g => k.add(g.applyMatrix4(M), c);
-  piece(new THREE.IcosahedronGeometry(0.5, 1).scale(1.04, 0.55, 1.04).translate(-0.04, 0.27, 0));       // short on top
-  piece(new THREE.IcosahedronGeometry(1, 1).scale(0.32, 0.64, 0.62).translate(-0.38, -0.32, 0));         // the party: wide, down to the collar
-  for (const side of [-1, 1]) piece(new THREE.IcosahedronGeometry(1, 1).scale(0.26, 0.32, 0.28).translate(-0.42, -0.68, side * 0.44));   // flicking out behind each shoulder
+  const piece = g => k.add(g.applyMatrix4(M), c), dt = coarse ? 0 : 1;
+  piece(new THREE.IcosahedronGeometry(0.5, dt).scale(1.04, 0.55, 1.04).translate(-0.04, 0.27, 0));       // short on top
+  piece(new THREE.IcosahedronGeometry(1, dt).scale(0.32, 0.64, 0.62).translate(-0.38, -0.32, 0));         // the party: wide, down to the collar
+  for (const side of [-1, 1]) piece(new THREE.IcosahedronGeometry(1, dt).scale(0.26, 0.32, 0.28).translate(-0.42, -0.68, side * 0.44));   // flicking out behind each shoulder
   return k;
 }
 
@@ -2799,7 +2820,7 @@ function makeSights(map, scene, B, worldOf) {
       }
       const mesh = new THREE.InstancedMesh(arch, plain, spots.length);
       spots.forEach(([x, z, a], i) => { quat.setFromAxisAngle(UP, a); mesh.setMatrixAt(i, m4.compose(pos.set(x, groundAt(x, z), z), quat, scl.set(1, 1 + 0.08 * Math.sin(i * 1.7), 1))); });
-      mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+      mesh.castShadow = true; mesh.receiveShadow = true; cullWhole(mesh); scene.add(mesh);
       arbour = { mesh, arches: spots.length, at: P[Math.floor(P.length * 0.45)] };
     }
   }
@@ -4350,7 +4371,8 @@ function makeCrowd(map, scene, F, seat, colours, shares, homeN) {
     seats.push(x, groundAt(x, z) + h, z, Math.atan2(jv, ju));
   }
   const n = seats.length / 4; if (!n) return null;
-  const body = mullet(Kit().box(0, 0.55, 0, 0.62, 1.1, 0.5, "#ffffff", true).blob(0, 1.35, 0, 0.27, 1, "#dcae86", 0), 0, 1.35, 0, 0.27).done();
+  // Thousands of them, each a few pixels high from anywhere you can see the stands: a coarse mullet keeps them cheap.
+  const body = mullet(Kit().box(0, 0.55, 0, 0.62, 1.1, 0.5, "#ffffff", true).blob(0, 1.35, 0, 0.27, 1, "#dcae86", 0), 0, 1.35, 0, 0.27, null, null, null, true).done();
   const mat = tintMaterial(), uWave = { value: -10 }, uCheer = { value: 0 }, uTime = { value: 0 };
   const mesh = new THREE.InstancedMesh(body, mat, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
   const ang = new Float32Array(n), home = new Float32Array(n);
@@ -4372,7 +4394,7 @@ function makeCrowd(map, scene, F, seat, colours, shares, homeN) {
        float dw = abs(mod(aAng - uWave + 3.14159, 6.28318) - 3.14159);
        transformed.y += 0.9 * exp(-dw * dw * 60.0) + uCheer * aHome * abs(sin(uTime * 9.0 + aAng * 37.0)) * 0.7;`);
   };
-  mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; scene.add(mesh);
+  cullWhole(mesh, 1.5); mesh.castShadow = false; mesh.receiveShadow = true; scene.add(mesh);   // the wave lifts them up to a metre
   let waveAt = -1e9, cheer = 0;
   return {
     mesh, count: n,
@@ -5772,7 +5794,7 @@ function makeTraffic(map, scene, B) {
   };
   const lamps = SIG.length ? new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial(), 420) : null;
   if (lamps) { lamps.setColorAt(0, col.set("#ffffff")); lamps.count = 0; lamps.frustumCulled = false; scene.add(lamps); }
-  const LAMP = ["#2fd27a", "#ffc02e", "#ff4a3d"];
+  const LAMP = ["#2fd27a", "#ffc02e", "#ff4a3d"].map(c => new THREE.Color(c)), POLE = new THREE.Color("#3a3d42");
   function drawSignals(cx, cz, R, clock) {
     if (!lamps) return;
     let n = 0;
@@ -5782,9 +5804,9 @@ function makeTraffic(map, scene, B) {
       if (n > 416 || (sg.x - cx) ** 2 + (sg.z - cz) ** 2 > r2) continue;
       const px = sg.x + 9, pz = sg.z + 9, gy = groundAt(px, pz);   // a pole on the corner, with a lamp for each street
       quat.identity();
-      lamps.setMatrixAt(n, m4.compose(pos.set(px, gy + 2.9, pz), quat, scl.set(0.35, 5.8, 0.35))); lamps.setColorAt(n++, col.set("#3a3d42"));
-      lamps.setMatrixAt(n, m4.compose(pos.set(px, gy + 5.6, pz), quat, scl.set(0.8, 0.9, 2.4))); lamps.setColorAt(n++, col.set(LAMP[sigState(sg, true, clock)]));
-      lamps.setMatrixAt(n, m4.compose(pos.set(px, gy + 6.6, pz), quat, scl.set(2.4, 0.9, 0.8))); lamps.setColorAt(n++, col.set(LAMP[sigState(sg, false, clock)]));
+      lamps.setMatrixAt(n, m4.compose(pos.set(px, gy + 2.9, pz), quat, scl.set(0.35, 5.8, 0.35))); lamps.setColorAt(n++, POLE);
+      lamps.setMatrixAt(n, m4.compose(pos.set(px, gy + 5.6, pz), quat, scl.set(0.8, 0.9, 2.4))); lamps.setColorAt(n++, LAMP[sigState(sg, true, clock)]);
+      lamps.setMatrixAt(n, m4.compose(pos.set(px, gy + 6.6, pz), quat, scl.set(2.4, 0.9, 0.8))); lamps.setColorAt(n++, LAMP[sigState(sg, false, clock)]);
     }
     lamps.count = n; lamps.instanceMatrix.needsUpdate = true; lamps.instanceColor.needsUpdate = true;
   }
@@ -5811,15 +5833,15 @@ function makeTraffic(map, scene, B) {
   // close. This catches what queueing along one road cannot: a junction, where roads are cut into separate
   // lines, and an emergency vehicle among the cars. Oncoming and crossing traffic is not looked at.
   const VCELL = 40, near = new Map(), seen = [];
-  function fileVehicles() {
-    near.clear();
-    for (const it of seen) { const k = Math.floor(it.wx / VCELL) + "," + Math.floor(it.wz / VCELL); (near.get(k) || near.set(k, []).get(k)).push(it); }
+  function fileVehicles() {                                    // the lists are kept and emptied, not made afresh every frame
+    if (near.size > 3000) near.clear(); else for (const list of near.values()) list.length = 0;
+    for (const it of seen) { const k = cellKey(Math.floor(it.wx / VCELL), Math.floor(it.wz / VCELL)); (near.get(k) || near.set(k, []).get(k)).push(it); }
     seen.length = 0;
   }
   function blocked(it, dt) {
     if (it.wx === undefined) return false;
     const gx = Math.floor(it.wx / VCELL), gz = Math.floor(it.wz / VCELL), wide = 1.6 * TOY, clear = 1.5 * TOY;
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of near.get((gx + a) + "," + (gz + b)) || []) {
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of near.get(cellKey(gx + a, gz + b)) || NONE) {
       if (o === it || o.hx * it.hx + o.hz * it.hz < 0.5 || Math.abs(o.wy - it.wy) > 3) continue;   // oncoming, crossing, or on a bridge overhead
       if (o.hold > 0 && o.line !== it.line) continue;          // waiting at a corner to turn in behind this one
       const rx = o.wx - it.wx, rz = o.wz - it.wz, along = rx * it.hx + rz * it.hz;
@@ -5831,7 +5853,7 @@ function makeTraffic(map, scene, B) {
   // Is the start of a road taken? A car turning into it waits at the corner while one is still pulling away.
   function entryTaken(it, L, dir, d0) {
     const c = L.T.at(d0), gx = Math.floor(c[0] / VCELL), gz = Math.floor(c[1] / VCELL);
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of near.get((gx + a) + "," + (gz + b)) || [])
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of near.get(cellKey(gx + a, gz + b)) || NONE)
       if (o !== it && o.line === L && o.dir === dir && (o.d - d0) * dir < (it.r || 5) + o.r + 1.5 * TOY) return true;
     return false;
   }
@@ -5908,13 +5930,21 @@ function makeTraffic(map, scene, B) {
       const off = turnAtEnds ? L.lane * (L.deck ? it.side : it.side * it.dir) : L.lane;   // cars keep left; people pick a side
       x = c[0] + tz * off; z = c[1] - tx * off; let lift = 0;
       if (turnAtEnds && !L.deck) {
-        let r = roadAt(x, z);
-        if (r && !L.path && r.d < r.half + 1.3) {              // walking beside a road: step out past the kerb of whichever road is nearest
-          const push = r.half + 1.5 - r.d; x += r.nx * push; z += r.nz * push; r = roadAt(x, z);
-          if (r && r.d < r.half + 0.5) continue;               // still on a carriageway (a wide junction): sit this stretch out
+        // Worked out afresh every half metre walked, not every frame: kept as a step sideways, a lift, or "sit out".
+        const at = Math.round(it.d * 2) * 2 + (off > 0 ? 1 : 0);
+        if (it.kerbLine !== L || it.kerbAt !== at) {
+          it.kerbLine = L; it.kerbAt = at; it.kerbX = it.kerbZ = it.kerbLift = 0; it.kerbOut = false;
+          let r = roadAt(x, z), px = x, pz = z;
+          if (r && !L.path && r.d < r.half + 1.3) {            // walking beside a road: step out past the kerb of whichever road is nearest
+            const push = r.half + 1.5 - r.d; px += r.nx * push; pz += r.nz * push; r = roadAt(px, pz);
+            if (r && r.d < r.half + 0.5) it.kerbOut = true;    // still on a carriageway (a wide junction): sit this stretch out
+          }
+          if (isBuilt(px, pz) || isWater(px, pz)) it.kerbOut = true;   // gone indoors, or would be wading
+          if (r && r.d < r.half) it.kerbLift = r.y - L.base + 0.06;    // crossing: feet on the road surface, not in it
+          it.kerbX = px - x; it.kerbZ = pz - z;
         }
-        if (isBuilt(x, z) || isWater(x, z)) continue;          // gone indoors, or would be wading
-        if (r && r.d < r.half) lift = r.y - L.base + 0.06;     // crossing: feet on the road surface, not in it
+        if (it.kerbOut) continue;
+        x += it.kerbX; z += it.kerbZ; lift = it.kerbLift;
       }
       pos.set(x, (L.prof ? L.prof.at(it.d) - (L.deck ? 0.2 : 0.18) : 0) + L.base + lift + (L.prof ? 0 : groundAt(x, z)) + (g.model ? 0 : g.size[1] / 2), z);
       }
@@ -8232,7 +8262,7 @@ const SOUNDS = {
 // other levels with sliders; "Copy" gives the numbers to paste in here.
 // DROP_OFF is how quickly a sound fades as you move away from where it is made: 0 is not at all, and a bigger number
 // fades it sooner (the mixer has a slider for this too).
-let DROP_OFF = 1.3;
+let DROP_OFF = 0.8;
 const MIX = { master: 0.9, magpie: 0.45, kookaburra: 0.8, crow: 0.5, bats: 1, cicadas: 1, rain: 1, thunder: 1, mower: 0.3, blower: 0.35, traffic: 0.35, bell: 0.3, club: 1 };
 function makeSound(getState) {
   const chan = {};                                             // one fader per kind of sound
@@ -9539,6 +9569,14 @@ async function start(map, transit, flood) {
     for (const L of labs) { const on = keep.has(L); if (on !== L.on) { L.on = on; L.el.classList.toggle("on", on); } }
   }
 
+  // Instanced meshes with nobody in them this frame (a crowd off duty, walkers far from here) are hidden while the
+  // frame is drawn: an empty one still costs a draw call's worth of setting up, and there are a hundred of them.
+  const EMPTY = { list: [], seen: -1, hid: [] };
+  function hideEmpty() {
+    if (EMPTY.seen !== scene.children.length) { EMPTY.seen = scene.children.length; EMPTY.list.length = 0; scene.traverse(o => { if (o.isInstancedMesh) EMPTY.list.push(o); }); }
+    for (const m of EMPTY.list) if (m.visible && m.count === 0) { m.visible = false; EMPTY.hid.push(m); }
+  }
+  function showEmpty() { for (const m of EMPTY.hid) m.visible = true; EMPTY.hid.length = 0; }
   let queued = false, firstFrame = true;
   function invalidate() { if (!queued) { queued = true; requestAnimationFrame(render); } }
   function render() {
@@ -9636,6 +9674,7 @@ async function start(map, transit, flood) {
     RINGS.sync(!!FLOOD.on && FLOOD.rise > 0.15);           // everyone in a flotation ring while the water is up
     aimShadows(false);
     placeLabels();
+    hideEmpty();
     if (WATER.on && view.dist < 16000) {                       // the river's reflection: the scene mirrored in the water line
       const bg = scene.background, shadowsDue = renderer.shadowMap.needsUpdate;
       renderer.shadowMap.needsUpdate = false;
@@ -9665,6 +9704,7 @@ async function start(map, transit, flood) {
       quad.material = final;
       renderer.setRenderTarget(null); renderer.render(postScene, postCam);
     }
+    showEmpty();
     if (!firstFrame) pace(performance.now());
     if (firstFrame) { firstFrame = false; $("msg").classList.add("gone"); setTimeout(() => { if ($("msg").classList.contains("gone")) $("msg").style.display = "none"; }, 800); }
     if (SHOW_STATS) {                                          // ?stats: what the phone is really managing
