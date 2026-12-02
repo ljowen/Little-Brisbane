@@ -4357,8 +4357,8 @@ function makeTide(map, B, lift, offset) {
 // ---------- Riverfire ----------
 // A re-creation of Brisbane's river fireworks night: shells burst over barges moored between South
 // Bank and the Story Bridge, and a C-17 Globemaster flies low along the river through the city.
-// Every evening in the model, from 6 pm for half an hour (FIRE_FROM to FIRE_TO, in seconds after midnight).
-const FIRE_FROM = 18 * 3600, FIRE_TO = 18.5 * 3600;
+// Every evening in the model, from 6:30 pm for half an hour, once the sun is down (FIRE_FROM to FIRE_TO, in seconds after midnight).
+const FIRE_FROM = 18.5 * 3600, FIRE_TO = 19 * 3600;
 function makeRiverfire(map, scene, B, worldOf, wake) {
   let line = null;
   for (const pts of map.river || []) { const T = B.track(pts); if (!line || T.length > line.length) line = T; }
@@ -4419,7 +4419,7 @@ function makeRiverfire(map, scene, B, worldOf, wake) {
       }
       geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
       // The low pass: in along the river from upstream of South Bank, out past the Story Bridge, then round again
-      // 18 seconds later; the first a few seconds after six.
+      // 18 seconds later; the first a few seconds after it starts.
       const run = hi - lo + 5200, sp = 105, gone = ((t - FIRE_FROM - 3) % (run / sp + 18)) * sp;
       const dd = dir > 0 ? lo - 2600 + gone : hi + 2600 - gone;
       if (gone >= 0 && gone <= run && dd > 100 && dd < line.length - 100) {
@@ -9988,8 +9988,8 @@ async function start(map, transit, flood) {
   // A sheet of river-coloured water just above street level. It is only ever drawn inside the council's mapped
   // outline of the February 2022 flood, the widest of the three it has mapped (1974, 2011 and 2022); terrain heights
   // decide the order in which that outline fills. In the model it comes with the afternoon storm: the water starts to
-  // rise at a quarter to four, is all the way up an hour later, and drains away between 6 and 6:30 pm.
-  const FLOOD = { on: null, level: 0, rise: 0, mesh: null, tex: null, from: 15.75 * 3600, full: 16.75 * 3600, ebb: 18 * 3600, to: 18.5 * 3600 };
+  // rise at a quarter to four, is all the way up an hour later, and drains away between 5:30 and 6 pm, before Riverfire.
+  const FLOOD = { on: null, level: 0, rise: 0, mesh: null, tex: null, from: 15.75 * 3600, full: 16.75 * 3600, ebb: 17.5 * 3600, to: 18 * 3600 };
   if (flood && flood.meta && flood.meta.events && flood.meta.events.length) {
     try {
       const { cols, rows, events } = flood.meta, bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
@@ -10328,7 +10328,7 @@ async function start(map, transit, flood) {
   spot("golf", "Someone teeing off", () => { if (!golf) return null; const w = golf.near(view.tx, view.tz, clock.t); return w && [w[0], w[1]]; }, 300, () => hr() > 6 && hr() < 18.5);
   spot("bintruck", "A bin truck on its round", () => trucks ? trucks.near(view.tx, view.tz) : null, 300, () => hr() > 5.5 && hr() < 12);
   spot("bats", "Flying foxes heading out", () => bats && bats.out ? [view.tx, view.tz] : null, 9000);
-  // The flood: floodwater near the middle of the view, once it is well up (4 to 6 pm). Riverfire: on at 6 pm.
+  // The flood: floodwater near the middle of the view, once it is well up (about 4:20 to 5:45 pm). Riverfire: on from 6:30 pm.
   spot("flood", "The flood", () => { if (!FLOOD.wetAt || FLOOD.rise < 0.6) return null;
     for (const [dx, dz] of [[0, 0], [120, 0], [-120, 0], [0, 120], [0, -120], [240, 240], [-240, 240], [240, -240], [-240, -240]]) if (FLOOD.wetAt(view.tx + dx, view.tz + dz) && !isWater(view.tx + dx, view.tz + dz)) return [view.tx + dx, view.tz + dz];
     return null; }, 4000);
@@ -10423,7 +10423,7 @@ async function start(map, transit, flood) {
     "city at night": { at: [-27.4698, 153.0251], dist: 2200, pitch: 0.5, yaw: 0.6, hour: 20.5 },
     storm: { at: [-27.47, 153.0], dist: 3200, pitch: 0.4, yaw: 1.2, hour: 15.9 },
     flood: { at: [-27.545, 153.005], dist: 2500, pitch: 0.5, yaw: 0.6, hour: 17 },   // Rocklea, nearly all of it under water
-    Riverfire: { where: () => riverfire && riverfire.centre, dist: 2900, pitch: 0.42, yaw: 0.85, hour: 18.25 },
+    Riverfire: { where: () => riverfire && riverfire.centre, dist: 2900, pitch: 0.42, yaw: 0.85, hour: 18.75 },
     "Story Bridge": { at: [-27.4637, 153.0357], dist: 520, pitch: 0.45, yaw: 0.9, hour: 10 },
     "South Bank": { at: [-27.4765, 153.0215], dist: 420, pitch: 0.55, yaw: 0.4, hour: 11 },
     "Victoria Bridge": { at: [-27.4722, 153.0199], dist: 450, pitch: 0.5, yaw: 5.2, hour: 10 },

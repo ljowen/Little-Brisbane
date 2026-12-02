@@ -19,8 +19,8 @@
   Story Bridge model; decorative cars and walkers.
 - The flood: every afternoon the storm brings one. From a quarter to four the water fills Brisbane City
   Council's mapped outline of the February 2022 flood (the widest of the three it has mapped: 1974, 2011
-  and 2022), rising lowest ground first; it is all the way up an hour later and drains away between 6 and
-  6:30 pm. A picture of what happened, not a flood model, and the timing is invented. While the water is
+  and 2022), rising lowest ground first; it is all the way up an hour later and drains away between 5:30
+  and 6 pm. A picture of what happened, not a flood model, and the timing is invented. While the water is
   up, every person and animal wears a red and white flotation ring and tinnies and stand-up
   paddleboards wander the floodwater, turning at its edges (invented, for fun).
 - Greater Brisbane: the map runs from Mt Coot-tha to the Port of Brisbane and from the
@@ -51,7 +51,7 @@
   forage and (in swooping season) chase cyclists with cable-tied helmets, kookaburras laughing from
   low branches at dawn and dusk, possums out from dusk to dawn up in the park and backyard trees and
   walking the wires between the street poles, a State of Origin match
-  (Queensland against New South Wales) under lights at Suncorp Stadium, and Riverfire every evening from 6 pm for half an hour, with fireworks and a low
+  (Queensland against New South Wales) under lights at Suncorp Stadium, and Riverfire every evening from 6:30 pm for half an hour, with fireworks and a low
   C-17 pass. Public art (OpenStreetMap, council data and Wikipedia's list) and heritage places
   (Wikipedia's Heritage of Brisbane category) are marked.
 - More local life: soccer, tennis and lawn bowls on the real pitches, courts and greens
