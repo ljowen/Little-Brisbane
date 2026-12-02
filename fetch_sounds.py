@@ -34,7 +34,7 @@ SOUNDS = [
     ("crow-1", "call", 14, "https://xeno-canto.org/939646/download", "XC939646 Torresian Crow, South Stradbroke Island", "CC BY-NC-SA 4.0", "Richard White"),
     ("raven-1", "verbatim", 0, "https://xeno-canto.org/595979/download", "XC595979 Australian Raven, Sturt National Park", "CC BY-NC-ND 4.0", "Marc Anderson"),
     # Pixabay serves no direct link, so this one is committed to sounds_src/cheer.mp3 and never downloaded.
-    ("cheer", "cheer", 15, "https://pixabay.com/sound-effects/people-crowd-cheering-379666/", "People crowd cheering", "Pixabay Content License", "Pixabay"),
+    ("cheer", "loop", 14, "https://pixabay.com/sound-effects/people-crowd-cheering-379666/", "People crowd cheering", "Pixabay Content License", "Pixabay"),
     ("thunder-3", "thunder", 12, C + "1/13/Booming_Thunder_2023-10-09_2-07-34_am.ogg", "Booming Thunder 2023-10-09 2-07-34 am.ogg", "CC BY-SA 4.0", "KTerPalmers"),
 ]
 # Recordings that are not on Commons: the file type of the download, and the page to credit.
