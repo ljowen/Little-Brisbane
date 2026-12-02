@@ -215,6 +215,7 @@
     <button class="chip ico" id="labelsBtn" aria-pressed="false" aria-label="Labels" title="Labels"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-yellow" d="M4 4h7l9.2 9.2a1.6 1.6 0 0 1 0 2.3l-5.7 5.7a1.6 1.6 0 0 1-2.3 0L4 11Z"/><circle class="i-cream" cx="8" cy="8" r="1.7"/></svg></button>
     <button class="chip ico" id="soundBtn" aria-pressed="false" aria-label="Sound" title="Sound"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" d="M3.5 9.2h3.8L12 5v14l-4.7-4.2H3.5Z"/><g class="on" fill="none"><path d="M15.2 9.2q1.9 2.8 0 5.6"/><path d="M17.8 6.6q3.9 5.4 0 10.8"/></g><g class="off" fill="none"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></g></svg></button>
     <button class="chip ico wide" id="spotBtn" aria-label="Spotter's guide" title="Spotter's guide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect class="i-cream" x="4" y="3.2" width="16" height="18" rx="2.6"/><rect class="i-orange" x="8.4" y="1.8" width="7.2" height="3.4" rx="1.2"/><path fill="none" stroke="#3a9a4e" stroke-width="2" d="M7 9.6l1.4 1.4 2.4-2.6M7 15.6l1.4 1.4 2.4-2.6"/><path fill="none" d="M13 10h4M13 16h4"/></svg><span id="spotN">0</span></button>
+    <button class="chip ico" id="respawnBtn" aria-label="Respawn at Hungry Jack's" title="Respawn at Hungry Jack's"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" d="M3.5 10.6a8.5 6.4 0 0 1 17 0Z"/><path fill="#6ab04c" d="M3 13.2l2.4-1.6 2.3 1.4 2.2-1.4 2.1 1.4 2.2-1.4 2.2 1.4 2.4-1.4 2.2 1.6Z"/><rect fill="#7a4a2a" x="3.4" y="13.6" width="17.2" height="2.6" rx="1.2"/><path class="i-orange" d="M4 17.2h16a.6.6 0 0 1 .5.9 3 3 0 0 1-2.6 1.6H6.1a3 3 0 0 1-2.6-1.6.6.6 0 0 1 .5-.9Z"/></svg></button>
     <button class="chip ico" id="reset" aria-label="Back to the start" title="Back to the start"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-cream" d="M5.8 10.6V20h12.4v-9.4"/><path class="i-orange" d="M3 11.6 12 3.8l9 7.8-2 .1L12 5.9 5 11.7Z"/><path class="i-blue" d="M10.2 20v-5.2h3.6V20"/></svg></button>
     <button class="chip ico" id="aboutBtn" aria-label="Credits" title="Credits"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><circle class="i-blue" cx="12" cy="12" r="9"/><path fill="none" stroke="#fffaf0" stroke-width="2.6" d="M12 11v6"/><circle fill="#fffaf0" stroke="none" cx="12" cy="7.4" r="1.6"/></svg></button>
   </div>
@@ -4007,6 +4008,127 @@ function makeStreets(map, scene, B, addChunked) {
         }
       for (const [m, n] of [[poles, nPole], [posts, nPost], [heads, nHead], [glows, nHead], [wires, nWire]]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
       if (glows.instanceColor) glows.instanceColor.needsUpdate = true;
+    },
+  };
+}
+
+// ---------- Hungry Jack's ----------
+// A Hungry Jack's shopfront in the Queen Street Mall, by the corner of Albert Street, with a knot of goths hanging
+// about outside it all day and all night, as they always have. The shopfront is drawn, not mapped: it is stuck to the
+// face of whichever building stands on the mall there. The goths are invented. respawn: where the camera goes when
+// the burger button is pressed, [x, z, yaw].
+function makeHungryJacks(map, scene, worldOf) {
+  const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U;
+  const p0 = worldOf(-27.46963, 153.02545);
+  if (Math.abs(p0[0]) > W / 2 || Math.abs(p0[1]) > H / 2) return null;
+  // Which way the mall runs: the nearest mapped line of any kind (the mall is a footway).
+  let best = 40 * 40, tx = 0.75, tz = -0.66, mx = p0[0], mz = p0[1];
+  for (const [, , pts] of map.roads || []) {
+    for (let i = 0; i + 3 < pts.length; i += 2) {
+      const ax = pts[i] * U - W / 2, az = H / 2 - pts[i + 1] * U, bx = pts[i + 2] * U - W / 2, bz = H / 2 - pts[i + 3] * U;
+      if (Math.abs(ax - p0[0]) > 300 || Math.abs(az - p0[1]) > 300) continue;
+      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz; if (l2 < 25) continue;
+      const t = Math.min(1, Math.max(0, ((p0[0] - ax) * dx + (p0[1] - az) * dz) / l2)), x = ax + dx * t, z = az + dz * t, d2 = (x - p0[0]) ** 2 + (z - p0[1]) ** 2;
+      if (d2 < best && Math.abs(dx * 0.75 - dz * 0.66) / Math.sqrt(l2) > 0.8) { best = d2; const l = Math.sqrt(l2); tx = dx / l; tz = dz / l; mx = x; mz = z; }   // only lines running along the mall
+    }
+  }
+  if (tx < 0) { tx = -tx; tz = -tz; }
+  // The shop is on the north side if there is a building there, else the south. ox, oz: out of the shop, into the mall.
+  const face = sgn => { for (let d = 2; d <= 24; d += 0.5) if (isBuilt(mx + tz * sgn * d, mz - tx * sgn * d)) return d; return 0; };
+  let sgn = 1, d = face(1);                                    // (tz, -tx) points north of the mall's line
+  if (!d) { sgn = -1; d = face(-1); }
+  if (!d) { d = 6; sgn = 1; }
+  const nx = tz * sgn, nz = -tx * sgn, ox = -nx, oz = -nz;
+  const fx = mx + nx * (d - 0.4), fz = mz + nz * (d - 0.4), turn = Math.atan2(ox, oz);
+  const group = new THREE.Group(); group.position.set(fx, groundAt(fx, fz), fz); group.rotation.y = turn; scene.add(group);
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+
+  // The shopfront, in metres: local +z is out into the mall, +x along it. A deep block so no gap shows if the
+  // building's real wall stands further back.
+  const red = "#c8102e", k = Kit();
+  k.box(0, 2.4, -2.2, 14, 4.8, 4.4, "#8e1020");                 // the shop's walls, under the building's own
+  k.box(0, 0.12, 0.05, 13, 0.24, 0.3, "#3a2a24");                  // kerb under the windows
+  for (const x of [-6.5, -2.2, 2.2, 6.5]) k.box(x, 1.6, 0.06, 0.3, 3.2, 0.32, red);   // mullions
+  k.box(0, 3.25, 0.1, 13.4, 0.3, 0.4, red);
+  k.box(0, 4.0, 0.25, 14, 1.3, 0.5, red);                          // the fascia the sign hangs on
+  k.box(0, 3.15, 1.0, 13.6, 0.18, 1.9, "#f28c28").box(0, 3.0, 1.92, 13.6, 0.3, 0.08, "#f6b04a");   // an orange awning
+  for (const x of [-4.5, 3.8]) {                                   // tables out the front, with two stools each
+    k.limb(V(x, 0, 4.2), V(x, 0.75, 4.2), 0.08, 0.06, "#6d7178", 5).add(new THREE.CylinderGeometry(0.45, 0.45, 0.06, 10).translate(x, 0.78, 4.2), "#e9e4dc");
+    for (const s of [-0.85, 0.85]) k.limb(V(x + s, 0, 4.2), V(x + s, 0.5, 4.2), 0.06, 0.05, "#6d7178", 4).add(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 8).translate(x + s, 0.5, 4.2), red);
+  }
+  k.limb(V(6.2, 0, 2.6), V(6.2, 1.0, 2.6), 0.3, 0.33, "#2f5d3a", 8);   // a bin
+  const shop = new THREE.Mesh(k.done(), mat); shop.castShadow = true; shop.receiveShadow = true; group.add(shop);
+  // The windows: dark by day, lit warm after dark.
+  const glassMat = new THREE.MeshLambertMaterial({ color: "#2c3a48" });
+  for (const [x, w] of [[-4.35, 4.0], [4.35, 4.0], [0, 4.1]]) {
+    const g = new THREE.Mesh(new THREE.BoxGeometry(w, 2.9, 0.1), glassMat); g.position.set(x, 1.7, 0.02); group.add(g);
+  }
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.4, 0.06), new THREE.MeshLambertMaterial({ color: "#7b1622" })); door.position.set(0, 1.44, 0.1); group.add(door);
+  // The sign: a bun cut in half with the name in the middle. Drawn on a canvas; it glows a little after dark.
+  const cv = document.createElement("canvas"); cv.width = 512; cv.height = 128;
+  const x = cv.getContext("2d");
+  x.fillStyle = red; x.fillRect(0, 0, 512, 128);
+  x.fillStyle = "#f39a2b";
+  x.beginPath(); x.ellipse(256, 46, 230, 40, 0, Math.PI, 0); x.closePath(); x.fill();         // top of the bun
+  x.beginPath(); x.ellipse(256, 82, 230, 34, 0, 0, Math.PI); x.closePath(); x.fill();          // bottom of the bun
+  x.fillStyle = "#f4e3b8"; for (const [sx, sy] of [[180, 22], [230, 14], [290, 16], [340, 24], [140, 32], [380, 34]]) { x.beginPath(); x.ellipse(sx, sy, 6, 3, 0.4, 0, 7); x.fill(); }   // sesame seeds
+  x.fillStyle = "#1f4ea3"; x.fillRect(26, 46, 460, 36);
+  x.fillStyle = "#ffffff"; x.font = "bold 34px Arial Black, Arial, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("HUNGRY JACK'S", 256, 65);
+  const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
+  const signMat = new THREE.MeshLambertMaterial({ map: tex, emissiveMap: tex });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 2), signMat); sign.position.set(0, 4.0, 0.52); group.add(sign);
+
+  // The goths, in the walkers' model units: black from boots to collar, pale, one or two with a splash of purple or red.
+  const PALE = "#f2e3dc", INK = "#141218";
+  const goth = (o) => {
+    const g = Kit(), coat = o.coat || INK;
+    for (const z of [0.34, -0.34]) {                              // skinny black jeans and big platform boots
+      g.limb(V(0, 2.1, z), V(0, 0.55, z), 0.3, 0.24, "#1d1b22", 5);
+      g.box(0.15, 0.3, z, 1.0, 0.6, 0.55, "#0c0b0e").box(0.2, 0.06, z, 1.1, 0.14, 0.62, "#2a282e");   // the thick sole
+    }
+    if (o.long) g.add(new THREE.CylinderGeometry(0.66, 1.0, 2.9, 8, 1, true).translate(0, 2.4, 0), coat);   // a long coat, to the knees
+    g.limb(V(0, 2.0, 0), V(0, 3.75, 0), 0.6, 0.7, coat, 6);
+    if (o.corset) g.box(0.5, 2.85, 0, 0.3, 1.1, 0.7, o.corset);  // a corset or a band shirt showing where the coat is open
+    g.box(0.48, 2.05, 0, 0.36, 0.12, 0.95, "#b8bcc4");              // a studded belt
+    const arm = (z, hand) => { const el = V(0.15, 2.95, z * 1.05); g.limb(V(0, 3.6, z), el, 0.22, 0.2, coat, 4).limb(el, hand, 0.2, 0.17, coat, 4).blob(hand.x, hand.y, hand.z, 0.17, 1, PALE, 0); };
+    if (o.pose === "crossed") { arm(0.85, V(0.75, 3.1, -0.35)); arm(-0.85, V(0.7, 3.25, 0.35)); }
+    else if (o.pose === "cup") {
+      arm(0.85, V(0.1, 2.25, 0.95));
+      arm(-0.85, V(0.85, 3.25, -0.3));
+      g.add(new THREE.CylinderGeometry(0.2, 0.15, 0.6, 8).translate(0.9, 3.55, -0.3), "#c8102e").add(new THREE.CylinderGeometry(0.21, 0.21, 0.06, 8).translate(0.9, 3.88, -0.3), "#f4f4f2")
+       .limb(V(0.9, 3.9, -0.3), V(0.8, 4.4, -0.25), 0.03, 0.03, "#f4f4f2", 3);                             // a Hungry Jack's thickshake
+    } else if (o.pose === "parasol") {
+      arm(0.85, V(0.1, 2.25, 0.95));
+      arm(-0.85, V(0.6, 3.4, -0.45));
+      g.limb(V(0.6, 3.0, -0.45), V(0.6, 6.0, -0.45), 0.05, 0.05, "#2a282e", 4).add(new THREE.ConeGeometry(1.9, 0.9, 10, 1, true).translate(0.6, 6.0, -0.45), "#1a1620");   // a black lace parasol
+    } else { arm(0.85, V(0.05, 2.3, 0.95)); arm(-0.85, V(0.05, 2.3, -0.95)); }   // hands in pockets
+    g.blob(0, 4.3, 0, 0.5, 1, PALE, 1);
+    g.box(0.46, 4.08, 0, 0.06, 0.07, 0.22, "#1a0f1c");             // black lipstick
+    for (const z of [-0.17, 0.17]) g.box(0.44, 4.38, z, 0.06, 0.1, 0.14, "#1a0f1c");   // eyeliner
+    mullet(g, 0, 4.3, 0, 0.5, o.hair);
+    return g.done();
+  };
+  const GOTHS = [                                                  // [along, out, facing (radians, 0 = along +x), look]
+    [-1.6, 3.4, 0.2, { hair: "#0d0b10", long: true, pose: "crossed" }],
+    [0.4, 4.8, -2.0, { hair: "#5b2a86", corset: "#6b2c91", pose: "cup" }],
+    [1.4, 3.0, 2.6, { hair: "#0d0b10", long: true, pose: "parasol", corset: "#7a1020" }],
+    [-0.4, 2.2, 1.2, { hair: "#8b1426", pose: "pockets" }],
+    [5.2, 0.8, Math.PI / 2, { hair: "#e8e4f0", long: true, pose: "crossed" }],   // leaning on the window, bleached
+  ];
+  const goths = [];
+  for (const [along, out, dir, look] of GOTHS) {
+    const m = new THREE.Mesh(goth(look), mat);
+    m.scale.setScalar(PERSON); m.position.set(along, 0, out); m.rotation.y = dir; m.castShadow = true;
+    group.add(m); goths.push(m);
+  }
+  const at = [fx + ox * 3.5, fz + oz * 3.5];
+  return {
+    group, goths: goths.length, at, turn,
+    respawn: [fx + ox * 4 + tx * 2, fz + oz * 4 + tz * 2, turn - 1.35],   // looking along the mall at the shop and the goths
+    label: [at[0], at[1], "sight", "Hungry Jack's · Queen Street Mall"],
+    update(night) {
+      glassMat.color.set(night > 0.4 ? "#3a2c1c" : "#2c3a48"); glassMat.emissive.setRGB(1.0 * night, 0.78 * night, 0.45 * night);
+      signMat.emissive.setScalar(0.8 * night);
     },
   };
 }
@@ -9054,7 +9176,7 @@ async function start(map, transit, flood) {
     try { koalas = makeKoalas(spots, scene); } catch (e) { broke("No koalas", e); }
   }
   await loadStep("Waking everyone up…");
-  let air = null, sights = null, markers = null, riverfire = null, leisure = null, origin = null, streets = null, eggs = null;
+  let air = null, sights = null, markers = null, riverfire = null, leisure = null, origin = null, streets = null, eggs = null, hungry = null;
   let traffic = null, bats = null;
   try { traffic = makeTraffic(map, scene, B); } catch (e) { broke("No traffic", e); }
   let fleet = null;
@@ -9678,6 +9800,7 @@ async function start(map, transit, flood) {
     });
   }
   if (DETAIL) { try { eggs = makeEggs(map, scene, B, worldOf, story); } catch (e) { broke("No local legends", e); } }
+  try { hungry = makeHungryJacks(map, scene, worldOf); if (hungry) labelled.push(hungry.label); } catch (e) { broke("No Hungry Jack's", e); }
   const labs = labelled.map(([x, z, kind, name]) => {
     const el = document.createElement("div"); el.className = "lab " + kind; el.textContent = name;
     $("labels").appendChild(el);
@@ -9767,6 +9890,7 @@ async function start(map, transit, flood) {
     if (cranes) cranes.update(wallNow, night);
     if (regattas && regattas.update(view, clock.t, wallNow) && !clock.playing) invalidate();
     if (eggs) eggs.update(view, night, clock.t);
+    if (hungry) hungry.update(night);
     if (litter) litter.update(view);
     if (nightlife && nightlife.update(view, clock.t, wallNow, night) && !clock.playing) invalidate();
     partyU.value = nightlife ? nightlife.crowd(clock.t / 3600) : 0; beatU.value = wallNow * BPM / 60;   // the party windows
@@ -10215,6 +10339,7 @@ async function start(map, transit, flood) {
   spot("cliffs", "Climbers on the Kangaroo Point cliffs", ll(-27.4772, 153.0345), 700);
   spot("giant", "A Nephilim", ll(-27.4975, 153.0131), 700, () => hr() < 4.5 || hr() > 23);
   spot("meal", "A succulent Chinese meal", eggs && eggs.meal, 600);
+  spot("goths", "Goths outside Hungry Jack's", hungry && hungry.at, 400);
   spot("sundae", "A strawberry sundae", ll(-27.4500, 153.0335), 700);
   spot("masts", "The masts on Mt Coot-tha", ll(-27.4653, 152.9463), 2500);
   spot("xxxx", "The XXXX brewery", ll(-27.4674, 153.0052));
@@ -10255,6 +10380,15 @@ async function start(map, transit, flood) {
     }
   }, 600);
 
+  // Respawn: glide to the goths outside Hungry Jack's in the Queen Street Mall, wherever you are.
+  if (hungry) $("respawnBtn").onclick = () => {
+    letGo(); stopMotion();
+    const [x, z, yaw] = hungry.respawn, to = { tx: x, tz: z, dist: 20, pitch: 0.35, yaw: view.yaw + ((((yaw - view.yaw) % 6.2832) + 9.4248) % 6.2832 - 3.1416) };
+    ease = { t0: performance.now(), from: { tx: view.tx, tz: view.tz, dist: view.dist, pitch: view.pitch, yaw: view.yaw }, to };
+    requestAnimationFrame(animate);
+    showPlaque("Respawned", "Hungry Jack's, Queen Street Mall", 3500);
+  };
+  else $("respawnBtn").hidden = true;
   $("reset").onclick = () => {                                 // glide home rather than jump
     letGo(); stopMotion();
     const to = Object.assign({}, HOME); to.yaw = view.yaw + ((((HOME.yaw - view.yaw) % 6.2832) + 9.4248) % 6.2832 - 3.1416);   // the short way round
@@ -10294,6 +10428,7 @@ async function start(map, transit, flood) {
     ["Riverstage gig", DETAIL, events && events.gig && events.gig.spots.length], ["King George Square rally", DETAIL, events && events.rally && events.rally.spots.length],
     ["Ekka rides", DETAIL, events && events.ekka && events.ekka.rides.length], ["helicopters, planes and flocks", true, sky && 1],
     ["bin trucks", DETAIL && !!(map.bins && map.bins.grid), trucks && trucks.streets],
+    ["Hungry Jack's and the goths", true, hungry && hungry.goths],
     ["flying foxes", false, bats && 1],                        // needs floating-point textures, which some browsers lack
   ];
   const health = () => {
@@ -10349,6 +10484,8 @@ async function start(map, transit, flood) {
     playground: { where: () => clubs && near(clubs.playgrounds), dist: 45, pitch: 0.9, hour: 9.5 },
     barbecue: { where: () => clubs && near(clubs.bbqs), dist: 40, pitch: 1.0, hour: 12.2 },
     "bin trucks": { where: () => trucks && trucks.somewhere, dist: 400, pitch: 0.7, yaw: 0.6, hour: 8 },
+    "Hungry Jack's": { where: () => hungry && hungry.respawn, dist: 20, pitch: 0.35, hour: 12 },
+    "Hungry Jack's at night": { where: () => hungry && hungry.respawn, dist: 20, pitch: 0.35, hour: 21 },
     "police helicopter": { at: [-27.4685, 153.0240], dist: 700, pitch: 0.35, yaw: 0.6, hour: 12.5 },
   };
   const goto = name => {
@@ -10363,7 +10500,7 @@ async function start(map, transit, flood) {
     invalidate();
     return { x, z, hour };
   };
-  window.tinyBrisbane = { labels: { all: labs, show: showLabels }, golf, blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, watch, takeOver, letGo, steer, drive, marker },
+  window.tinyBrisbane = { labels: { all: labs, show: showLabels }, golf, blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, hungry, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, watch, takeOver, letGo, steer, drive, marker },
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
