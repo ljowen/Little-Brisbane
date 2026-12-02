@@ -152,8 +152,8 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   over with an ibis in it, and a timber plinth with a brass plaque (all invented). The Spotted chip opens a guide to twenty-five things to find,
   ticked off as you zoom in on them and kept on the device.
 - Taking control: tap a walker (a pig in blue or a heeler among them), a car, a police car, ambulance or fire engine, a cyclist, a scooter, a dog, a koala or one of
-  the ibises, brush turkeys, bearded dragons, magpies, kookaburras, possums and crows to steer it yourself, with the
-  arrow keys or WASD or the pad on screen. It can go anywhere outdoors and dry, up the ramps and over the bridges;
+  the ibises, brush turkeys, bearded dragons, magpies, kookaburras, possums and crows to follow it as it goes about
+  its business; press a movement key (the arrow keys or WASD, or the pad on screen) to take it over and steer it yourself. It can go anywhere outdoors and dry, up the ramps and over the bridges;
   Space flies the magpies, kookaburras and crows over the rooftops. Let go hands it back: a vehicle near a road
   rejoins the traffic (or stays parked where it was left), a walker carries on along the nearest footpath (or stands
   where it was left), a bird finds the nearest tree, and a dog or koala potters
