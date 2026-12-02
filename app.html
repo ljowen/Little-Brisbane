@@ -113,6 +113,7 @@
   #floodCard { display: none; pointer-events: auto; background: var(--chip); border: 1px solid #2f78d9; border-radius: 22px;
                padding: 8px 10px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   #floodCard .row { margin-bottom: 6px; }
+  #floodNote { font-size: 11.5px; color: var(--muted); padding: 0 4px; }
   #floodCard .chip { min-height: 34px; padding: 4px 12px; background: transparent; }
   #floodCard .chip[aria-pressed="true"] { border-color: #2f78d9; box-shadow: inset 0 0 0 1px #2f78d9; }
   #drive { display: none; grid-template-columns: 1fr auto; align-items: center; gap: 8px; pointer-events: auto; background: var(--chip);
@@ -186,7 +187,7 @@
 <div id="wx" title="The model's weather: the same day, every day"></div>
 <div id="stats"></div>
 <div id="bar">
-  <div id="floodCard"><div class="row" id="floodChips"></div></div>
+  <div id="floodCard"><div class="row" id="floodChips"></div><div id="floodNote">Flood based on Brisbane City Council flood outlines. Not advice.</div></div>
   <div id="fireCard"><span><b>Riverfire.</b> Fireworks from barges on the river, and a low pass by an Air Force C-17 Globemaster. A re-creation, not live.</span><button class="chip" id="fireStop">Stop</button></div>
   <div id="plaque" role="status" aria-live="polite"></div>
   <div id="drive"><b id="driveName"></b>
@@ -217,6 +218,7 @@
 </dialog>
 <dialog id="about">
   <h2>Credits</h2>
+  <p>Arrow keys or WASD steer what you tap. Slow? Add <b>?detail=low</b> to the address.</p>
   <ul>
     <li>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL</li>
     <li>Timetable © State of Queensland (<a href="https://translink.com.au/about-translink/open-data">Translink</a>), CC BY 4.0</li>
