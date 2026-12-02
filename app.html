@@ -8615,18 +8615,18 @@ async function start(map, transit, flood) {
   // air, and Let go hands it back to the model. Timetable vehicles keep to their timetable, so a tap follows them instead.
   // Speeds are in metres a second (cars, like the traffic, a little quicker than real); turn in radians a second.
   const STEER = {
-    car: { max: 26, acc: 9, turn: 1.3, wheels: true, base: 0.2, cam: 300 },
-    siren: { max: 32, acc: 11, turn: 1.3, wheels: true, base: 0.2, cam: 320 },
-    bike: { max: 9, acc: 4, turn: 1.8, wheels: true, base: 0.12, cam: 160 },
-    scooter: { max: 7, acc: 4, turn: 2, wheels: true, base: 0.11, cam: 160 },
-    dog: { max: 9, acc: 14, turn: 4, base: 0.05, cam: 110 },
-    koala: { max: 2.5, acc: 4, turn: 2.5, base: 0, cam: 80 },
+    car: { max: 26, acc: 9, turn: 1.3, wheels: true, base: 0.2, cam: 110 },
+    siren: { max: 32, acc: 11, turn: 1.3, wheels: true, base: 0.2, cam: 130 },
+    bike: { max: 9, acc: 4, turn: 1.8, wheels: true, base: 0.12, cam: 70 },
+    scooter: { max: 7, acc: 4, turn: 2, wheels: true, base: 0.11, cam: 70 },
+    dog: { max: 9, acc: 14, turn: 4, base: 0.05, cam: 55 },
+    koala: { max: 2.5, acc: 4, turn: 2.5, base: 0, cam: 45 },
   };
   const ANIMALS = {                                            // what to call it, top speed, and whether it flies
     ibis: ["an ibis", 4], turkey: ["a brush turkey", 6], dragon: ["a bearded dragon", 3], magpie: ["a magpie", 4.5, true],
     kookaburra: ["a kookaburra", 4, true], possum: ["a possum", 4], crow: ["a crow", 4.5, true],
   };
-  for (const name in ANIMALS) { const [, max, fly] = ANIMALS[name]; STEER[name] = { max, acc: max * 3, turn: 3.5, base: 0.05, cam: 90, fly, flyMax: 14 }; }
+  for (const name in ANIMALS) { const [, max, fly] = ANIMALS[name]; STEER[name] = { max, acc: max * 3, turn: 3.5, base: 0.05, cam: 50, fly, flyMax: 14 }; }
   const SIREN_WORDS = ["a police car", "a police car", "a police car", "a police car", "an ambulance", "an ambulance", "a fire engine", "a fire engine"];
   const drive = { D: null, keys: new Set(), last: 0, settle: false, cam: 0, release: null };
   // Where it can go: the height to stand at (x, z), or null if the way is blocked (a wall, the river, the edge of the map).
@@ -8661,9 +8661,11 @@ async function start(map, transit, flood) {
     if (K.fly && D.air <= 0.3 && D.air > 0) D.air = 0;
     D.y = y < D.y - 1 && !(K.fly && D.air > 0.3) ? Math.max(y, D.y - 9 * dt) : y;   // climbing down from a tree, say
     D.stride += Math.abs(D.v) * dt;
-    // The camera follows close behind, swinging round as it turns.
-    const f = 1 - Math.exp(-dt * 5);
-    view.tx += (D.x - view.tx) * f; view.tz += (D.z - view.tz) * f;
+    // The camera follows close behind, swinging round as it turns, looking at a spot a little short of it so that it
+    // shows above the controls, and circling at its height (up a tree, on a bridge, in the air) rather than the ground's.
+    const f = 1 - Math.exp(-dt * 5), short = view.dist * 0.2 * Math.cos(view.pitch);
+    view.tx += (D.x + Math.sin(view.yaw) * short - view.tx) * f; view.tz += (D.z + Math.cos(view.yaw) * short - view.tz) * f;
+    drive.lift = Math.max(0, D.y - groundAt(view.tx, view.tz));
     if (D.v > 0.5) { const want = Math.atan2(-Math.cos(D.head), Math.sin(D.head)), d = ((want - view.yaw) % 6.2832 + 9.4248) % 6.2832 - 3.1416; view.yaw += d * (1 - Math.exp(-dt * 1.6)); }
     if (drive.settle) {                                        // closing in when first taken
       view.dist += (drive.cam - view.dist) * f; view.pitch += (0.5 - view.pitch) * f;
@@ -8859,7 +8861,7 @@ async function start(map, transit, flood) {
     camera.near = Math.max(1.5, view.dist * 0.12); camera.far = view.dist * 3 + 14000;
     scene.fog.near = view.dist * 1.6 + 500; scene.fog.far = view.dist * 6 + 3000;   // thick enough to hide the far edge of the view
     camera.far = Math.max(camera.far, scene.fog.far * 1.05);
-    const gy = groundAt(view.tx, view.tz);                     // orbit the ground you are looking at, hill or valley
+    const gy = groundAt(view.tx, view.tz) + (drive.D ? drive.lift || 0 : 0);   // orbit the ground you are looking at, hill or valley
     view.gy = view.gy === undefined ? gy : view.gy + (gy - view.gy) * 0.2;
     if (Math.abs(gy - view.gy) > 0.5) invalidate();
     camera.position.y += view.gy;
