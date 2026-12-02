@@ -150,7 +150,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   South Bank; soft pools of lamplight; lights, crowds, boats and mowers come and go a few at a time instead
   of on the hour; shadows swing from sun to moon through twilight; softer light at midday; faded shopfront
   colours; distance haze. Full stadiums at Suncorp and the Gabba with Mexican waves, now and then a bin knocked
-  over with an ibis in it, and a timber plinth with a brass plaque (all invented). The Spotted chip opens a guide to twenty-five things to find,
+  over with an ibis in it, and a timber plinth with a brass plaque (all invented). The Spotted chip opens a guide to twenty-six things to find,
   ticked off as you zoom in on them and kept on the device.
 - Taking control: tap a walker (a pig in blue or a heeler among them), a car, a police car, ambulance or fire engine, a cyclist, a scooter, a dog, a koala or one of
   the ibises, brush turkeys, bearded dragons, magpies, kookaburras, possums and crows to follow it as it goes about
