@@ -8257,9 +8257,8 @@ function makeBinTrucks(map, scene, B) {
 // dawn, kookaburras laugh at dawn and dusk, crows caw through the day (most in the morning), cicadas buzz through the heat of
 // the day (and stop for the storm), the flying foxes squabble as they leave the roost, and thunder
 // follows the lightning at the speed of sound; a mower drones from the nearest backyard being mown. The dance music thumping out of the Valley and West End
-// after 7 pm, the rock band at the Riverstage in the evening, the crowds at Suncorp Stadium and the Gabba (a murmur that
-// roars when the home side scores), the leaf blower whining on the nearest driveway, the bells of passing bikes and
-// scooters and the engine of whatever you are driving (the traffic itself is silent) are made in the browser, all kept quiet; the music is heard only close to the party or the stage.
+// after 7 pm, the rock band at the Riverstage in the evening, the leaf blower whining on the nearest driveway, the bells of passing bikes and
+// scooters and the engine of whatever you are driving (the traffic itself is silent) are made in the browser (the stadium crowds are a recording, looped), all kept quiet; the music is heard only close to the party or the stage.
 const SOUNDS = {
   magpie: ["sounds/magpie-1.mp3", "sounds/magpie-2.mp3"],
   kookaburra: ["sounds/kookaburra-1.mp3", "sounds/kookaburra-2.mp3", "sounds/kookaburra-3.mp3"],
@@ -8328,20 +8327,12 @@ function makeSound(getState) {
       eng.start(); hiss.start(0, Math.random()); rotor.start();
       beds.engine = { at, out, eng, lp, eg, bp, hg, rg };
     }
-    // The stadiums: a crowd for each, made from noise. Four bands of it in the range of voices, each swelling and
-    // fading on its own wobble, under a lowpass that takes off the hiss, make the murmur of thousands of voices;
-    // when the home side scores, a recorded cheer roars over it.
+    // The stadiums: the recorded crowd (sounds/cheer.mp3), looped, for each; nothing else.
     beds.stadiums = [0, 1, 2].map(() => {                       // Suncorp, the Gabba, and one for the sound test
       const at = placed(0, 0, 0, 0.3, 250, "stadium"), out = ctx.createGain(); out.gain.value = 0; out.connect(at);
-      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1300; lp.Q.value = 0.5; lp.connect(out);
-      for (const [f, q, level, rate, depth] of [[240, 1.6, 0.8, 0.37, 0.3], [480, 2.2, 0.7, 0.61, 0.35], [820, 2.6, 0.5, 0.29, 0.3], [1250, 3, 0.3, 0.83, 0.2]]) {
-        const n = ctx.createBufferSource(); n.buffer = noise; n.loop = true;
-        const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = q;
-        const g = ctx.createGain(); g.gain.value = level;
-        const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = rate * (0.8 + Math.random() * 0.4); lg.gain.value = depth * level;
-        lfo.connect(lg); lg.connect(g.gain); n.connect(bp); bp.connect(g); g.connect(lp); n.start(0, Math.random() * 1.9); lfo.start();
-      }
-      return { at, out, cheering: false };
+      (function start() { const b = buf[SOUNDS.cheer]; if (!b) return setTimeout(start, 500);
+        const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.connect(out); s.start(0, Math.random() * b.duration); })();
+      return { at, out };
     });
     (function start() { const b = buf[SOUNDS.mower]; if (!b) return setTimeout(start, 500);
       const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.connect(beds.mower); s.start(0, Math.random() * b.duration); })();
@@ -8541,19 +8532,16 @@ function makeSound(getState) {
     }
     beds.blower.gain.setTargetAtTime(blower ? 0.8 : 0, now, 0.3);
     beds.rain.gain.setTargetAtTime(held("rain") ? 0.9 : 0.9 * Math.min(1, rain * 1.6) * (0.35 + 0.65 * close), now, held("rain") ? 0.1 : 0.5);
-    // The stadiums: heard from a couple of kilometres off when zoomed in, and roaring for five seconds or so after the
-    // home side scores (the sound test roars once, half way through).
+    // The stadiums: heard from a couple of kilometres off when zoomed in.
     const fr = traffic ? traffic.frame() : -1;
     beds.stadiums.forEach((v, i) => {
       const S = i < 2 ? stadiums && stadiums[i] : null, test = i === 2 && held("stadium");
-      let x, z, y, near = 0, cheer = false;
-      if (test) { [x, y, z] = trial.at.stadium; near = 1; cheer = Math.abs(trial.until.stadium - now - 2.5) < 1.2; }
-      else if (S) { [x, z] = S.at; y = groundAt(x, z) + 20; cheer = S.cheer;
+      let x, z, y, near = 0;
+      if (test) { [x, y, z] = trial.at.stadium; near = 1; }
+      else if (S) { [x, z] = S.at; y = groundAt(x, z) + 20;
         near = Math.min(1, Math.max(0, 1 - (Math.hypot(view.tx - x, view.tz - z) - 500) / 2000)) * Math.min(1, Math.max(0, (5000 - view.dist) / 2500)); }
       if (x !== undefined) moveTo(v.at, x, y, z, now, 0.05);
       v.out.gain.setTargetAtTime(0.8 * near, now, test ? 0.1 : 0.8);
-      if (!cheer) v.cheering = false;                         // the whole cheer, rising, roaring and dying away (once it has loaded)
-      else if (!v.cheering) v.cheering = play(SOUNDS.cheer, v.out, now + 0.05, 0, 1.6) > 0;
     });
     // The band: on stage from half past six to half past ten, heard when you are looking at the Riverstage close up.
     let gigLoud = 0;
