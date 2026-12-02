@@ -107,7 +107,8 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   swell as you zoom in. The club music, the leaf blowers, the traffic (a quiet hum from the streets
   in view, the nearest few cars) and the bells that passing cyclists and scooter
   riders ring now and then are synthesised in the browser.
-  Add `?mixer` to the address for a slider per kind of sound; Copy gives the levels to paste into `MIX` in `app.html`.
+  Add `?mixer` to the address for a slider per kind of sound and a "drop off" slider for how quickly sounds fade away
+  from where they are made; Copy gives the numbers to paste into `MIX` and `DROP_OFF` in `app.html`.
   It also shows a sound test card: a button for each sound plays it in front of you at any hour and anywhere
   (a recording plays its next file each time; the loops run for five seconds).
 - Nightlife (done): from 7 pm the Valley's entertainment heart (the council's "Valley heart" precinct,
@@ -149,8 +150,8 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   over with an ibis in it, and a timber plinth with a brass plaque (all invented). The Spotted chip opens a guide to twenty things to find,
   ticked off as you zoom in on them and kept on the device.
 - Taking control: tap a walker (a pig in blue or a heeler among them), a car, a police car, ambulance or fire engine, a cyclist, a scooter, a dog, a koala or one of
-  the ibises, brush turkeys, bearded dragons, magpies, kookaburras, possums and crows to steer it yourself, with the
-  arrow keys or WASD or the pad on screen. It can go anywhere outdoors and dry, up the ramps and over the bridges;
+  the ibises, brush turkeys, bearded dragons, magpies, kookaburras, possums and crows to follow it as it goes about
+  its business; press a movement key (the arrow keys or WASD, or the pad on screen) to take it over and steer it yourself. It can go anywhere outdoors and dry, up the ramps and over the bridges;
   Space flies the magpies, kookaburras and crows over the rooftops. Let go hands it back: a vehicle near a road
   rejoins the traffic (or stays parked where it was left), a walker carries on along the nearest footpath (or stands
   where it was left), a bird finds the nearest tree, and a dog or koala potters
