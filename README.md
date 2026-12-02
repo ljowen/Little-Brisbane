@@ -149,7 +149,18 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   Space flies the magpies, kookaburras and crows over the rooftops. Let go hands it back: a vehicle near a road
   rejoins the traffic (or stays parked where it was left), a walker carries on along the nearest footpath (or stands
   where it was left), a bird finds the nearest tree, and a dog or koala potters
-  about where it was let go. Ferries, trains, the Metro and buses keep to their timetable, so a tap follows them.
+  about where it was let go. Buses, ferries, trains and the Metro can be taken off the timetable too, and go back
+  on it when let go; so can the container ships on their run. Boats (ferries, ships, kayaks, sculls, tinnies,
+  paddleboards, sailing dinghies and rowing eights) keep to the water, and a small boat let go drifts where it was
+  left. Trains and the Metro keep to their rails: Up and Down go and stop, and Left or Right picks the way at the
+  next junction; at the end of a line they carry on along any line that does, or stop at the buffers.
+  Airliners (landing, taking off, parked or climbing away over the city), the light aircraft at Archerfield and
+  the helicopters fly too: Space climbs and Shift comes down, and otherwise they hold their height. A plane needs
+  speed to lift off and sinks if it gets too slow; a helicopter can hover. A parked airliner taken out stays wherever
+  it is let go.
+- Parked planes: airliners stand at the gates on the real aprons at Brisbane Airport, nose in to the nearest terminal
+  or hangar. The aprons are from OpenStreetMap; the stands are placed by rule, not the real ones, and the planes are
+  invented.
 - Sky and night (done): a sky over the model, seen when you tilt down to the horizon. Pale blue by day with a few
   clouds; at sunset a deep orange band on the horizon to the west, gold toward the sun, the clouds left by the storm
   lit orange, pink and then purple from underneath, a pink band low in the east, and the whole city tinted pink in
