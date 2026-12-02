@@ -5973,8 +5973,8 @@ function makeAir(map, scene, B, worldOf) {
   const parked = [];
   {
     const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U, home = worldOf(-27.3842, 153.1175), GAP = 75;
-    for (const ring of (map.aero || {}).aprons || []) {
-      const poly = []; for (let i = 0; i < ring.length; i += 2) poly.push([ring[i] * U - W / 2, H / 2 - ring[i + 1] * U]);
+    for (const rings of (map.aero || {}).aprons || []) {         // each apron: its outline, then any holes
+      const ring = rings[0] || [], poly = []; for (let i = 0; i < ring.length; i += 2) poly.push([ring[i] * U - W / 2, H / 2 - ring[i + 1] * U]);
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
       if (Math.hypot((x0 + x1) / 2 - home[0], (z0 + z1) / 2 - home[1]) > 6000) continue;   // the big airport only
       const edge = (x, z) => { let best = 1e9; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [ax, az] = poly[j], dx = poly[i][0] - ax, dz = poly[i][1] - az, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return best; };
