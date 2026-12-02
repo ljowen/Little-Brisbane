@@ -107,7 +107,8 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   swell as you zoom in. The club music, the leaf blowers, the traffic (a quiet hum from the streets
   in view, the nearest few cars) and the bells that passing cyclists and scooter
   riders ring now and then are synthesised in the browser.
-  Add `?mixer` to the address for a slider per kind of sound; Copy gives the levels to paste into `MIX` in `app.html`.
+  Add `?mixer` to the address for a slider per kind of sound and a "drop off" slider for how quickly sounds fade away
+  from where they are made; Copy gives the numbers to paste into `MIX` and `DROP_OFF` in `app.html`.
   It also shows a sound test card: a button for each sound plays it in front of you at any hour and anywhere
   (a recording plays its next file each time; the loops run for five seconds).
 - Nightlife (done): from 7 pm the Valley's entertainment heart (the council's "Valley heart" precinct,
