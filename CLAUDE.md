@@ -63,7 +63,7 @@
 
 ## Style
 - Comments and on-page text are in plain English. People, animals and vehicles are decoration; anything
-  invented is described as invented in the README (the app itself shows only the credits).
+  invented is described as invented in `DETAILS.md` (the README stays short; the app itself shows only the credits).
 - Every person in the model has a mullet: adults and children, walkers, players, crowds, rowers, swimmers, everyone,
   under any hat or helmet. Give each new figure's head one with `mullet()` in `app.html` (it takes the head's
   centre and radius, and which way it faces if not +x); don't model hair any other way. The pigs in blue and the
