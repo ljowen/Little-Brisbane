@@ -8867,7 +8867,7 @@ async function start(map, transit, flood) {
     if (D.d < 0 || D.d > D.path.length) {                      // the end of this line: carry on along another, or stop at the buffers
       const over = D.d < 0 ? -D.d : D.d - D.path.length;
       D.d = Math.min(D.path.length, Math.max(0, D.d));
-      const onward = D.v >= 0 ? T.branch(D, D.way || null, 40) : null;
+      const onward = D.v >= 0 ? D.way && T.branch(D, D.way, 40) || T.branch(D, null, 40) : null;   // the way asked for, or any way on
       if (onward) { D.path = onward[0]; D.d = onward[1] + onward[2] * over; D.dir = onward[2]; setWay(null); }
       else D.v = 0;
     } else if (D.way && D.v > 0 && travel) {
