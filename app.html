@@ -2404,7 +2404,7 @@ function cullWhole(mesh, pad) {
 // ---------- the mullet ----------
 // Every person in the model has a mullet: business at the front (short on top) and a party at the back, a wide,
 // full spill from ear to ear down to the shoulders that flicks out over each one, not a narrow tail. Every figure
-// that is a person gets one from here, children, players, crowds and rowers included, hats and helmets on top.
+// that is a person gets one from here, children, players, crowds and rowers included; no hats or helmets: the mullet is all anyone wears on their head.
 // (x, y, z): the middle of the head; r: its radius, in the figure's own units. up: which way the crown points, and
 // front: which way the face looks, if not +y and +x (someone lying on their back, a rower facing the stern).
 // coarse: the same mullet in a quarter of the triangles, for figures that are only ever a few pixels high (a stadium crowd).
@@ -2504,7 +2504,7 @@ function heelerModels() {
   }));
 }
 function bikeModel() {
-  return [false, true].flatMap(crest => [false, true].map(sip => bikeOne(crest, sip)));   // plain, plain sipping, crested, crested sipping
+  return [false, true].flatMap(crest => [false, true].map(sip => bikeOne(crest, sip)));   // the crested pair are the same now there are no helmets
 }
 function bikeOne(crest, sip) {
   const k = Kit();
@@ -2521,12 +2521,7 @@ function bikeOne(crest, sip) {
     k.add(new THREE.CylinderGeometry(0.17, 0.17, 0.46, 8).translate(1.3, 3.15, -0.8), "#e6b422");
   }
   k.limb(V(-0.5, 2.4, 0.3), V(0.3, 1.2, 0.3), 0.3, 0.22, "#2e3848", 5).limb(V(-0.5, 2.4, -0.3), V(0.0, 1.5, -0.3), 0.3, 0.22, "#2e3848", 5);
-  k.blob(1.2, 4.3, 0, 0.5, 1, "#dcae86", 1); mullet(k, 1.2, 4.3, 0, 0.5).blob(1.15, 4.52, 0, 0.56, 0.6, "#f2c230", 0);   // helmet over the mullet
-  // The Brisbane answer to magpie season: cable ties sticking up out of the helmet like a crest.
-  if (crest) for (let i = 0; i < 9; i++) {
-    const a = i * 2.4, r = 0.18 + (i % 3) * 0.14, x = 1.15 + Math.cos(a) * r, z = Math.sin(a) * r * 1.3;
-    k.limb(V(x, 4.72, z), V(x + (x - 1.15) * 0.9, 5.45, z * 1.9), 0.035, 0.03, "#1b1b1b", 3);
-  }
+  k.blob(1.2, 4.3, 0, 0.5, 1, "#dcae86", 1); mullet(k, 1.2, 4.3, 0, 0.5);   // just the mullet, no helmet
   return k.done();
 }
 // A lime-green share scooter (no logo) carrying two: the one in front steering one-handed with a tinnie
@@ -2683,8 +2678,7 @@ function makeSights(map, scene, B, worldOf) {
     flat(lagoon, "#ebe4d4", 0, 1.08);                          // the paved edge
     flat(lagoon, "#63d3d6", 0.25);
     for (const sand of sands) flat(sand, "#f6e6b8", 0.32);
-    const swimmer = mullet(Kit().blob(0, 0.5, 0, 0.55, 1, "#dcae86", 1).blob(-0.05, 0.78, 0, 0.56, 0.55, "#ffffff", 0).box(0, -0.15, 0, 1.3, 0.5, 0.9, "#dcae86"), 0, 0.5, 0, 0.55).done().scale(0.42, 0.42, 0.42);   // the mullet spills out under the cap
-    const t = swimmer.attributes.tint.array; for (let i = 80 * 3; i < 100 * 3; i++) t[i] = 1;          // the cap takes each swimmer's colour
+    const swimmer = mullet(Kit().blob(0, 0.5, 0, 0.55, 1, "#dcae86", 1).box(0, -0.15, 0, 1.3, 0.5, 0.9, "#dcae86"), 0, 0.5, 0, 0.55).done().scale(0.42, 0.42, 0.42);   // no cap: just the mullet, wet
     heads = new THREE.InstancedMesh(swimmer, tinted, 18); heads.frustumCulled = false; scene.add(heads);
     wearRing(heads, [0, 0.02, 0, 0.46, 0.12]);
     const CAPS = ["#e8574a", "#f2c230", "#3d7fc4", "#ffffff", "#f08a3c", "#e0409a"];
@@ -3003,7 +2997,7 @@ function boatModels() {                                        // in metres, bow
     k.add(new THREE.IcosahedronGeometry(1, 1).scale(2.1, 0.22, 0.34).translate(0, 0.08, 0), "#ffffff", true);
     k.add(new THREE.CylinderGeometry(0.26, 0.26, 0.06, 10).scale(1.5, 1, 1).translate(-0.15, 0.28, 0), "#2b2d31");   // the cockpit rim
     k.limb(V(-0.2, 0.26, 0), V(-0.12, 0.78, 0), 0.19, 0.16, "#f05a28", 6);
-    mullet(k.blob(-0.1, 0.92, 0, 0.12, 1, skin, 1), -0.1, 0.92, 0, 0.12).blob(-0.12, 0.99, 0, 0.13, 0.55, "#f4efe6", 0);   // a cap against the sun
+    mullet(k.blob(-0.1, 0.92, 0, 0.12, 1, skin, 1), -0.1, 0.92, 0, 0.12);
     const mid = V(0.22, 0.72, 0), e1 = V(0.22 + 0.2 * stroke, 0.72 - 0.42 * stroke, 1.05), e2 = V(0.22 - 0.2 * stroke, 0.72 + 0.42 * stroke, -1.05);
     k.limb(e1, e2, 0.02, 0.02, "#2b2d31", 4);
     for (const e of [e1, e2]) k.box(e.x, e.y, e.z, 0.05, 0.36, 0.18, "#f2c230");
@@ -3031,7 +3025,6 @@ function boatModels() {                                        // in metres, bow
     const tin = new THREE.CylinderGeometry(0.035, 0.035, 0.12, 8); if (sip) tin.rotateZ(1.1);
     k.add(tin.translate(hand.x + 0.02, hand.y + 0.03, hand.z), can);
     mullet(k.blob(-1.36, 1.46, 0, 0.12, 1, skin, 1), -1.36, 1.46, 0, 0.12);
-    k.add(new THREE.CylinderGeometry(0.12, 0.13, 0.09, 10).translate(-1.37, 1.56, 0), "#e9e2cc").add(new THREE.CylinderGeometry(0.22, 0.22, 0.015, 12).translate(-1.37, 1.52, 0), "#e9e2cc");   // bucket hat
     return k.done();
   };
   // A stand-up paddleboard: the board takes each copy's colour. reach: blade forward (1) or pulled back (-1); side: which side it is on.
@@ -3056,7 +3049,7 @@ function boatModels() {                                        // in metres, bow
     const seat = finish ? 0.45 : -0.25;                                                                         // the seat slides
     for (const z of [-0.1, 0.1]) k.limb(V(seat, 0.28, z), V(seat - (finish ? 0.85 : 0.4), finish ? 0.25 : 0.55, z), 0.07, 0.06, "#1f2a3a", 4);   // legs to the foot stretcher
     k.limb(V(seat, 0.28, 0), V(seat + lean, 0.86, 0), 0.15, 0.16, "#ffffff", 5, true);
-    mullet(k.blob(seat + lean * 1.15, 1.0, 0, 0.11, 1, skin, 1), seat + lean * 1.15, 1.0, 0, 0.11, HAIR, null, [-1, 0, 0]).blob(seat + lean * 1.15, 1.06, 0, 0.12, 0.5, "#ffffff", 0);
+    mullet(k.blob(seat + lean * 1.15, 1.0, 0, 0.11, 1, skin, 1), seat + lean * 1.15, 1.0, 0, 0.11, HAIR, null, [-1, 0, 0]);
     const bladeX = finish ? lock - 1.1 : lock + 1.4;
     for (const z of [-1, 1]) {
       const blade = V(bladeX, 0.02, z * 2.9);
@@ -3803,19 +3796,18 @@ function makeLeisure(map, scene, B, worldOf) {
   const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U, play = map.play || {};
   const mat = tintMaterial(), UP = new THREE.Vector3(0, 1, 0);
   // A standing figure. arms: "down", "up" (reaching for a hold) or "out" (holding something in front).
-  const figure = (arms, extra, hat = true) => {
+  const figure = (arms, extra) => {
     const k = Kit();
     k.limb(V(0, 2.1, 0.36), V(0, 0, 0.4), 0.34, 0.26, "#ffffff", 5, true).limb(V(0, 2.1, -0.36), V(0, 0, -0.4), 0.34, 0.26, "#ffffff", 5, true);
     k.limb(V(0, 2.0, 0), V(0, 3.75, 0), 0.56, 0.68, "#ffffff", 6, true);
     const hand = arms === "up" ? [0.5, 5.2] : arms === "out" ? [1.3, 3.2] : [0.1, 2.2];
     k.limb(V(0, 3.6, 0.82), V(hand[0], hand[1], 0.85), 0.2, 0.17, "#dcae86", 4).limb(V(0, 3.6, -0.82), V(hand[0], hand[1] - (arms === "up" ? 0.9 : 0), -0.85), 0.2, 0.17, "#dcae86", 4);
     mullet(k.blob(0, 4.25, 0, 0.5, 1, "#dcae86", 1), 0, 4.25, 0, 0.5);
-    if (hat) k.blob(-0.05, 4.55, 0, 0.56, 0.5, "#f4efe6", 0);   // a sun hat over the mullet (not on the anglers: bare-headed)
     if (extra) extra(k);
     return k.done();
   };
   const shapes = {
-    angler: figure("out", k => k.limb(V(1.3, 3.2, 0.5), V(6.2, 6.2, 0.5), 0.07, 0.03, "#3a3532", 4).limb(V(6.2, 6.2, 0.5), V(7.4, -1.5, 0.5), 0.025, 0.025, "#f4f6f7", 3), false),
+    angler: figure("out", k => k.limb(V(1.3, 3.2, 0.5), V(6.2, 6.2, 0.5), 0.07, 0.03, "#3a3532", 4).limb(V(6.2, 6.2, 0.5), V(7.4, -1.5, 0.5), 0.025, 0.025, "#f4f6f7", 3)),
     fielder: figure("down"),
     batter: figure("out", k => k.limb(V(1.3, 3.2, 0), V(2.0, 0.3, 0), 0.12, 0.22, "#d9b77a", 4)),
     climber: figure("up"),
@@ -5430,7 +5422,7 @@ function makeBirds(parkSpots, scene, yardSpots) {
             b.x = F.x0 + (F.x1 - F.x0) * F.u; b.z = F.z0 + (F.z1 - F.z0) * F.u; b.y = F.y0 + (F.y1 - F.y0) * F.u + F.arc * Math.sin(Math.PI * F.u);
             pose = 2 + flap;
             if (F.u >= 1) b.then(b);
-          } else if (b.state === "chase") {                    // a magpie after a cyclist: swoop at the helmet, pull up, again
+          } else if (b.state === "chase") {                    // a magpie after a cyclist: swoop at the head, pull up, again
             const c = b.target;
             b.t += dt;
             if (!c || CYCLISTS.indexOf(c) < 0 || b.t > 11 || (b.x - spots[b.home]) ** 2 + (b.z - spots[b.home + 1]) ** 2 > 110 * 110) {
@@ -7091,8 +7083,8 @@ function folkShapes() {                                         // the poses eve
       extra: (k, h) => { tinnie(k, h[1]); k.limb(V(1.25, 3.1, 0.5), V(2.0, 2.7, 0.45), 0.05, 0.04, "#c9ced3", 3); } }),   // tongs
     racquet: folkShape({ swing: 0.35, hands: [[1.2, 3.4, 1.3], [0.6, 3.0, -0.95]],
       extra: k => k.limb(V(1.2, 3.4, 1.3), V(1.9, 3.9, 1.6), 0.06, 0.05, "#3a3532", 3).add(new THREE.TorusGeometry(0.42, 0.06, 4, 10).scale(1, 1.3, 1).rotateY(1.2).translate(2.2, 4.3, 1.75), "#e8574a") }),
-    bowler: folkShape({ swing: 0.7, bend: 0.75, hands: [[2.1, 1.2, 0.5], [1.2, 2.6, -0.9]], hat: "#f4f4f2" }),
-    bowlerUp: folkShape({ hands: [[0.15, 2.2, 1.0], [0.15, 2.2, -1.0]], hat: "#f4f4f2" }),
+    bowler: folkShape({ swing: 0.7, bend: 0.75, hands: [[2.1, 1.2, 0.5], [1.2, 2.6, -0.9]] }),
+    bowlerUp: folkShape({ hands: [[0.15, 2.2, 1.0], [0.15, 2.2, -1.0]] }),
     placard: folkShape({ hands: [[0.55, 4.7, 0.25], [0.55, 4.1, -0.25]], extra: k => k.limb(V(0.55, 3.4, 0), V(0.55, 6.2, 0), 0.07, 0.07, "#b08a5a", 4) }),
     banner: folkShape({ hands: [[0.4, 4.4, 0.6], [0.4, 3.8, -0.6]] }),
     megaphone: folkShape({ hands: [[1.15, 4.2, 0.3], [0.15, 2.2, -1.0]],
