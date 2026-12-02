@@ -105,7 +105,7 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   recordings from Wikimedia Commons (the flying foxes, a Torresian crow and an Australian raven from xeno-canto), fetched and prepared by `fetch_sounds.py` during the bake
   (cached; credits in `sounds/CREDITS.md` on the site), placed in 3D with the Web Audio API so they
   swell as you zoom in. The club music, the leaf blowers, the traffic (a quiet hum from the streets
-  in view, the nearest few cars, a siren on the nearest emergency vehicle) and the bells that passing cyclists and scooter
+  in view, the nearest few cars) and the bells that passing cyclists and scooter
   riders ring now and then are synthesised in the browser.
   Add `?mixer` to the address for a slider per kind of sound; Copy gives the levels to paste into `MIX` in `app.html`.
 - Nightlife (done): from 7 pm the Valley's entertainment heart (the council's "Valley heart" precinct,
