@@ -5874,9 +5874,9 @@ function makeTraffic(map, scene, B) {
   const beams = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({ color: "#fff1c4", vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, fog: false, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -24 }), 520);
   beams.count = 0; beams.frustumCulled = false; scene.add(beams);
   let beamsOn = false, nBeam = 0;
-  const cars = group(roads, 520, [10, 3.6, 4.4], [20, 36], ["#f4f1ea", "#d9dcdf", "#c9483a", "#2f6fb5", "#3b3f45", "#f2c230", "#f4f1ea", "#9aa3ab"], DETAIL && carModels());
+  const cars = group(roads, 520, [10, 3.6, 4.4], [16, 30], ["#f4f1ea", "#d9dcdf", "#c9483a", "#2f6fb5", "#3b3f45", "#f2c230", "#f4f1ea", "#9aa3ab"], DETAIL && carModels());
   const people = group(walks, 380, [2.2, 4.6, 2.2], [1.2, 1.8], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#8a5fd0", "#f08a3c", "#2b2a26"], DETAIL && personModels().concat(pigModels(), personModels(true), heelerModels()), true);
-  const riders = group(rides, 110, [3.4, 4.4, 1.2], [6, 10], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#f08a3c", "#e0409a"], DETAIL && bikeModel());
+  const riders = group(rides, 110, [3.4, 4.4, 1.2], [5, 8], ["#e8574a", "#3d7fc4", "#f2c230", "#ffffff", "#49a36b", "#f08a3c", "#e0409a"], DETAIL && bikeModel());
   // Walkers come in many skin tones and heights. Skin takes a per-walker colour; the shirt keeps its own
   // tint; hair, shorts, thongs and the tinnie stay fixed. (The pigs in blue keep their pink.)
   // Walkers come in many skin tones and heights. (The pigs in blue keep their pink.)
@@ -5892,9 +5892,9 @@ function makeTraffic(map, scene, B) {
     brollies.count = 0; brollies.frustumCulled = false; brollies.castShadow = true; scene.add(brollies);
     for (const it of people.items) it.brolly = Math.random() < 0.9 ? new THREE.Color(BROLLY[Math.floor(Math.random() * BROLLY.length)]) : null;
   }
-  const scooters = group(scoots, 70, [2.6, 4.6, 1.0], [5, 8], ["#ffffff"], DETAIL && scooterModel());
+  const scooters = group(scoots, 70, [2.6, 4.6, 1.0], [4, 6.5], ["#ffffff"], DETAIL && scooterModel());
   // Police, ambulances and fire engines, lights flashing. Under lights and sirens they run red lights and go faster.
-  const sirens = group(roads, 14, [11, 3.6, 4.6], [30, 46], ["#ffffff"], DETAIL && emergencyModels());
+  const sirens = group(roads, 14, [11, 3.6, 4.6], [24, 36], ["#ffffff"], DETAIL && emergencyModels());
   if (sirens) { sirens.real = CAR; sirens.siren = true; for (const it of sirens.items) it.kind = Math.floor(Math.random() * 4) * 2; }   // even: the first flash phase of each kind
   // Half the length of each vehicle, in model units: cars and police cars 5, ambulances 6.5, fire engines 9.5.
   if (cars) for (const it of cars.items) it.half = 5;
