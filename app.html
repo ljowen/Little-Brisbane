@@ -1480,7 +1480,11 @@ function builders(map) {
   function treeSpots(big) {
     const out = [];
     const T = map.trees || [];
-    const clear = (x, z) => { if (isWater(x, z) || isBuilt(x, z)) return false; const r = roadAt(x, z); return !(r && r.d < r.half + 1.5); };
+    // Not in Streets Beach's lagoon either (it is not in the water mask): kept a crown's width clear of it.
+    const { lagoon } = lagoonRings(map), lx = lagoon.map(p => p[0]), lz = lagoon.map(p => p[1]);
+    const lx0 = Math.min(...lx) - 12, lx1 = Math.max(...lx) + 12, lz0 = Math.min(...lz) - 12, lz1 = Math.max(...lz) + 12;
+    const inLagoon = (x, z) => x > lx0 && x < lx1 && z > lz0 && z < lz1 && [[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8]].some(([dx, dz]) => inRing(lagoon, x + dx, z + dz));
+    const clear = (x, z) => { if (isWater(x, z) || isBuilt(x, z) || inLagoon(x, z)) return false; const r = roadAt(x, z); return !(r && r.d < r.half + 1.5); };
     for (let i = 0; i < T.length; i += 3) { const x = X(T[i]), z = Z(T[i + 1]); if (clear(x, z)) out.push(x, z, T[i + 2], 0.85 + rnd(i) * 0.4); }
     const inside = (r, x, y) => {
       let c = false;
@@ -2469,6 +2473,23 @@ function fancyTrees(jac, poin, flame) {
   ];
 }
 
+// Streets Beach, the lagoon at South Bank: its outline and its two sandy beaches, traced from OpenStreetMap
+// (the swimming-pool relation and the two beach areas), as metres east and north of the Wheel of Brisbane.
+const LAGOON = {
+  lagoon: [176.3, -268.1, 178.7, -275.8, 184.5, -284.8, 191.8, -293.4, 199.6, -298.2, 207.0, -303.1, 212.4, -305.0, 226.8, -308.5, 235.3, -312.2, 244.4, -318.5, 250.5, -324.8, 257.7, -337.1, 260.9, -346.1, 262.2, -354.6, 262.7, -366.4, 260.9, -373.5, 257.0, -379.4, 256.3, -382.7, 257.9, -385.9, 259.8, -387.6, 261.2, -387.4, 262.7, -387.1, 262.7, -383.0, 266.7, -378.9, 272.7, -378.7, 277.0, -379.1, 280.1, -377.6, 285.5, -377.9, 287.4, -381.7, 286.0, -387.0, 288.6, -387.9, 290.9, -388.8, 292.9, -383.4, 294.7, -383.0, 295.4, -380.8, 294.6, -379.1, 286.0, -371.9, 283.7, -367.5, 284.6, -362.8, 285.6, -354.8, 286.6, -341.3, 285.5, -330.9, 282.2, -321.2, 276.6, -312.1, 268.7, -304.3, 262.3, -299.5, 254.4, -295.5, 243.6, -291.7, 243.6, -289.7, 232.8, -282.8, 223.0, -272.7, 221.8, -269.3, 219.0, -265.9, 217.9, -264.2, 212.5, -256.0, 208.4, -251.8, 209.3, -250.6, 202.7, -246.9, 196.7, -246.1, 189.0, -247.1, 183.4, -250.2, 184.7, -253.1, 179.7, -257.8, 179.2, -268.0],
+  sandA: [210.7, -312.0, 225.3, -325.2, 238.7, -338.3, 250.2, -359.0, 250.2, -370.4, 249.2, -382.6, 256.3, -382.7, 257.0, -379.4, 260.9, -373.5, 262.7, -366.4, 262.2, -354.6, 260.9, -346.1, 257.7, -337.1, 250.5, -324.8, 244.4, -318.5, 235.3, -312.2, 226.8, -308.5, 212.4, -305.0],
+  sandB: [217.9, -264.2, 219.0, -265.9, 221.8, -269.3, 223.0, -272.7, 232.8, -282.8, 243.6, -289.7, 244.7, -289.8, 244.8, -288.4, 244.0, -286.8, 242.1, -284.7, 239.6, -282.7, 236.8, -280.0, 234.6, -277.1, 233.2, -274.5, 232.5, -272.0, 231.0, -270.9, 228.1, -270.4, 225.7, -270.0, 222.9, -269.6, 222.2, -268.8, 221.9, -267.5, 220.3, -265.5, 218.5, -264.4],
+};
+// The lagoon and its beaches as rings of world points, and whether a point is in the lagoon (nothing grows there).
+function lagoonRings(map) {
+  const U = map.meta.unit, W = map.meta.size[0] * U, H = map.meta.size[1] * U, b = map.meta.bbox;
+  const at = (lat, lon) => [(lon - b[1]) / (b[3] - b[1]) * W - W / 2, H / 2 - (lat - b[0]) / (b[2] - b[0]) * H];
+  const fromWheel = (e, n) => at(-27.475323 + n / 111195, 153.020895 + e / (111195 * Math.cos(27.4753 * Math.PI / 180)));
+  const ringOf = flat => { const out = []; for (let i = 0; i < flat.length; i += 2) out.push(fromWheel(flat[i], flat[i + 1])); return out; };
+  return { lagoon: ringOf(LAGOON.lagoon), sands: [ringOf(LAGOON.sandA), ringOf(LAGOON.sandB)] };
+}
+const inRing = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+
 // ---------- sights and local life ----------
 // Hand-placed landmarks (the Wheel of Brisbane, Streets Beach, the Milton brewery) and some company:
 // dogs, swimmers and the river's bull sharks. The places are real; the animals and people are decoration.
@@ -2499,17 +2520,8 @@ function makeSights(map, scene, B, worldOf) {
     pods = new THREE.InstancedMesh(pod, plain, 21); pods.frustumCulled = false; pods.castShadow = true; site.add(pods);
   }
 
-  // --- Streets Beach, the lagoon at South Bank: its outline and its two sandy beaches, traced from OpenStreetMap
-  // (the swimming-pool relation and the two beach areas), as metres east and north of the Wheel ---
-  const fromWheel = (e, n) => worldOf(-27.475323 + n / 111195, 153.020895 + e / (111195 * Math.cos(27.4753 * Math.PI / 180)));
-  const LAGOON = {
-    lagoon: [176.3, -268.1, 178.7, -275.8, 184.5, -284.8, 191.8, -293.4, 199.6, -298.2, 207.0, -303.1, 212.4, -305.0, 226.8, -308.5, 235.3, -312.2, 244.4, -318.5, 250.5, -324.8, 257.7, -337.1, 260.9, -346.1, 262.2, -354.6, 262.7, -366.4, 260.9, -373.5, 257.0, -379.4, 256.3, -382.7, 257.9, -385.9, 259.8, -387.6, 261.2, -387.4, 262.7, -387.1, 262.7, -383.0, 266.7, -378.9, 272.7, -378.7, 277.0, -379.1, 280.1, -377.6, 285.5, -377.9, 287.4, -381.7, 286.0, -387.0, 288.6, -387.9, 290.9, -388.8, 292.9, -383.4, 294.7, -383.0, 295.4, -380.8, 294.6, -379.1, 286.0, -371.9, 283.7, -367.5, 284.6, -362.8, 285.6, -354.8, 286.6, -341.3, 285.5, -330.9, 282.2, -321.2, 276.6, -312.1, 268.7, -304.3, 262.3, -299.5, 254.4, -295.5, 243.6, -291.7, 243.6, -289.7, 232.8, -282.8, 223.0, -272.7, 221.8, -269.3, 219.0, -265.9, 217.9, -264.2, 212.5, -256.0, 208.4, -251.8, 209.3, -250.6, 202.7, -246.9, 196.7, -246.1, 189.0, -247.1, 183.4, -250.2, 184.7, -253.1, 179.7, -257.8, 179.2, -268.0],
-    sandA: [210.7, -312.0, 225.3, -325.2, 238.7, -338.3, 250.2, -359.0, 250.2, -370.4, 249.2, -382.6, 256.3, -382.7, 257.0, -379.4, 260.9, -373.5, 262.7, -366.4, 262.2, -354.6, 260.9, -346.1, 257.7, -337.1, 250.5, -324.8, 244.4, -318.5, 235.3, -312.2, 226.8, -308.5, 212.4, -305.0],
-    sandB: [217.9, -264.2, 219.0, -265.9, 221.8, -269.3, 223.0, -272.7, 232.8, -282.8, 243.6, -289.7, 244.7, -289.8, 244.8, -288.4, 244.0, -286.8, 242.1, -284.7, 239.6, -282.7, 236.8, -280.0, 234.6, -277.1, 233.2, -274.5, 232.5, -272.0, 231.0, -270.9, 228.1, -270.4, 225.7, -270.0, 222.9, -269.6, 222.2, -268.8, 221.9, -267.5, 220.3, -265.5, 218.5, -264.4],
-  };
-  const ringOf = flat => { const out = []; for (let i = 0; i < flat.length; i += 2) out.push(fromWheel(flat[i], flat[i + 1])); return out; };
-  const lagoon = ringOf(LAGOON.lagoon), sands = [ringOf(LAGOON.sandA), ringOf(LAGOON.sandB)];
-  const inRing = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+  // --- Streets Beach, the lagoon at South Bank (its outline is LAGOON, above) ---
+  const { lagoon, sands } = lagoonRings(map);
   const beachAt = lagoon.reduce((a, p) => [a[0] + p[0] / lagoon.length, a[1] + p[1] / lagoon.length], [0, 0]), swimmers = [];
   let heads = null;
   if (inMap(beachAt)) {
@@ -5774,7 +5786,7 @@ function makeAir(map, scene, B, worldOf) {
 // roads it has crossed stay wet for an hour or so after. Invented, though true to a Brisbane summer.
 // STORM.rainAt(x) and STORM.wetAt(x) say how hard it is raining, and how wet the ground is, at x.
 const STORM = { rainAt: () => 0, wetAt: () => 0, cloudAt: () => 0, strike: null };
-function makeStorm(scene, W) {
+function makeStorm(scene, W, H) {
   const T0 = 15.5 * 3600, BAND = 10000, SPEED = (W + BAND + 2000) / 6000, X0 = -W / 2 - 1000, DRY = 4200;
   const sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   let t = 0;
@@ -5807,8 +5819,8 @@ function makeStorm(scene, W) {
   rg.setAttribute("aEnd", new THREE.BufferAttribute(ends, 1)); rg.setAttribute("aRand", new THREE.BufferAttribute(rand, 4));
   const rainMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: Object.assign({ uCentre: { value: new THREE.Vector3() }, uR: { value: 500 }, uHigh: { value: 400 }, uTime: { value: 0 }, uColour: { value: new THREE.Color("#dfe8f2") } }, shared),
-    vertexShader: `attribute float aEnd; attribute vec4 aRand; uniform vec3 uCentre; uniform float uR, uHigh, uTime; varying float vA;
+    uniforms: Object.assign({ uHalf: { value: new THREE.Vector2(W / 2, H / 2) }, uCentre: { value: new THREE.Vector3() }, uR: { value: 500 }, uHigh: { value: 400 }, uTime: { value: 0 }, uColour: { value: new THREE.Color("#dfe8f2") } }, shared),
+    vertexShader: `attribute float aEnd; attribute vec4 aRand; uniform vec3 uCentre; uniform vec2 uHalf; uniform float uR, uHigh, uTime; varying float vA;
       ${RAIN_GLSL}
       void main() {
         float fall = fract(aRand.z - uTime * (1.4 + 0.5 * aRand.w));
@@ -5819,6 +5831,8 @@ function makeStorm(scene, W) {
         float rim = 1.0 - smoothstep(0.55, 0.95, length(off) / uR);
         p.x -= fall * uHigh * 0.18;                            // blown east by the storm's wind
         p += vec3(0.18, 1.0, 0.0) * aEnd * uHigh * 0.06;
+        vec2 inside = uHalf - abs(p.xz);                       // no rain off the edge of the board
+        rim *= smoothstep(0.0, 400.0, min(inside.x, inside.y));
         vA = min(1.0, rainAt(p.x) * 1.6) * (0.4 + 0.4 * aRand.w) * (1.0 - aEnd * 0.5) * rim;
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }`,
@@ -5827,29 +5841,39 @@ function makeStorm(scene, W) {
   const rain = new THREE.LineSegments(rg, rainMat); rain.frustumCulled = false; rain.visible = false; scene.add(rain);
 
   // The storm cloud: a deck of cloud 1.6 km up over the rain, with an anvil reaching ahead of the front,
-  // lumpy at the edges and drifting east with it.
+  // lumpy at the edges and drifting east with it. It belongs to the model, so it thins out raggedly over
+  // the last few kilometres before the edge of the board rather than hanging out over the room.
   const DECK = 1600;
   const deckMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: Object.assign({ uFade: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uLight: { value: 1 } }, shared),
+    uniforms: Object.assign({ uFade: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uLight: { value: 1 }, uHalf: { value: new THREE.Vector2(W / 2, H / 2) } }, shared),
     vertexShader: "varying vec2 vW; void main() { vW = position.xz; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `uniform float uFront, uBand, uStrength, uFade, uTime, uFlash, uLight; varying vec2 vW;
+    fragmentShader: `uniform float uFront, uBand, uStrength, uFade, uTime, uFlash, uLight; uniform vec2 uHalf; varying vec2 vW;
       float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * vn(p); p = p * 2.07 + vec2(1.7, 9.2); a *= 0.5; } return s / 0.97; }
       void main() {
         vec2 q = (vW - vec2(uFront, 0.0)) / 2600.0;              // the pattern rides along with the front
-        float n = vn(q) * 0.55 + vn(q * 2.3 + 7.1) * 0.3 + vn(q * 5.1 - 3.3) * 0.15;
+        float n = fbm(q);
         float d = uFront - vW.x;                                 // metres behind the leading edge
         float core = smoothstep(-1800.0 - 1500.0 * n, 400.0, d) * (1.0 - smoothstep(2500.0, 6000.0 + 2000.0 * n, d));   // the dark cell over the heavy rain
-        float tail = (1.0 - smoothstep(uBand * 0.5, uBand, d)) * step(0.0, d) * smoothstep(0.55, 0.75, n);          // broken cloud behind it
-        float a = max(smoothstep(0.3, 0.65, core * (0.5 + 0.7 * n)), tail * 0.7) * uStrength * uFade;
+        float tail = (1.0 - smoothstep(uBand * 0.5, uBand, d)) * step(0.0, d) * smoothstep(0.5, 0.72, n);           // broken cloud behind it
+        // Thin out towards the edges of the board, unevenly, so it is gone a little inside the frame.
+        vec2 inside = uHalf - abs(vW) + 2200.0 * (fbm(vW / 1700.0 + 3.1) - 0.5);
+        float board = smoothstep(300.0, 4500.0, inside.x) * smoothstep(300.0, 4500.0, inside.y);
+        float dens = max(smoothstep(0.3, 0.68, core * (0.5 + 0.7 * n)), tail * 0.7) * board;
+        float a = smoothstep(0.0, 0.5, dens) * (0.55 + 0.45 * dens) * uStrength * uFade;
         if (a < 0.01) discard;
-        vec3 c = mix(vec3(0.38, 0.41, 0.47), vec3(0.9, 0.91, 0.93), smoothstep(0.45, 0.9, n)) * uLight + uFlash * 0.5;
-        gl_FragColor = vec4(c, a * 0.78);
+        // Lit tops where the cloud heaps up towards the afternoon sun in the west, shadowed folds behind them.
+        float lit = clamp(0.55 + (n - fbm(q + vec2(0.05, 0.03))) * 7.0, 0.0, 1.0);
+        float top = smoothstep(0.4, 0.85, n);
+        vec3 c = mix(vec3(0.33, 0.36, 0.42), vec3(0.93, 0.94, 0.96), 0.15 + 0.5 * top + 0.35 * lit * dens);
+        c = mix(c, vec3(0.62, 0.65, 0.7), 0.35 * (1.0 - dens));  // thin wisps are paler, not dark
+        gl_FragColor = vec4(c * uLight + uFlash * 0.5, a * 0.85);
       }`,
   });
-  const deckGeo = new THREE.PlaneGeometry(W + 2 * BAND + 8000, W * 3, 1, 1).rotateX(-Math.PI / 2).translate(0, DECK, 0);
+  const deckGeo = new THREE.PlaneGeometry(W, H, 1, 1).rotateX(-Math.PI / 2).translate(0, DECK, 0);
   const deck = new THREE.Mesh(deckGeo, deckMat); deck.frustumCulled = false; deck.visible = false; deck.renderOrder = 6; scene.add(deck);
 
   // Lightning: a jagged ribbon from the cloud base to the ground, flickering through three strokes.
@@ -5913,7 +5937,7 @@ function makeStorm(scene, W) {
       const edge = front(), near = Math.abs(edge - view.tx) < 9000 && strength() > 0.4 && edge > -W / 2 && edge - 2000 < W / 2;
       if (near && playing && wall > nextStrike) {
         nextStrike = wall + 1.2 + Math.random() * 4.5;
-        const x = edge - 200 - Math.random() * 2600, z = view.tz + (Math.random() - 0.5) * Math.min(9000, view.dist * 2.2);
+        const x = Math.max(-W / 2 + 500, Math.min(W / 2 - 500, edge - 200 - Math.random() * 2600)), z = Math.max(-H / 2 + 500, Math.min(H / 2 - 500, view.tz + (Math.random() - 0.5) * Math.min(9000, view.dist * 2.2)));
         makeBolt(x, z, groundAt(x, z), camera, Math.max(3, view.dist * 0.0022)); boltAt = wall;
         if (STORM.strike) STORM.strike(x, z);
       }
@@ -7978,7 +8002,7 @@ async function start(map, transit, flood) {
   const B = builders(map), { W, H } = B;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xfdeedb, 6000, 25000);            // set to the sky's colour and the view's distance as they change
-  const storm = makeStorm(scene, W);
+  const storm = makeStorm(scene, W, H);
   // Things that show in the river's reflection are put on layer 1 as well.
   const mirror = o => { if (o) o.traverse(c => c.layers.enable(1)); return o; };
   mirror(storm.bolt);
