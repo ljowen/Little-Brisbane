@@ -145,6 +145,25 @@
     #drive .chip.ico:active, #pad .chip.down, #pad .chip.held { transform: translateY(3px); box-shadow: 0 0 0 #2a2a35; }
     #pad .chip.held .cap { background: var(--i-on); }
   }
+  /* Touch screens: a steering stick on the left and pedals on the right, over the map, instead of the arrow pad. */
+  #sticks { display: none; position: fixed; left: 0; right: 0; bottom: 200px; z-index: 3; pointer-events: none; justify-content: space-between; align-items: flex-end;
+            padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+  #sticks.on { display: flex; }
+  body.touch #pad { display: none; }
+  body.touch #driveName { grid-column: 1; } body.touch #drive { padding: 4px 4px 4px 10px; }   /* just the name and the X, on one line */
+  #stick { position: relative; width: 132px; height: 132px; border-radius: 50%; pointer-events: auto; touch-action: none; background: var(--chip);
+           border: 2px solid #e0392b; box-shadow: inset 0 0 0 10px rgba(0,0,0,.05); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #stick::before { content: ""; position: absolute; left: 18px; right: 18px; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--line); }
+  #knob { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: var(--i-orange);
+          border: 2px solid #2a2a35; box-shadow: 0 3px 8px rgba(0,0,0,.25); transition: transform .15s ease; }
+  #stick.held #knob { transition: none; }
+  #pedals { display: grid; grid-template-columns: auto auto; gap: 10px; align-items: center; pointer-events: auto; }
+  #pedals .pedal { width: 78px; height: 78px; padding: 0; border-radius: 22px; border: 2px solid #e0392b; flex-direction: column; justify-content: center; gap: 2px;
+                   touch-action: none; user-select: none; -webkit-user-select: none; font-size: 12px; font-weight: 700; }
+  #pedals .pedal.small { width: 54px; height: 54px; border-radius: 16px; border-color: #2f78d9; grid-column: 1; }
+  #pedals .pedal:not(.small) { grid-column: 2; }
+  #pedals .pedal .ic { width: 30px; height: 30px; }
+  #pedals .pedal.down { transform: translateY(2px); background: var(--i-on); }
   /* A brass plaque: something you have just spotted. */
   #plaque { display: none; pointer-events: auto; padding: 8px 14px 9px; border-radius: 12px; color: #3b2a10; font-size: 12.5px;
             background: linear-gradient(#efd99f, #c9a256); border: 1px solid #8c6a2c; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 3px 10px rgba(0,0,0,.2); }
@@ -191,6 +210,16 @@
 <div id="wx" title="The model's weather: the same day, every day"></div>
 <div id="stats"></div>
 <span id="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://translink.com.au/about-translink/open-data">Translink</a></span>
+<!-- On a touch screen, steering is a stick under the left thumb and the pedals sit under the right (see makeSticks). -->
+<div id="sticks" aria-hidden="true">
+  <div id="stick" role="slider" aria-label="Steer" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><div id="knob"></div></div>
+  <div id="pedals">
+    <button class="chip pedal small" data-k="fly" id="flyPedal" aria-label="Fly"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 3.5 19 10h-4v3.5H9V10H5Z"/><path class="i-blue" d="M9 16h6v4.5H9Z"/></svg></button>
+    <button class="chip pedal" data-k="up" aria-label="Go"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span>Go</span></button>
+    <button class="chip pedal small" data-k="sink" id="sinkPedal" aria-label="Come down"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 20.5 19 14h-4v-3.5H9V14H5Z"/><path class="i-blue" d="M9 3.5h6V8H9Z"/></svg></button>
+    <button class="chip pedal" data-k="down" aria-label="Brake and back up"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect class="i-pink" x="5" y="5" width="14" height="14" rx="3"/></svg><span>Brake</span></button>
+  </div>
+</div>
 <div id="bar">
   <div id="plaque" role="status" aria-live="polite"></div>
   <div id="drive"><b id="driveName"></b>
@@ -9560,7 +9589,13 @@ async function start(map, transit, flood) {
   const SIREN_WORDS = ["a police car", "a police car", "a police car", "a police car", "an ambulance", "an ambulance", "a fire engine", "a fire engine"];
   const TAP_REACH = 10;                                        // how far off something can be tapped, in follow distances (cam)
   const CHASE_PITCH = 0.2;                                     // low behind it, looking out ahead
-  const drive = { D: null, watch: null, keys: new Set(), last: 0, settle: false, cam: 0, release: null };
+  const drive = { D: null, watch: null, keys: new Set(), stick: 0, last: 0, settle: false, cam: 0, release: null };
+  // A touch screen (no mouse): the stick and pedals stand in for the arrow pad while steering or following.
+  const TOUCH = matchMedia("(pointer: coarse)").matches && !matchMedia("(pointer: fine)").matches || QUERY.has("touch");
+  if (TOUCH) document.body.classList.add("touch");
+  const placeSticks = () => { if ($("sticks").classList.contains("on")) $("sticks").style.bottom = (innerHeight - $("drive").getBoundingClientRect().top + 14) + "px"; };
+  const showSticks = on => { $("sticks").classList.toggle("on", TOUCH && on); placeSticks(); };
+  addEventListener("resize", placeSticks);
   // A cone, point down, bobbing and turning over whatever is being followed (blue) or steered (red), so it is easy to
   // find in a crowd. showBar sets its colour.
   let marker = null;
@@ -9605,7 +9640,9 @@ async function start(map, transit, flood) {
   function steer(now) {
     const D = drive.D, K = D.K, k = drive.keys, dt = Math.min(0.1, (now - (drive.last || now)) / 1000);
     drive.last = now;
-    const go = (k.has("up") ? 1 : 0) - (k.has("down") ? 1 : 0), turn = (k.has("left") ? 1 : 0) - (k.has("right") ? 1 : 0);
+    const go = (k.has("up") ? 1 : 0) - (k.has("down") ? 1 : 0);
+    let turn = (k.has("left") ? 1 : 0) - (k.has("right") ? 1 : 0);
+    if (!turn && drive.stick) turn = K.track ? (Math.abs(drive.stick) > 0.5 ? Math.sign(drive.stick) : 0) : drive.stick;   // the touch stick: how far over it is
     if (K.track) { rideTrack(D, K, go, turn, dt); follow(D, dt); return; }
     const top = K.fly && D.air > 0.3 ? K.flyMax : K.max;
     if (go > 0) D.v = Math.min(top, D.v + K.acc * dt * (D.v < 0 ? 2.5 : 1));
@@ -9698,7 +9735,10 @@ async function start(map, transit, flood) {
     for (const [k, t] of [["left", "Turn left (Left or A)"], ["right", "Turn right (Right or D)"]])
       $("pad").querySelector(`[data-k="${k}"]`).title = K.track ? t.replace("Turn", "Take the") + " at the next junction" : t;
     $("flyKey").style.display = K.fly ? "" : "none";
+    $("flyPedal").style.display = K.fly ? "" : "none"; $("sinkPedal").style.display = K.holds ? "" : "none";
+    $("flyPedal").setAttribute("aria-label", K.holds ? "Climb" : "Fly");
     $("drive").style.display = "grid";
+    showSticks(true);
   }
   // Following: the camera keeps on it while the model carries on moving it, until a movement key takes it over.
   function watch(c) {
@@ -9729,9 +9769,9 @@ async function start(map, transit, flood) {
     if (!settle) drive.settle = false;                         // zoomed out by hand: stay there
   }
   function letGo() {
-    if (drive.watch) { drive.watch = null; $("drive").style.display = "none"; invalidate(); }
+    if (drive.watch) { drive.watch = null; $("drive").style.display = "none"; showSticks(false); invalidate(); }
     if (!drive.D) return;
-    const D = drive.D; drive.D = null; drive.keys.clear();
+    const D = drive.D; drive.D = null; drive.keys.clear(); drive.stick = 0; showSticks(false);
     if (drive.release) drive.release(D);
     $("drive").style.display = "none";
     for (const b of document.querySelectorAll("#pad .held, #pad .down")) b.classList.remove("held", "down");
@@ -10306,7 +10346,7 @@ async function start(map, transit, flood) {
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* a pointer the browser has already let go of */ }
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY, turn: e.button === 2 || e.shiftKey });
     tap = touches.size === 1 ? { x: e.clientX, y: e.clientY, at: performance.now() } : null;
-    moves = []; gesture = touches.size === 2 ? { mode: null, spread: 0, turn: 0, rise: 0, slide: 0 } : null;
+    moves = []; gesture = touches.size === 2 ? { mode: null, from: new Map([...touches].map(([id, t]) => [id, [t.x, t.y]])) } : null;
     busyNow();
   });
   canvas.addEventListener("pointermove", e => {
@@ -10328,11 +10368,21 @@ async function start(map, transit, flood) {
       let da = Math.atan2(e.clientY - o.y, e.clientX - o.x) - Math.atan2(p.y - o.y, p.x - o.x);
       if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
       if (!gesture.mode) {
-        // Summed with their signs: the two fingers move by turns, and what one finger's step does to the spread or the
-        // angle, the other's step largely undoes when both slide together.
-        gesture.spread += d1 - d0; gesture.turn += da * d1 / 2; gesture.rise += c1y - c0y; gesture.slide += c1x - c0x;
-        const sp = Math.abs(gesture.spread), tu = Math.abs(gesture.turn), ri = Math.abs(gesture.rise), sl = Math.abs(gesture.slide);
-        if (sp + tu + ri + sl > 14) gesture.mode = ri > 2 * (sp + tu) && ri > 1.5 * sl ? "tilt" : "pinch";
+        // As in Google Maps: a tilt is both fingers sliding the same way up or down, each mostly vertically, without
+        // spreading apart much. Judged from where each finger started, as soon as both have moved a little, so the
+        // jitter of a phone does not count against it. One finger moving on its own while the other stays put is a pinch.
+        const [[ia, A], [ib, Bf]] = [...gesture.from], pa = touches.get(ia), pb = touches.get(ib);
+        const now = id => id === e.pointerId ? [e.clientX, e.clientY] : [touches.get(id).x, touches.get(id).y];
+        if (pa && pb) {
+          const [ax, ay] = now(ia), [bx, by] = now(ib), dxa = ax - A[0], dya = ay - A[1], dxb = bx - Bf[0], dyb = by - Bf[1];
+          const ma = Math.hypot(dxa, dya), mb = Math.hypot(dxb, dyb);
+          const spread = Math.abs(Math.hypot(ax - bx, ay - by) - Math.hypot(A[0] - Bf[0], A[1] - Bf[1]));
+          if (ma > 6 && mb > 6) {
+            const tilt = Math.sign(dya) === Math.sign(dyb) && Math.abs(dya) > Math.abs(dxa) && Math.abs(dyb) > Math.abs(dxb)
+                      && spread < 0.6 * Math.min(Math.abs(dya), Math.abs(dyb)) + 6;
+            gesture.mode = tilt ? "tilt" : "pinch";
+          } else if (Math.max(ma, mb) > 24) gesture.mode = "pinch";
+        }
       }
       if (gesture.mode === "tilt") view.pitch += (c1y - c0y) * 0.004;
       else if (gesture.mode === "pinch") anchored(c0x, c0y, c1x, c1y, () => { if (d0 > 0 && d1 > 0) view.dist *= d0 / d1; view.yaw += da; });
@@ -10361,13 +10411,31 @@ async function start(map, transit, flood) {
   const capDown = (k, on) => { const b = k && $("pad").querySelector(`[data-k="${k}"]`); if (b) b.classList.toggle("down", on); };   // the keycap on screen goes down with the key
   addEventListener("keyup", e => { if (DRIVE_KEYS[e.key]) { drive.keys.delete(DRIVE_KEYS[e.key]); capDown(DRIVE_KEYS[e.key], false); if (drive.D) e.preventDefault(); } });   // (Space would press a focused button)
   addEventListener("blur", () => { drive.keys.clear(); for (const b of document.querySelectorAll("#pad .down")) b.classList.remove("down"); });
-  for (const b of document.querySelectorAll("#pad [data-k]")) {   // the pad on screen: held down like a key
-    const k = b.dataset.k, up = () => drive.keys.delete(k);
-    b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); if (drive.watch) takeOver(); drive.keys.add(k); invalidate(); });
+  for (const b of document.querySelectorAll("#pad [data-k], #pedals [data-k]")) {   // the pad and the pedals on screen: held down like a key
+    const k = b.dataset.k, up = () => { drive.keys.delete(k); if (b.closest("#pedals")) b.classList.remove("down"); };
+    b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); if (drive.watch) takeOver(); drive.keys.add(k); if (b.closest("#pedals")) b.classList.add("down"); invalidate(); });
     for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, up);
     b.addEventListener("contextmenu", e => e.preventDefault());
   }
   $("letGo").onclick = letGo;
+  // The steering stick: left and right only, as far over as the thumb pushes it (a little play in the middle), and it
+  // springs back to the middle when let go. Touching it while following takes over, as the pad does.
+  {
+    const stick = $("stick"), knob = $("knob"); let held = null;
+    const move = e => {
+      const r = stick.getBoundingClientRect(), reach = r.width / 2 - 26;
+      const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / reach));
+      knob.style.transform = `translateX(${x * reach}px)`;
+      const a = Math.abs(x) < 0.12 ? 0 : (Math.abs(x) - 0.12) / 0.88;
+      drive.stick = -Math.sign(x) * a;                         // pushed left turns left
+      stick.setAttribute("aria-valuenow", (-drive.stick).toFixed(2)); invalidate();
+    };
+    const release = () => { held = null; drive.stick = 0; knob.style.transform = ""; stick.classList.remove("held"); invalidate(); };
+    stick.addEventListener("pointerdown", e => { e.preventDefault(); held = e.pointerId; stick.setPointerCapture(e.pointerId); stick.classList.add("held"); if (drive.watch) takeOver(); move(e); });
+    stick.addEventListener("pointermove", e => { if (e.pointerId === held) move(e); });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) stick.addEventListener(ev, e => { if (e.pointerId === held) release(); });
+    stick.addEventListener("contextmenu", e => e.preventDefault());
+  }
   addEventListener("keydown", e => {
     if (drive.watch && (e.key === "Escape" || takesOver(DRIVE_KEYS[e.key], drive.watch.K))) {
       e.preventDefault();

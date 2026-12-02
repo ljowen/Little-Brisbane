@@ -146,7 +146,7 @@
   metres of the small things (250 m for a bin chicken), 900 m of most landmarks and 2.5 km of the masts on Mt Coot-tha, with the thing near the middle of the screen.
 - Taking control: tap a walker (a pig in blue or a heeler among them), a car, a police car, ambulance or fire engine, a cyclist, a scooter, a dog, a koala or one of
   the ibises, brush turkeys, water dragons, magpies, kookaburras, possums and crows to follow it as it goes about
-  its business (it has to be close enough to make out: within about 450 m for a walker, 1.5 km for a bus, and not far beyond what the camera is looking at); press a movement key (the arrow keys or WASD, or the pad on screen) to take it over and steer it yourself. It can go anywhere outdoors and dry, up the ramps and over the bridges;
+  its business (it has to be close enough to make out: within about 450 m for a walker, 1.5 km for a bus, and not far beyond what the camera is looking at); press a movement key (the arrow keys or WASD, or the pad on screen; on a touch screen, the steering stick on the left or the Go and Brake pedals on the right) to take it over and steer it yourself. It can go anywhere outdoors and dry, up the ramps and over the bridges;
   Space flies the magpies, kookaburras and crows over the rooftops. The bar shows its name and the controls; a blue cone hangs over whatever is being followed and turns red once it is being steered. The cross hands it back: a vehicle near a road
   rejoins the traffic (or stays parked where it was left), a walker carries on along the nearest footpath (or stands
   where it was left), a bird finds the nearest tree, and a dog or koala potters
@@ -197,6 +197,7 @@ Add these to the address, for example `https://ljowen.github.io/Tiny-Brisbane-/?
 | --- | --- |
 | `?detail=low` | Plain shapes instead of the little models. Much lighter. |
 | `?stats` | Shows the time per frame. |
+| `?touch` | The touch screen's steering stick and pedals, with a mouse too. |
 | `?mixer` | A slider for each kind of sound, and a sound test card. |
 | `?rain` | The storm all day. |
 | `?tiltshift=on` | The original tilt-shift blur. |
