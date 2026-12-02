@@ -7587,12 +7587,12 @@ function makeLandmarks(scene, worldOf, inMap) {
       m.position.x = (i * 6 + 2 - wide / 2 + 0.5) * PX; m.castShadow = true; site.add(m); out.letters.push(m);
     });
   }
-  // --- Watermark: FLOOD in red letters, half sunk, read from the open ground in front of the Powerhouse ---
+  // --- Watermark: FLOOD in red letters, half sunk, read from the Powerhouse side, looking out to the river ---
   const wa = worldOf(-27.4694965, 153.054288), wb = worldOf(-27.469463, 153.054436), house = worldOf(-27.46907, 153.05428);
   if (inMap(wa)) {
     const cx = (wa[0] + wb[0]) / 2, cz = (wa[1] + wb[1]) / 2, len = Math.hypot(wb[0] - wa[0], wb[1] - wa[1]);
     const ax = (wb[0] - wa[0]) / len, az = (wb[1] - wa[1]) / len;
-    let fx = az, fz = -ax; if (fx * (house[0] - cx) + fz * (house[1] - cz) > 0) { fx = -fx; fz = -fz; }
+    let fx = az, fz = -ax; if (fx * (house[0] - cx) + fz * (house[1] - cz) < 0) { fx = -fx; fz = -fz; }   // the face looks back at the Powerhouse, so it reads left to right with the river behind it
     const site = new THREE.Group(); site.position.set(cx, groundAt(cx, cz), cz); site.rotation.y = Math.atan2(fx, fz); scene.add(site);
     const PX = 0.46, word = "FLOOD", red = new THREE.MeshLambertMaterial({ vertexColors: true });
     [...word].forEach((ch, i) => {
@@ -10467,7 +10467,7 @@ async function start(map, transit, flood) {
     "Brisbane sign at night": { where: () => landmarks && landmarks.sign && [landmarks.sign.position.x, landmarks.sign.position.z, landmarks.sign.rotation.y], dist: 60, pitch: 0.3, hour: 20.3 },
     golf: { where: () => { const c = worldOf(-27.5035, 152.9985); return golf && golf.near(c[0], c[1], 9 * 3600); }, dist: 70, pitch: 0.4, hour: 9 },
     "pokies sign": { where: () => { const s = pokies && pokies.spots.length && near(pokies.spots); if (!s) return null; const p = pokies.spots.find(o => o.x === s[0] && o.z === s[1]); return [s[0], s[1], p.a]; }, dist: 40, pitch: 0.3, hour: 20.5 },
-    Watermark: { where: () => landmarks && landmarks.flood && [landmarks.flood.position.x, landmarks.flood.position.z], dist: 40, pitch: 0.35, yaw: 2.0, hour: 11 },
+    Watermark: { where: () => landmarks && landmarks.flood && [landmarks.flood.position.x, landmarks.flood.position.z, landmarks.flood.rotation.y - 0.9], dist: 30, pitch: 0.8, hour: 11 },   // from the Powerhouse side, past its corner
     soccer: { where: () => clubs && near(clubs.pitches, p => p.sport === 0 && rnd(p.seed + 31) <= 0.6), dist: 120, pitch: 0.9, hour: 17.3 },
     tennis: { where: () => clubs && near(clubs.pitches, p => p.sport === 1), dist: 60, pitch: 0.9, hour: 7.5 },
     bowls: { where: () => clubs && near(clubs.pitches, p => p.sport === 2), dist: 80, pitch: 0.8, hour: 11 },
