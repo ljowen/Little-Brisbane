@@ -8628,7 +8628,7 @@ async function start(map, transit, flood) {
   };
   for (const name in ANIMALS) { const [, max, fly] = ANIMALS[name]; STEER[name] = { max, acc: max * 3, turn: 3.5, base: 0.05, cam: 90, fly, flyMax: 14 }; }
   const SIREN_WORDS = ["a police car", "a police car", "a police car", "a police car", "an ambulance", "an ambulance", "a fire engine", "a fire engine"];
-  const drive = { D: null, keys: new Set(), last: 0, settle: 0, cam: 0, release: null };
+  const drive = { D: null, keys: new Set(), last: 0, settle: false, cam: 0, release: null };
   // Where it can go: the height to stand at (x, z), or null if the way is blocked (a wall, the river, the edge of the map).
   function standAt(D, K, x, z) {
     if (Math.abs(x) > W / 2 - 20 || Math.abs(z) > H / 2 - 20) return null;
@@ -8665,16 +8665,21 @@ async function start(map, transit, flood) {
     const f = 1 - Math.exp(-dt * 5);
     view.tx += (D.x - view.tx) * f; view.tz += (D.z - view.tz) * f;
     if (D.v > 0.5) { const want = Math.atan2(-Math.cos(D.head), Math.sin(D.head)), d = ((want - view.yaw) % 6.2832 + 9.4248) % 6.2832 - 3.1416; view.yaw += d * (1 - Math.exp(-dt * 1.6)); }
-    if (now < drive.settle) { view.dist += (drive.cam - view.dist) * f; view.pitch += (0.5 - view.pitch) * f; }
+    if (drive.settle) {                                        // closing in when first taken
+      view.dist += (drive.cam - view.dist) * f; view.pitch += (0.5 - view.pitch) * f;
+      if (Math.abs(view.dist - drive.cam) < 2 && Math.abs(view.pitch - 0.5) < 0.01) drive.settle = false;
+    }
   }
   function take(c) {
     letGo(); setFollow(null); stopMotion();
     const K = STEER[c.kind];
     drive.D = { x: c.x, y: c.y, z: c.z, head: c.head, v: 0, air: c.air || 0, stride: 0, K };
-    drive.release = c.release; drive.last = 0; drive.settle = performance.now() + 1500; drive.cam = Math.min(view.dist, K.cam);
+    drive.release = c.release; drive.last = 0; drive.settle = true; drive.cam = Math.min(view.dist, K.cam);
     c.hold(drive.D);
     $("driveText").innerHTML = "<b></b> "; $("driveText").firstChild.textContent = "You're steering " + c.what + ".";
-    $("driveText").append(matchMedia("(pointer: fine)").matches ? (K.fly ? "Arrow keys or WASD, Space to fly." : "Arrow keys or WASD.") : "");
+    const keyboard = matchMedia("(pointer: fine)").matches;    // with a mouse, the keys; on a touch screen, the pad
+    $("driveText").append(keyboard ? (K.fly ? "Arrow keys or WASD, Space to fly." : "Arrow keys or WASD.") : "");
+    $("pad").style.display = keyboard ? "none" : "";
     $("flyKey").style.display = K.fly ? "" : "none";
     $("drive").style.display = "grid";
     invalidate();
@@ -9208,7 +9213,7 @@ async function start(map, transit, flood) {
     busyNow(); invalidate();
   });
   canvas.addEventListener("pointercancel", e => { touches.delete(e.pointerId); tap = null; moves = []; if (touches.size < 2) gesture = null; busyNow(); });
-  canvas.addEventListener("wheel", e => { e.preventDefault(); stopMotion(); anchored(e.clientX, e.clientY, e.clientX, e.clientY, () => { view.dist *= Math.exp(e.deltaY * 0.0012); }); invalidate(); }, { passive: false });
+  canvas.addEventListener("wheel", e => { e.preventDefault(); stopMotion(); drive.settle = false; anchored(e.clientX, e.clientY, e.clientX, e.clientY, () => { view.dist *= Math.exp(e.deltaY * 0.0012); }); invalidate(); }, { passive: false });
   canvas.addEventListener("contextmenu", e => e.preventDefault());
   const DRIVE_KEYS = { ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down", ArrowLeft: "left", a: "left", A: "left",
                        ArrowRight: "right", d: "right", D: "right", " ": "fly" };
@@ -9403,7 +9408,7 @@ async function start(map, transit, flood) {
     invalidate();
     return { x, z, hour };
   };
-  window.tinyBrisbane = { blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, setFollow, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, letGo, keys: drive.keys, now: () => drive.D },
+  window.tinyBrisbane = { blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, setFollow, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, letGo, steer, drive },
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
