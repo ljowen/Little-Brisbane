@@ -8684,7 +8684,7 @@ async function start(map, transit, flood) {
     let y = standAt(D, K, nx, nz);
     if (y === null) { D.v = 0; y = standAt(D, K, D.x, D.z); } else { D.x = nx; D.z = nz; }
     if (y === null) y = D.y;
-    if (K.fly && D.air <= 0.3 && D.air > 0) D.air = 0;
+    if (K.fly && !k.has("fly") && D.air <= 0.3) D.air = 0;   // landed (only once Space is let go, or it could never take off)
     D.y = y < D.y - 1 && !(K.fly && D.air > 0.3) ? Math.max(y, D.y - 9 * dt) : y;   // climbing down from a tree, say
     D.stride += Math.abs(D.v) * dt;
     // The camera follows close behind, swinging round as it turns, looking at a spot a little short of it so that it
@@ -8704,7 +8704,7 @@ async function start(map, transit, flood) {
     drive.D = { x: c.x, y: c.y, z: c.z, head: c.head, v: 0, air: c.air || 0, stride: 0, K };
     drive.release = c.release; drive.last = 0; drive.settle = true; drive.cam = Math.min(view.dist, K.cam);
     c.hold(drive.D);
-    $("driveText").innerHTML = "<b></b> "; $("driveText").firstChild.textContent = "You're steering " + c.what + ".";
+    $("driveText").innerHTML = "<b></b> "; $("driveText").firstChild.textContent = "You are " + c.what + ".";
     const keyboard = matchMedia("(pointer: fine)").matches;    // with a mouse, the keys; on a touch screen, the pad
     $("driveText").append(keyboard ? (K.fly ? "Arrow keys or WASD, Space to fly." : "Arrow keys or WASD.") : "");
     $("pad").style.display = keyboard ? "none" : "";
@@ -9245,7 +9245,7 @@ async function start(map, transit, flood) {
   canvas.addEventListener("contextmenu", e => e.preventDefault());
   const DRIVE_KEYS = { ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down", ArrowLeft: "left", a: "left", A: "left",
                        ArrowRight: "right", d: "right", D: "right", " ": "fly" };
-  addEventListener("keyup", e => { if (DRIVE_KEYS[e.key]) drive.keys.delete(DRIVE_KEYS[e.key]); });
+  addEventListener("keyup", e => { if (DRIVE_KEYS[e.key]) { drive.keys.delete(DRIVE_KEYS[e.key]); if (drive.D) e.preventDefault(); } });   // (Space would press a focused button)
   addEventListener("blur", () => drive.keys.clear());
   for (const b of document.querySelectorAll("#pad [data-k]")) {   // the pad on screen: held down like a key
     const k = b.dataset.k, up = () => drive.keys.delete(k);
