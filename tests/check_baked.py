@@ -20,6 +20,7 @@ NEEDS = {
     "tiny_brisbane.json": ["meta", "water", "green", "roads", "rail", "ferry", "buildings", "buildings.polys", "labels", "aero",
                            "river", "bush", "wetland", "trees", "tree_types", "signals", "paths", "dogparks", "art", "heritage",
                            "play", "play.cricket", "play.piers", "play.cliffs", "play.pitches", "play.playgrounds", "play.bbqs", "play.pubs",
+                           "golf", "golf.holes", "golf.greens", "golf.fairways", "golf.tees", "golf.bunkers", "golf.pins",
                            "power", "watermask", "bins", "bins.grid", "bins.suburbs"],
     "tiny_transit.json": ["meta", "routes", "paths", "patterns"],
     "tiny_flood.json": ["meta", "mask", "elev", "terrain"],

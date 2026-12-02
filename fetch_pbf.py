@@ -29,15 +29,16 @@ M_LON = 111195.0 * math.cos(math.radians((S + N) / 2))
 
 KEEP = ("name", "building", "building:levels", "height", "layer", "location", "bridge", "tunnel", "covered",
         "highway", "railway", "service", "route", "amenity", "natural", "water", "waterway", "leisure",
-        "landuse", "man_made", "aeroway", "wetland", "species", "genus", "taxon", "species:en", "leaf_type", "bicycle", "footway", "segregated", "tourism", "artist_name", "artwork_type", "start_date", "material", "historic", "sport", "power", "voltage", "building:part", "min_height", "building:min_level", "roof:shape", "roof:height", "roof:levels", "building:colour", "roof:colour", "building:material")
+        "landuse", "man_made", "aeroway", "wetland", "species", "genus", "taxon", "species:en", "leaf_type", "bicycle", "footway", "segregated", "tourism", "artist_name", "artwork_type", "start_date", "material", "historic", "sport", "power", "voltage", "building:part", "min_height", "building:min_level", "roof:shape", "roof:height", "roof:levels", "building:colour", "roof:colour", "building:material", "golf")
 ROADS = {"motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "motorway_link",
          "trunk_link", "primary_link", "secondary_link", "busway", "bus_guideway", "pedestrian"}
 FOOT = {"footway", "cycleway", "path"}
 GREEN_LEISURE = {"park", "garden", "pitch", "golf_course", "nature_reserve"}
+GOLF = {"fairway", "green", "tee", "bunker", "hole"}            # the parts of a golf course that are drawn, and the holes played
 SPORTS = {"soccer", "tennis", "bowls"}                          # pitches that get players (cricket has its own)
 GREEN_LANDUSE = {"grass", "forest", "recreation_ground", "village_green", "cemetery"}
 GREEN_NATURAL = {"wood", "scrub", "wetland"}
-LAYERS = ("water", "green", "roads", "rail", "ferry", "bridges", "buildings", "aero", "trees", "signals", "paths", "art", "play", "power")
+LAYERS = ("water", "green", "roads", "rail", "ferry", "bridges", "buildings", "aero", "trees", "signals", "paths", "art", "play", "power", "golf")
 
 
 class Out:
@@ -111,6 +112,8 @@ class Handler(osmium.SimpleHandler):
             layer = "power"
         elif t.get("tourism") == "artwork" or t.get("historic") in ("memorial", "monument") and t.get("name"):
             layer = "art"
+        elif t.get("golf") == "pin":
+            layer = "golf"                                     # the flag on a green
         elif t.get("amenity") in ("bbq", "pub") or t.get("leisure") == "playground":
             layer = "play"                                     # park barbecues, playgrounds and pubs
         else:
@@ -121,6 +124,10 @@ class Handler(osmium.SimpleHandler):
 
     def way(self, w):
         t = w.tags
+        if t.get("golf") in GOLF:                              # fairways, greens, tees, bunkers and the holes' lines; may be kept below too
+            pts = [{"lat": round(n.lat, 7), "lon": round(n.lon, 7)} for n in w.nodes if n.location.valid()]
+            if len(pts) >= 2 and touches_box(pts):
+                self.out["golf"].add({"type": "way", "id": w.id, "tags": {k: t.get(k) for k in ("golf", "par", "ref") if t.get(k)}, "geometry": pts})
         hw, rw = t.get("highway"), t.get("railway")
         if hw in ROADS or (hw in FOOT and t.get("bridge") not in (None, "no")):
             layer = "roads"
