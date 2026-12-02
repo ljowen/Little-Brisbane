@@ -118,7 +118,9 @@
   #floodText { font-size: 12.5px; padding: 0 4px; } #floodText b { font-weight: 700; }
   #floodText small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
   #drive { display: none; grid-template-columns: 1fr auto; align-items: center; gap: 8px; pointer-events: auto; background: var(--chip);
-           border: 2px solid #f2c230; border-radius: 22px; padding: 8px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+           border: 2px solid #2f78d9; border-radius: 22px; padding: 8px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #drive.mine { border-color: #e0392b; }                       /* blue while following, red once it is yours, like the cone */
+  #driveName { grid-column: 1 / -1; padding: 0 6px; font-size: 14px; font-weight: 700; }
   #pad { display: flex; gap: 8px; touch-action: none; }
   #drive .chip.ico { width: auto; flex: 1; min-height: 48px; padding: 0; justify-content: center; border-width: 2px; background: transparent; touch-action: none; }
   #drive #letGo { width: 48px; flex: none; }
@@ -172,7 +174,7 @@
   <div id="floodCard"><div class="row" id="floodChips"></div><div id="floodText"></div></div>
   <div id="fireCard"><span><b>Riverfire.</b> Fireworks from barges on the river, and a low pass by an Air Force C-17 Globemaster. A re-creation, not live.</span><button class="chip" id="fireStop">Stop</button></div>
   <div id="plaque" role="status" aria-live="polite"></div>
-  <div id="drive">
+  <div id="drive"><b id="driveName"></b>
     <div id="pad"><button class="chip ico" data-k="left" aria-label="Turn left" title="Turn left (Left or A)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(-90 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg></button><button class="chip ico" data-k="up" aria-label="Go" title="Go (Up or W)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(0 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg></button><button class="chip ico" data-k="down" aria-label="Stop and back up" title="Stop and back up (Down or S)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(180 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg></button><button class="chip ico" data-k="right" aria-label="Turn right" title="Turn right (Right or D)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(90 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg></button><button class="chip ico" data-k="fly" id="flyKey" aria-label="Fly" title="Fly (Space)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 3.5 19 10h-4v3.5H9V10H5Z"/><path class="i-blue" d="M9 16h6v4.5H9Z"/></svg></button><button class="chip ico" data-k="sink" id="sinkKey" aria-label="Down" title="Come down (Shift)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 20.5 19 14h-4v-3.5H9V14H5Z"/><path class="i-blue" d="M9 3.5h6V8H9Z"/></svg></button></div>
     <button class="chip ico" id="letGo" aria-label="Let go" title="Let go (Escape)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path fill="none" stroke-width="2.6" d="M7 7l10 10M17 7 7 17"/></svg></button>
   </div>
@@ -205,7 +207,7 @@
   <ul>
     <li>Drag to move. Pinch to zoom.</li>
     <li>Twist two fingers to turn. Slide two fingers up or down to tilt.</li>
-    <li>Tap a walker, a bus, a train, a ferry, a boat, a plane, a helicopter, a car, a cyclist, a scooter, a dog, a koala or one of the birds and lizards to follow it about; press the arrow keys or WASD (or the pad) to take it over and steer it, Space flies the magpies, kookaburras and crows, and Let go hands it back. Planes and helicopters climb with Space and come down with Shift. Boats keep to the water, and trains and the Metro to their rails, where Left or Right picks the way at the next junction.</li>
+    <li>Tap a walker, a bus, a train, a ferry, a boat, a plane, a helicopter, a car, a cyclist, a scooter, a dog, a koala or one of the birds and lizards to follow it about; press the arrow keys or WASD (or the pad) to take it over and steer it, Space flies the magpies, kookaburras and crows, and the cross hands it back. A blue cone hangs over whatever you are following and turns red once you are steering it. Planes and helicopters climb with Space and come down with Shift. Boats keep to the water, and trains and the Metro to their rails, where Left or Right picks the way at the next junction.</li>
     <li>Spotted opens a guide to twenty-five things to find. Zoom in on one to tick it off; your ticks stay on this device.</li>
     <li>Drag the clock to see another time of day.</li>
     <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b>, <b>?trees=off</b>, <b>?yards=off</b>, <b>?terrain=off</b>, <b>?reflect=off</b> or <b>?detail=low</b> if it runs slowly.</li>
@@ -9295,7 +9297,7 @@ async function start(map, transit, flood) {
   // ---------- following and taking control ----------
   // Tap a car, a bus, a police car, an ambulance or a fire engine, a cyclist, a scooter, a dog or one of the animals to
   // follow it as it goes about its business. Press a movement key (the arrow keys or WASD, or the pad on screen) and you
-  // take it over from there: they steer it, Space (or Fly) takes the birds that fly up into the air, and Let go hands
+  // take it over from there: they steer it, Space (or Fly) takes the birds that fly up into the air, and the cross hands
   // it back to the model.
   // Speeds are in metres a second (cars, like the traffic, a little quicker than real); turn in radians a second.
   const STEER = {
@@ -9332,12 +9334,13 @@ async function start(map, transit, flood) {
   const SIREN_WORDS = ["a police car", "a police car", "a police car", "a police car", "an ambulance", "an ambulance", "a fire engine", "a fire engine"];
   const CHASE_PITCH = 0.2;                                     // low behind it, looking out ahead
   const drive = { D: null, watch: null, keys: new Set(), last: 0, settle: false, cam: 0, release: null };
-  // A green cone, point down, bobbing and turning over whatever is being steered or followed, so it is easy to find in a crowd.
+  // A cone, point down, bobbing and turning over whatever is being followed (blue) or steered (red), so it is easy to
+  // find in a crowd. showBar sets its colour.
   let marker = null;
   try {
     const geo = new THREE.ConeGeometry(0.5, 1.2, 20); geo.rotateX(Math.PI); geo.translate(0, 0.6, 0);   // the point at its origin
-    marker = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x3ec45a, emissive: 0x1d6b2a, depthTest: false }));
-    const rim = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.08, 20).translate(0, 1.2, 0), new THREE.MeshBasicMaterial({ color: 0x1f5e2c, depthTest: false }));
+    marker = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x2f78d9, emissive: 0x18406f, depthTest: false }));
+    const rim = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.08, 20).translate(0, 1.2, 0), new THREE.MeshBasicMaterial({ color: 0x163f73, depthTest: false }));
     marker.add(rim); marker.visible = false; marker.renderOrder = 999; rim.renderOrder = 1000; scene.add(marker);   // drawn over trees and roofs
   } catch (e) { broke("No steering marker", e); }
   function placeMarker(now) {
@@ -9447,9 +9450,14 @@ async function start(map, transit, flood) {
     invalidate();
   }
   function showBar(c, K, watching) {
-    // Just the controls, for mouse and touch alike (the keys work too): no words, and an X to let go. While following,
+    // Its name and the controls, for mouse and touch alike (the keys work too), and an X to let go. While following,
     // any of them takes it over.
+    const name = c.what.replace(/^(an?|the) /, "");
+    $("driveName").textContent = name[0].toUpperCase() + name.slice(1);
     $("drive").setAttribute("aria-label", (watching ? "Following " : "Steering ") + c.what);
+    $("drive").classList.toggle("mine", !watching);
+    if (marker) { marker.material.color.set(watching ? 0x2f78d9 : 0xe0392b); marker.material.emissive.set(watching ? 0x18406f : 0x701c15);
+                  marker.children[0].material.color.set(watching ? 0x163f73 : 0x7a1a12); }
     $("letGo").setAttribute("aria-label", watching ? "Stop following" : "Let go"); $("letGo").title = (watching ? "Stop following" : "Let go") + " (Escape)";
     $("sinkKey").style.display = K.holds ? "" : "none";
     $("flyKey").setAttribute("aria-label", K.holds ? "Up" : "Fly"); $("flyKey").title = K.holds ? "Climb (Space)" : "Fly (Space)";
