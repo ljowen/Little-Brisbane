@@ -9537,7 +9537,8 @@ async function start(map, transit, flood) {
       // v is pooled and reused for another vehicle on the next frame, so it is looked up again by its id.
       const id = v.id, snap = { path: v.path, d: v.d, dir: v.dir, side: v.side, x: v.x, z: v.z, colour: v.colour }, now = () => fleet.live.find(w => w.id === id);
       const lift = u => fleet.steerTrack.lift(mode, u.path, u.d, u.x, u.z) ?? groundAt(u.x, u.z);
-      out.push({ x: v.x, y: groundAt(v.x, v.z) + 6, z: v.z, head: Math.atan2(-v.hz, v.hx), kind: mode, what, named,
+      // Tapped where it is drawn: up on its bridge or busway deck, not on the ground below; r: half its length, to reach its ends.
+      out.push({ x: v.x, y: lift(v) + KIND[mode].high * TOY / 2, z: v.z, r: KIND[mode].len * TOY / 2, head: Math.atan2(-v.hz, v.hx), kind: mode, what, named,
         track: () => { const u = now(); return u && { x: u.x, y: lift(u), z: u.z, head: Math.atan2(-u.hz, u.hx) }; },
         hold: D => {
           const u = now() || snap;
@@ -9635,10 +9636,13 @@ async function start(map, transit, flood) {
     S.push({ x: D.x, y: D.y, z: D.z, head: D.head, seed, driven: D });
   }
   function pick(px, py) {
-    const v3 = new THREE.Vector3(); let best = null, bestD = 38;   // reach of a fingertip, in pixels
+    // Within reach of a fingertip (38 pixels), or anywhere on something that is drawn bigger than that up close (c.r, in
+    // metres). The nearest wins, measured against its own reach, so someone standing beside a bus can still be tapped.
+    const v3 = new THREE.Vector3(), perMetre = innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360)); let best = null, bestD = 1;
     for (const c of candidates()) {
+      const reach = Math.max(38, c.r ? c.r * perMetre / camera.position.distanceTo(v3.set(c.x, c.y, c.z)) : 0);
       v3.set(c.x, c.y, c.z).project(camera);
-      const d = Math.hypot((v3.x + 1) / 2 * innerWidth - px, (1 - v3.y) / 2 * innerHeight - py);
+      const d = Math.hypot((v3.x + 1) / 2 * innerWidth - px, (1 - v3.y) / 2 * innerHeight - py) / reach;
       if (v3.z < 1 && d < bestD) { bestD = d; best = c; }
     }
     if (!best) return;
