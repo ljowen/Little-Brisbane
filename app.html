@@ -189,7 +189,7 @@
   <ul>
     <li>Drag to move. Pinch to zoom.</li>
     <li>Twist two fingers to turn. Slide two fingers up or down to tilt.</li>
-    <li>Tap a ferry, train, Metro or bus to follow it. Tap a car, a cyclist, a scooter, a dog, a koala or one of the birds and lizards to take it over: the arrow keys or WASD (or the pad) steer, Space flies the magpies, kookaburras and crows, and Let go hands it back.</li>
+    <li>Tap a ferry, train, Metro or bus to follow it. Tap a walker, a car, a cyclist, a scooter, a dog, a koala or one of the birds and lizards to take it over: the arrow keys or WASD (or the pad) steer, Space flies the magpies, kookaburras and crows, and Let go hands it back.</li>
     <li>Spotted opens a guide to twenty things to find. Zoom in on one to tick it off; your ticks stay on this device.</li>
     <li>Drag the clock to see another time of day.</li>
     <li>Add <b>?stats</b> to the address to see frames per second, and <b>?houses=off</b>, <b>?trees=off</b>, <b>?yards=off</b>, <b>?terrain=off</b>, <b>?reflect=off</b> or <b>?detail=low</b> if it runs slowly.</li>
@@ -8732,6 +8732,7 @@ async function start(map, transit, flood) {
     scooter: { max: 7, acc: 4, turn: 2, wheels: true, base: 0.11, cam: 70 },
     dog: { max: 9, acc: 14, turn: 4, base: 0.05, cam: 55 },
     koala: { max: 2.5, acc: 4, turn: 2.5, base: 0, cam: 45 },
+    walker: { max: 3, acc: 6, turn: 3.5, base: 0.03, cam: 45 },   // a brisk walk, breaking into a jog
   };
   const ANIMALS = {                                            // what to call it, top speed, and whether it flies
     ibis: ["an ibis", 4], turkey: ["a brush turkey", 6], dragon: ["a bearded dragon", 3], magpie: ["a magpie", 4.5, true],
@@ -8771,7 +8772,7 @@ async function start(map, transit, flood) {
     let y = standAt(D, K, nx, nz);
     if (y === null) { D.v = 0; y = standAt(D, K, D.x, D.z); } else { D.x = nx; D.z = nz; }
     if (y === null) y = D.y;
-    if (K.fly && D.air <= 0.3 && D.air > 0) D.air = 0;
+    if (K.fly && !k.has("fly") && D.air <= 0.3) D.air = 0;   // landed (only once Space is let go, or it could never take off)
     D.y = y < D.y - 1 && !(K.fly && D.air > 0.3) ? Math.max(y, D.y - 9 * dt) : y;   // climbing down from a tree, say
     D.stride += Math.abs(D.v) * dt;
     // The camera follows close behind, swinging round as it turns, looking at a spot a little short of it so that it
@@ -8791,7 +8792,7 @@ async function start(map, transit, flood) {
     drive.D = { x: c.x, y: c.y, z: c.z, head: c.head, v: 0, air: c.air || 0, stride: 0, K };
     drive.release = c.release; drive.last = 0; drive.settle = true; drive.cam = Math.min(view.dist, K.cam);
     c.hold(drive.D);
-    $("driveText").innerHTML = "<b></b> "; $("driveText").firstChild.textContent = "You're steering " + c.what + ".";
+    $("driveText").innerHTML = "<b></b> "; $("driveText").firstChild.textContent = "You are " + c.what + ".";
     const keyboard = matchMedia("(pointer: fine)").matches;    // with a mouse, the keys; on a touch screen, the pad
     $("driveText").append(keyboard ? (K.fly ? "Arrow keys or WASD, Space to fly." : "Arrow keys or WASD.") : "");
     $("pad").style.display = keyboard ? "none" : "";
@@ -8812,10 +8813,13 @@ async function start(map, transit, flood) {
     if (fleet) for (const v of fleet.live) out.push({ x: v.x, y: groundAt(v.x, v.z) + 6, z: v.z, follow: v });
     if (traffic) {
       const fr = traffic.frame();
-      for (const [g, kind] of [[traffic.cars, "car"], [traffic.sirens, "siren"], [traffic.riders, "bike"], [traffic.scooters, "scooter"]]) if (g) for (const it of g.items) {
+      for (const [g, kind] of [[traffic.cars, "car"], [traffic.sirens, "siren"], [traffic.riders, "bike"], [traffic.scooters, "scooter"], [traffic.people, "walker"]]) if (g) for (const it of g.items) {
         if (it.drawn !== fr || it.driven) continue;
+        // Walkers: one in eighteen is a pig in blue and about one in thirty a heeler (as drawn in makeTraffic).
+        const pig = g.model && g.meshes.length > 4 && it.seed < 0.55, heeler = g.model && g.meshes.length > 10 && it.seed >= 0.55 && it.seed < 0.9;
         out.push({ x: it.sx, y: it.sy + 1, z: it.sz, head: it.sh, kind, air: 0,
-          what: kind === "siren" ? SIREN_WORDS[it.kind] || "a police car" : kind === "car" ? "a car" : kind === "bike" ? "a bike" : "a scooter",
+          what: kind === "siren" ? SIREN_WORDS[it.kind] || "a police car" : kind === "car" ? "a car" : kind === "bike" ? "a bike" : kind === "scooter" ? "a scooter"
+            : pig ? "a pig in blue" : heeler ? "a heeler" : it.dog ? "someone walking the dog" : "someone out for a walk",
           hold: D => { D.y = it.sy - (g.model ? 0 : g.size[1] / 2); it.driven = D; it.parked = null; }, release: D => traffic.rejoin(g, it, D) });
       }
       const ppl = traffic.people;
@@ -9332,7 +9336,7 @@ async function start(map, transit, flood) {
   canvas.addEventListener("contextmenu", e => e.preventDefault());
   const DRIVE_KEYS = { ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down", ArrowLeft: "left", a: "left", A: "left",
                        ArrowRight: "right", d: "right", D: "right", " ": "fly" };
-  addEventListener("keyup", e => { if (DRIVE_KEYS[e.key]) drive.keys.delete(DRIVE_KEYS[e.key]); });
+  addEventListener("keyup", e => { if (DRIVE_KEYS[e.key]) { drive.keys.delete(DRIVE_KEYS[e.key]); if (drive.D) e.preventDefault(); } });   // (Space would press a focused button)
   addEventListener("blur", () => drive.keys.clear());
   for (const b of document.querySelectorAll("#pad [data-k]")) {   // the pad on screen: held down like a key
     const k = b.dataset.k, up = () => drive.keys.delete(k);

@@ -679,6 +679,9 @@ def number(text):
 
 
 def building_height(tags):
+    fix = config.HEIGHT_FIXES.get(tags.get("name"))
+    if fix:
+        return fix, "height"
     h = number(tags.get("height"))
     if h and h > 0:
         return h, "height"

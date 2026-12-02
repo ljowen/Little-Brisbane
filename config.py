@@ -42,6 +42,10 @@ DEFAULT_HEIGHTS = {
 }
 FALLBACK_HEIGHT = 6
 
+# Heights that OpenStreetMap gets wrong for the model, by building name, in metres. The transmitter building
+# on Mt Coot-tha is tagged with its mast's height (155 m) and came out as a tower; it is two storeys.
+HEIGHT_FIXES = {"BAI Communications": 2 * LEVEL_HEIGHT}
+
 # Size budget for the baked map, gzipped bytes.
 MAP_BUDGET_GZ = 20_000_000
 
