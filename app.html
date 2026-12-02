@@ -10546,7 +10546,7 @@ async function start(map, transit, flood) {
       if (lp.z > 1 || Math.abs(lp.x) > 0.6 || Math.abs(lp.y) > 0.6) continue;   // and near the middle of the screen
       got.add(sp.id); showCount();
       try { localStorage.setItem("tinyBrisbaneSpotted", JSON.stringify([...got])); } catch (e) { /* not kept */ }
-      showPlaque("Spotted: " + sp.name, got.size + " of " + total, 5000);
+      showPlaque("✅ " + sp.name, got.size + " of " + total, 5000);
       if (got.size >= total) { const d = $("allSpotted"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }   // the lot
       break;
     }
