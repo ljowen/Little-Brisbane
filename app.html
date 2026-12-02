@@ -157,11 +157,10 @@
   #knob { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: var(--i-orange);
           border: 2px solid #2a2a35; box-shadow: 0 3px 8px rgba(0,0,0,.25); transition: transform .15s ease; }
   #stick.held #knob { transition: none; }
-  #pedals { display: grid; grid-template-columns: auto auto; gap: 10px; align-items: center; pointer-events: auto; }
+  #stick.fly::after { content: ""; position: absolute; top: 18px; bottom: 18px; left: 50%; width: 4px; margin-left: -2px; border-radius: 2px; background: #8cc8ec; }   /* up and down too, for what flies */
+  #pedals { display: grid; gap: 10px; pointer-events: auto; }
   #pedals .pedal { width: 78px; height: 78px; padding: 0; border-radius: 22px; border: 2px solid #e0392b; flex-direction: column; justify-content: center; gap: 2px;
                    touch-action: none; user-select: none; -webkit-user-select: none; font-size: 12px; font-weight: 700; }
-  #pedals .pedal.small { width: 54px; height: 54px; border-radius: 16px; border-color: #2f78d9; grid-column: 1; }
-  #pedals .pedal:not(.small) { grid-column: 2; }
   #pedals .pedal .ic { width: 30px; height: 30px; }
   #pedals .pedal.down { transform: translateY(2px); background: var(--i-on); }
   /* A brass plaque: something you have just spotted. */
@@ -214,9 +213,7 @@
 <div id="sticks" aria-hidden="true">
   <div id="stick" role="slider" aria-label="Steer" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><div id="knob"></div></div>
   <div id="pedals">
-    <button class="chip pedal small" data-k="fly" id="flyPedal" aria-label="Fly"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 3.5 19 10h-4v3.5H9V10H5Z"/><path class="i-blue" d="M9 16h6v4.5H9Z"/></svg></button>
     <button class="chip pedal" data-k="up" aria-label="Go"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span>Go</span></button>
-    <button class="chip pedal small" data-k="sink" id="sinkPedal" aria-label="Come down"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 20.5 19 14h-4v-3.5H9V14H5Z"/><path class="i-blue" d="M9 3.5h6V8H9Z"/></svg></button>
     <button class="chip pedal" data-k="down" aria-label="Brake and back up"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect class="i-pink" x="5" y="5" width="14" height="14" rx="3"/></svg><span>Brake</span></button>
   </div>
 </div>
@@ -9589,7 +9586,7 @@ async function start(map, transit, flood) {
   const SIREN_WORDS = ["a police car", "a police car", "a police car", "a police car", "an ambulance", "an ambulance", "a fire engine", "a fire engine"];
   const TAP_REACH = 10;                                        // how far off something can be tapped, in follow distances (cam)
   const CHASE_PITCH = 0.2;                                     // low behind it, looking out ahead
-  const drive = { D: null, watch: null, keys: new Set(), stick: 0, last: 0, settle: false, cam: 0, release: null };
+  const drive = { D: null, watch: null, keys: new Set(), stick: 0, climb: 0, last: 0, settle: false, cam: 0, release: null };
   // A touch screen (no mouse): the stick and pedals stand in for the arrow pad while steering or following.
   const TOUCH = matchMedia("(pointer: coarse)").matches && !matchMedia("(pointer: fine)").matches || QUERY.has("touch");
   if (TOUCH) document.body.classList.add("touch");
@@ -9651,9 +9648,10 @@ async function start(map, transit, flood) {
     D.head += turn * K.turn * dt * (K.wheels ? Math.max(-1, Math.min(1, D.v / 4)) : 1);   // wheels only turn when rolling
     if (K.fly) {
       const up = D.air > 0.3, slow = K.stall && D.v < K.stall;
-      D.climbing = k.has("fly") && (!K.lift || D.v >= K.lift || up && !slow);
+      const climb = k.has("fly") || drive.climb > 0.3, sink = k.has("sink") || drive.climb < -0.3;   // Space and Shift, or the touch stick pushed up or down
+      D.climbing = climb && (!K.lift || D.v >= K.lift || up && !slow);
       if (D.climbing) D.air = Math.min(K.ceiling || 160, D.air + (K.climb || 8) * dt);
-      else if (!K.holds || k.has("sink") || slow) D.air = Math.max(0, D.air - (K.sink || 5) * dt * (slow && up ? 2 : 1));
+      else if (!K.holds || sink || slow) D.air = Math.max(0, D.air - (K.sink || 5) * dt * (slow && up ? 2 : 1));
     }
     const nx = D.x + Math.cos(D.head) * D.v * dt, nz = D.z - Math.sin(D.head) * D.v * dt;
     let y = standAt(D, K, nx, nz);
@@ -9735,8 +9733,7 @@ async function start(map, transit, flood) {
     for (const [k, t] of [["left", "Turn left (Left or A)"], ["right", "Turn right (Right or D)"]])
       $("pad").querySelector(`[data-k="${k}"]`).title = K.track ? t.replace("Turn", "Take the") + " at the next junction" : t;
     $("flyKey").style.display = K.fly ? "" : "none";
-    $("flyPedal").style.display = K.fly ? "" : "none"; $("sinkPedal").style.display = K.holds ? "" : "none";
-    $("flyPedal").setAttribute("aria-label", K.holds ? "Climb" : "Fly");
+    $("stick").classList.toggle("fly", !!K.fly); $("stick").setAttribute("aria-label", K.fly ? "Steer, and push up to climb or down to come down" : "Steer");
     $("drive").style.display = "grid";
     showSticks(true);
   }
@@ -9771,7 +9768,7 @@ async function start(map, transit, flood) {
   function letGo() {
     if (drive.watch) { drive.watch = null; $("drive").style.display = "none"; showSticks(false); invalidate(); }
     if (!drive.D) return;
-    const D = drive.D; drive.D = null; drive.keys.clear(); drive.stick = 0; showSticks(false);
+    const D = drive.D; drive.D = null; drive.keys.clear(); drive.stick = 0; drive.climb = 0; showSticks(false);
     if (drive.release) drive.release(D);
     $("drive").style.display = "none";
     for (const b of document.querySelectorAll("#pad .held, #pad .down")) b.classList.remove("held", "down");
@@ -10422,15 +10419,20 @@ async function start(map, transit, flood) {
   // springs back to the middle when let go. Touching it while following takes over, as the pad does.
   {
     const stick = $("stick"), knob = $("knob"); let held = null;
+    // Gentle near the middle and firmer further over (the square of how far), and never quite full lock, so a thumb
+    // can hold a steady curve. For what flies, up and down too: push up to climb, down to come down.
     const move = e => {
-      const r = stick.getBoundingClientRect(), reach = r.width / 2 - 26;
+      const r = stick.getBoundingClientRect(), reach = r.width / 2 - 26, K = (drive.D || drive.watch || {}).K || {};
       const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / reach));
-      knob.style.transform = `translateX(${x * reach}px)`;
-      const a = Math.abs(x) < 0.12 ? 0 : (Math.abs(x) - 0.12) / 0.88;
-      drive.stick = -Math.sign(x) * a;                         // pushed left turns left
+      const y = K.fly ? Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / reach)) : 0;
+      const l = Math.hypot(x, y), cx = l > 1 ? x / l : x, cy = l > 1 ? y / l : y;   // the knob stays inside the ring
+      knob.style.transform = `translate(${cx * reach}px, ${cy * reach}px)`;
+      const a = Math.abs(cx) < 0.12 ? 0 : (Math.abs(cx) - 0.12) / 0.88;
+      drive.stick = -Math.sign(cx) * a * a * 0.8;               // pushed left turns left
+      drive.climb = -cy;
       stick.setAttribute("aria-valuenow", (-drive.stick).toFixed(2)); invalidate();
     };
-    const release = () => { held = null; drive.stick = 0; knob.style.transform = ""; stick.classList.remove("held"); invalidate(); };
+    const release = () => { held = null; drive.stick = 0; drive.climb = 0; knob.style.transform = ""; stick.classList.remove("held"); invalidate(); };
     stick.addEventListener("pointerdown", e => { e.preventDefault(); held = e.pointerId; stick.setPointerCapture(e.pointerId); stick.classList.add("held"); if (drive.watch) takeOver(); move(e); });
     stick.addEventListener("pointermove", e => { if (e.pointerId === held) move(e); });
     for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) stick.addEventListener(ev, e => { if (e.pointerId === held) release(); });
