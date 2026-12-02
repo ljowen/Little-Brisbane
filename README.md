@@ -105,6 +105,8 @@ Live at https://ljowen.github.io/Tiny-Brisbane-/
   in view, the nearest few cars) and the bells that passing cyclists and scooter
   riders ring now and then are synthesised in the browser.
   Add `?mixer` to the address for a slider per kind of sound; Copy gives the levels to paste into `MIX` in `app.html`.
+  It also shows a sound test card: a button for each sound plays it in front of you at any hour and anywhere
+  (a recording plays its next file each time; the loops run for five seconds).
 - Nightlife (done): from 7 pm the Valley's entertainment heart (the council's "Valley heart" precinct,
   its footpaths, lanes and malls) and Boundary Street in West End fill with dancers, a few fights and,
   later, people lying on the footpath, with the windows around them flashing in colour on the beat and music you hear only when you are
