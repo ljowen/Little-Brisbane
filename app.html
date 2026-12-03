@@ -71,7 +71,7 @@
     display: inline-flex; align-items: center; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   }
   /* Icon buttons: chunky cartoon drawings, ink outlines over flat pastel fills. */
-  :root { --i-blue: #8cc8ec; --i-orange: #f4a259; --i-yellow: #f7d267; --i-pink: #f39ab8; --i-cream: #fffaf0; --i-on: #d6ecfa; }
+  :root { --i-blue: #8cc8ec; --i-orange: #f4a259; --i-yellow: #f7d267; --i-pink: #f39ab8; --i-cream: #fffaf0; --i-green: #9fd98a; --i-on: #d6ecfa; }
   @media (prefers-color-scheme: dark) { :root { --i-on: #2a4558; } }
   .row .chip.ico, #clock .chip.ico { width: 44px; min-height: 44px; padding: 0; justify-content: center; border-width: 2px; min-width: 0;
     box-shadow: 0 2px 0 var(--line); transition: transform .12s ease; }
@@ -166,17 +166,18 @@
   /* A brass plaque: something you have just spotted. */
   #found { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }   /* one card per thing found, stacked */
   #found:empty { display: none; }
-  /* A green tick that pops up over something just found, floats up and fades. */
-  .tickPop { position: fixed; z-index: 4; pointer-events: none; font-size: 34px; line-height: 1; transform: translate(-50%, -50%);
-             filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); animation: tickPop 1.6s ease-out forwards; }
-  @keyframes tickPop { 0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; } 18% { transform: translate(-50%, -50%) scale(1.35); opacity: 1; }
-                       30% { transform: translate(-50%, -50%) scale(1); } 70% { opacity: 1; } 100% { transform: translate(-50%, -150%) scale(1); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .tickPop { animation: tickFade 1.6s linear forwards; } @keyframes tickFade { 70% { opacity: 1; } 100% { opacity: 0; } } }
-  #plaque, #found > div { display: none; pointer-events: auto; padding: 8px 14px 9px; border-radius: 12px; color: #3b2a10; font-size: 12.5px;
+  #found > div { display: flex; align-items: center; gap: 8px; pointer-events: auto; padding: 6px 14px 6px 7px; border-radius: 22px; color: var(--ink);
+                 background: var(--chip); border: 2px solid var(--line); box-shadow: 0 2px 0 var(--line); animation: rise .35s ease;
+                 backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #found b { display: block; font-weight: 700; font-size: 14px; line-height: 1.2; }
+  #found small { display: block; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  #found .ic { width: 28px; height: 28px; }
+  .i-green { fill: var(--i-green); }
+  #plaque { display: none; pointer-events: auto; padding: 8px 14px 9px; border-radius: 12px; color: #3b2a10; font-size: 12.5px;
             background: linear-gradient(#efd99f, #c9a256); border: 1px solid #8c6a2c; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 3px 10px rgba(0,0,0,.2); }
-  #plaque.on, #found > div { display: block; animation: rise .35s ease; }
-  #plaque b, #found b { display: block; font: 700 14.5px/1.25 Georgia, "Times New Roman", serif; letter-spacing: .01em; }
-  #plaque small, #found small { display: block; margin-top: 2px; color: #5a4420; }
+  #plaque.on { display: block; animation: rise .35s ease; }
+  #plaque b { display: block; font: 700 14.5px/1.25 Georgia, "Times New Roman", serif; letter-spacing: .01em; }
+  #plaque small { display: block; margin-top: 2px; color: #5a4420; }
   @keyframes rise { from { transform: translateY(6px); } }   /* no fade: the card must show even if the page is too busy to animate */
   #spotList { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
   #spotList li { margin: 0; display: grid; grid-template-columns: 1.4em 1fr; gap: 2px 6px; }
@@ -10561,17 +10562,12 @@ async function start(map, transit, flood) {
   }
   $("spotBtn").onclick = () => { drawGuide(); const d = $("spotter"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); };
   showCount();
-  // A green tick over the thing itself, where it is on screen (x, y from -1 to 1), gone after a second and a half.
-  function tickOver(x, y) {
-    const r = renderer.domElement.getBoundingClientRect(), el = document.createElement("div");
-    el.className = "tickPop"; el.textContent = "✅"; el.setAttribute("aria-hidden", "true");
-    el.style.left = (r.left + (x + 1) / 2 * r.width) + "px"; el.style.top = (r.top + (1 - y) / 2 * r.height) + "px";
-    document.body.append(el); setTimeout(() => el.remove(), 1700);
-  }
   // A card for each thing found, stacked above the bar, each going after five seconds (or when tapped).
   function foundCard(title, text) {
-    const el = document.createElement("div"); el.innerHTML = "<b></b><small></small>";
-    el.firstChild.textContent = title; el.lastChild.textContent = text;
+    const el = document.createElement("div");
+    el.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">' +
+      '<circle class="i-green" cx="12" cy="12" r="9.2"/><path fill="none" stroke-width="2.4" d="M7.6 12.4l3 3 5.8-6.4"/></svg><div><b></b><small></small></div>';
+    el.querySelector("b").textContent = title; el.querySelector("small").textContent = text;
     const go = () => el.remove(); el.onclick = go; setTimeout(go, 5000);
     $("found").append(el);
   }
@@ -10586,8 +10582,7 @@ async function start(map, transit, flood) {
       lp.project(camera);
       if (lp.z > 1 || Math.abs(lp.x) > 0.6 || Math.abs(lp.y) > 0.6) continue;   // and near the middle of the screen
       got.add(sp.id); showCount(); fresh = true;
-      tickOver(lp.x, lp.y);
-      foundCard("✅ " + sp.name, got.size + " of " + total);
+      foundCard(sp.name, got.size + " of " + total + " found");
     }
     if (!fresh) return;
     try { localStorage.setItem("tinyBrisbaneSpotted", JSON.stringify([...got])); } catch (e) { /* not kept */ }
@@ -10639,7 +10634,7 @@ async function start(map, transit, flood) {
       const ol = $("spotTry"); ol.innerHTML = "";
       for (const sp of SPOTS) {
         const li = document.createElement("li"), b = document.createElement("a");
-        b.href = "#"; b.textContent = (got.has(sp.id) ? "✅ " : "") + sp.name; b.style.color = "inherit";
+        b.href = "#"; b.textContent = (got.has(sp.id) ? "✓ " : "") + sp.name; b.style.color = "inherit";
         b.onclick = e => { e.preventDefault(); visit(sp); }; li.append(b); ol.append(li);
       }
     }
