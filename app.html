@@ -9173,7 +9173,8 @@ async function start(map, transit, flood) {
       g.fillStyle = brass; g.fillRect(0, 0, 1024, 256);
       g.strokeStyle = "rgba(70, 48, 18, .55)"; g.lineWidth = 6; g.strokeRect(14, 14, 996, 228);
       g.fillStyle = "#4a3415"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.font = FACE; g.fillText("Little Brisbane (2026)", 512, 132, 940);   // Comic Sans, or Comic Neue (a web font) where there is none
+      g.font = FACE; g.fillText("Little Brisbane (2026)", 512, 100, 940);   // Comic Sans, or Comic Neue (a web font) where there is none
+      g.font = FACE.replace("88px", "54px"); g.fillText("by LJ", 512, 188, 940);   // who made it, as a museum label says
     };
     engrave();
     // It stands on the floor in front of the plinth's lip, leaning back a little like a sign in a museum, so the lip
