@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#ebe5d6">
 <title>Little Brisbane</title>
-<meta name="description" content="A storybook model of Greater Brisbane, built from open data.">
+<meta name="description" content="A little model of Brisbane">
 <link rel="canonical" href="https://ljowen.github.io/Tiny-Brisbane-/">
 <!-- The card that shows when the address is shared. share.jpg and icon.png sit beside the page (build_preview.py copies them). -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Little Brisbane">
-<meta property="og:description" content="A storybook model of Greater Brisbane, built from open data.">
+<meta property="og:description" content="A little model of Brisbane">
 <meta property="og:url" content="https://ljowen.github.io/Tiny-Brisbane-/">
 <meta property="og:image" content="https://ljowen.github.io/Tiny-Brisbane-/share.jpg">
 <meta property="og:image:width" content="1200">
@@ -9129,7 +9129,7 @@ async function start(map, transit, flood) {
     const plaque = new THREE.Mesh(new THREE.PlaneGeometry(2800, 700), new THREE.MeshLambertMaterial({ map: plaqueTex }));
     plaque.rotation.x = -0.15; plaque.position.set(0, -71 - 260 - 60 + 350 * Math.cos(0.15), H / 2 + 450 + 10 + 350 * Math.sin(0.15)); scene.add(plaque);
   }
-  await loadStep("Laying the land and the river…");
+  await loadStep("Laying the land and Maiwar…");
   const ground = B.land(0);
   addChunked(ground.top, lam(PAL.land), true);
   if (ground.skirt) add(ground.skirt, lam(PAL.board), false, false);
@@ -9258,7 +9258,7 @@ async function start(map, transit, flood) {
   addChunked(B.flatPolys(map.water || [], LIFT(6), true), M.water, true);   // water stays level, whatever the cliffs do
   const TIDE = makeTide(map, B, LIFT(6.5), bias(7));
   if (TIDE.mesh) TIDE.mesh = add(TIDE.mesh, TIDE.material, false, true);
-  await loadStep("Laying the roads…");
+  await loadStep("Reticulating splines…");
   const roads = { road: [[], [], [], []], motorway: [], busway: [], foot: [] };
   for (const [cls, flags, pts] of map.roads || []) {
     if (flags & 11) continue;                                  // tunnels stay hidden; bridges and ramps are built below
@@ -9292,7 +9292,7 @@ async function start(map, transit, flood) {
     addChunked(B.ribbons(map.aero.runways || [], 55, LIFT(8)), flatMat("#5d6066", 8), true);
   }
   M.concrete = lam("#cfc8b8"); M.steel = null;
-  await loadStep("Building the bridges…");
+  await loadStep("Building more tunnels…");
   const BR = B.bridges();
   for (const name in BR.topGeo) mirror(add(BR.topGeo[name], M[name], true, true));
   mirror(add(BR.edgeGeo, M.concrete, true, true));
@@ -9307,7 +9307,7 @@ async function start(map, transit, flood) {
   const story = B.storyBridge(BR.decks);
   if (story) { scene.add(mirror(story)); M.steel = story.material; }
   try { const famous = B.famousBridges(BR.decks); if (famous) { scene.add(mirror(famous)); console.log("Bridges modelled: " + famous.userData.made.join(", ")); } } catch (e) { broke("Bridges left plain", e); }
-  await loadStep("Raising the city…");
+  await loadStep("Calculating tolls…");
   const BIG = Math.max(W, H) > 9000;                           // the Greater Brisbane map, not the old inner-city one
   // Houses and other small buildings can be switched off with ?houses=off, to compare speed on a phone.
   const HOUSES = QUERY.get("houses") !== "off";
@@ -10541,18 +10541,18 @@ async function start(map, transit, flood) {
   const spot = (id, name, at, close, when) => SPOTS.push({ id, name, at: typeof at === "function" ? at : () => at, moves: typeof at === "function", close: close || 900, when: when || (() => true) });
   const ll = (lat, lon) => { const w = worldOf(lat, lon); return Math.abs(w[0]) < W / 2 && Math.abs(w[1]) < H / 2 ? w : null; };
   const hr = () => clock.t / 3600;
-  spot("wheel", "The Wheel of Brisbane", ll(-27.475323, 153.020895));
+  spot("wheel", "Wheel of Brisbane", ll(-27.475323, 153.020895));
   spot("beach", "Swimmers at Streets Beach", ll(-27.47826, 153.023599), 700, () => hr() > 6 && hr() < 19.5);   // while they are in the water (see makeSights)
-  spot("elephant", "An elephant, upside down", ll(-27.4703892, 153.0178783), 600);
+  spot("elephant", "Upside down Elephant", ll(-27.4703892, 153.0178783), 600);
   spot("arbour", "The Grand Arbour in flower", ll(-27.4785, 153.0230), 500);
   spot("turtle", "Turtles sunning on a log", () => { if (!ponds) return null; let best = null, bd = 1e12; for (const l of ponds.logs) { const d2 = (l.x - view.tx) ** 2 + (l.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [l.x, l.z]; } } return best; }, 300, () => hr() > 9 && hr() < 16 && STORM.rainAt(view.tx) <= 0.02);   // every log has its turtles out then (see makePonds)
   spot("needle", "Stefan's Needle", ll(-27.4767, 153.0144));
   const climber = story && story.userData.climb && story.userData.climb[3];   // the middle of the line, up on the top chord
-  spot("climb", "The Story Bridge climb", climber ? [climber.x, climber.z, climber.y + 2] : ll(-27.4636, 153.0358), 600);
+  spot("climb", "Story Bridge climb", climber ? [climber.x, climber.z, climber.y + 2] : ll(-27.4636, 153.0358), 600);
   spot("cliffs", "Climbers on the Kangaroo Point cliffs", () => { if (!leisure || !leisure.climbs.length) return null; let best = null, bd = 1e12;   // halfway up the nearest face
     for (const c of leisure.climbs) { const d2 = (c.fx - view.tx) ** 2 + (c.fz - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [c.fx, c.fz, (c.top + c.foot) / 2]; } } return best; }, 600, () => hr() > 6 && hr() < 18);   // by daylight
-  spot("giant", "A Nephilim", ll(-27.4975, 153.0131), 700, () => hr() < 4.5 || hr() > 23);
-  spot("meal", "A succulent Chinese meal", eggs && eggs.meal, 600);
+  spot("giant", "Nephilim", ll(-27.4975, 153.0131), 700, () => hr() < 4.5 || hr() > 23);
+  spot("meal", "Succulent Chinese meal", eggs && eggs.meal, 600);
   spot("goths", "Goths outside Hungry Jack's", hungry && hungry.at, 400);
   spot("koala", "A koala up a gum tree", () => { if (!koalas) return null; let best = null, bd = 1e12; for (const k of koalas.shown) { const d2 = (k[0] - view.tx) ** 2 + (k[2] - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [k[0], k[2]]; } } return best; }, 200);
   spot("punch", "A punch-up", () => nightlife && nightlife.fighting(view.tx, view.tz, clock.t), 300, () => hr() > 21 || hr() < 4);
@@ -10565,11 +10565,11 @@ async function start(map, transit, flood) {
   spot("marker", "Watermark, the word FLOOD half sunk", ll(-27.46948, 153.05436), 600);
   spot("ferry", "A ferry on the river", () => { if (!fleet) return null; let best = null, bd = 1e12; for (const v of fleet.live) if (v.p && v.p.mode === "ferry") { const d2 = (v.x - view.tx) ** 2 + (v.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [v.x, v.z]; } } return best; }, 600);
   spot("ibis", "A bin chicken", () => { const slot = clock.t < 12 * 3600 ? "am" : clock.t >= 15 * 3600 ? "pm" : ""; let best = null, bd = 1e12; for (const [x, z, sl] of RAIDS.values()) if (sl === slot) { const d2 = (x - view.tx) ** 2 + (z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [x, z]; } } return best; }, 250);
-  spot("mound", "A brush turkey raking up its mound", () => { if (!birds) return null; let best = null, bd = 1e12; for (const m of birds.shown) { const d2 = (m.x - view.tx) ** 2 + (m.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [m.x, m.z]; } } return best; }, 200, () => hr() > 5.5 && hr() < 18);
+  spot("mound", "Turkey mound", () => { if (!birds) return null; let best = null, bd = 1e12; for (const m of birds.shown) { const d2 = (m.x - view.tx) ** 2 + (m.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [m.x, m.z]; } } return best; }, 200, () => hr() > 5.5 && hr() < 18);
   spot("mower", "Mower", () => { let best = null, bd = 1e12; for (const m of MOWING.values()) { const d2 = (m.x - view.tx) ** 2 + (m.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [m.x, m.z]; } } return best; }, 300, () => hr() > 8 && hr() < 15);
   spot("golf", "Golfer", () => golf && golf.playing(view.tx, view.tz, clock.t), 600, () => hr() > 6 && hr() < 18.5);
   spot("blower", "Leaf blower", () => blowers && blowers.busy(view.tx, view.tz, hr()), 300);
-  spot("bintruck", "A bin truck on its round", () => trucks ? trucks.near(view.tx, view.tz) : null, 300, () => hr() > 5.5 && hr() < 12);
+  spot("bintruck", "Bin truck", () => trucks ? trucks.near(view.tx, view.tz) : null, 300, () => hr() > 5.5 && hr() < 12);
   spot("bats", "Flying foxes heading out", () => bats && bats.out ? bats.where(clock.t) : null, 3500);   // anywhere on screen
   // The flood: floodwater near the middle of the view, once it is well up (about 4:20 to 5:45 pm). Riverfire: on from 6:30 pm.
   spot("flood", "The flood", () => { if (!FLOOD.wetAt || FLOOD.rise < 0.6) return null;
