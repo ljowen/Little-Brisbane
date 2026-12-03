@@ -15,6 +15,11 @@ If it is slow, add `?detail=low` to the address.
 
 [What is in the model, and how to run it yourself](DETAILS.md)
 
+## Licence
+
+The code is under the [MIT licence](LICENSE). The map data, timetable, sounds and other material it draws on keep
+the licences listed in the credits below.
+
 ## Credits
 
 - Map data (c) OpenStreetMap contributors, licensed under the ODbL. Regional extract by BBBike.org.
