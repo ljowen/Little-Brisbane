@@ -10562,7 +10562,7 @@ async function start(map, transit, flood) {
   spot("origin", "State of Origin", ll(-27.4648, 153.0096), 1200);
   spot("gabba", "Lions at the Gabba", ll(-27.4858, 153.0381), 1200);
   spot("sign", "BRISBANE sign", ll(-27.47387, 153.0203), 600);
-  spot("marker", "Watermark", ll(-27.46948, 153.05436), 600);
+  spot("marker", "FLOOD sculpture", ll(-27.46948, 153.05436), 600);
   spot("ferry", "Ferry", () => { if (!fleet) return null; let best = null, bd = 1e12; for (const v of fleet.live) if (v.p && v.p.mode === "ferry") { const d2 = (v.x - view.tx) ** 2 + (v.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [v.x, v.z]; } } return best; }, 600);
   spot("ibis", "Bin chicken", () => { const slot = clock.t < 12 * 3600 ? "am" : clock.t >= 15 * 3600 ? "pm" : ""; let best = null, bd = 1e12; for (const [x, z, sl] of RAIDS.values()) if (sl === slot) { const d2 = (x - view.tx) ** 2 + (z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [x, z]; } } return best; }, 250);
   spot("mound", "Turkey mound", () => { if (!birds) return null; let best = null, bd = 1e12; for (const m of birds.shown) { const d2 = (m.x - view.tx) ** 2 + (m.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [m.x, m.z]; } } return best; }, 200, () => hr() > 5.5 && hr() < 18);
