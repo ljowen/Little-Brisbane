@@ -9726,7 +9726,8 @@ async function start(map, transit, flood) {
     const f = 1 - Math.exp(-dt * 5), short = view.dist * 0.2 * Math.cos(view.pitch);
     view.tx += (D.x + Math.sin(view.yaw) * short - view.tx) * f; view.tz += (D.z + Math.cos(view.yaw) * short - view.tz) * f;
     drive.lift = Math.max(0, D.y - groundAt(view.tx, view.tz));
-    if (D.v > 0.5) { const want = Math.atan2(-Math.cos(D.head), Math.sin(D.head)), d = ((want - view.yaw) % 6.2832 + 9.4248) % 6.2832 - 3.1416; view.yaw += d * (1 - Math.exp(-dt * 1.6)); }
+    // Swinging round behind it only once it is being steered: while just following, the camera stays where it was turned.
+    if (!drive.watch && D.v > 0.5) { const want = Math.atan2(-Math.cos(D.head), Math.sin(D.head)), d = ((want - view.yaw) % 6.2832 + 9.4248) % 6.2832 - 3.1416; view.yaw += d * (1 - Math.exp(-dt * 1.6)); }
     if (drive.settle) {                                        // closing in when first taken
       view.dist += (drive.cam - view.dist) * f; view.pitch += (CHASE_PITCH - view.pitch) * f;
       if (Math.abs(view.dist - drive.cam) < 2 && Math.abs(view.pitch - CHASE_PITCH) < 0.01) drive.settle = false;
@@ -10380,7 +10381,10 @@ async function start(map, transit, flood) {
     const p = touches.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (touches.size === 1) {
-      if (p.turn) { view.yaw -= dx * 0.005; view.pitch += dy * 0.004; }
+      if (p.turn || drive.watch) {                             // turning; and while following, a drag circles the thing instead of panning away
+        view.yaw -= dx * 0.005; view.pitch += dy * 0.004;
+        if (drive.watch) { drive.settle = false; if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) tap = null; }
+      }
       else {
         pan(dx, dy);
         const now = performance.now(); moves.push([dx, dy, now]); while (moves.length && now - moves[0][2] > 90) moves.shift();
@@ -10411,7 +10415,9 @@ async function start(map, transit, flood) {
           } else if (Math.max(ma, mb) > 24) gesture.mode = "pinch";
         }
       }
+      if (drive.watch && gesture.mode) drive.settle = false;    // following: the camera is the finger's now
       if (gesture.mode === "tilt") view.pitch += (c1y - c0y) * 0.004;
+      else if (gesture.mode === "pinch" && drive.watch) { if (d0 > 0 && d1 > 0) view.dist *= d0 / d1; view.yaw += da; }   // about the thing followed
       else if (gesture.mode === "pinch") anchored(c0x, c0y, c1x, c1y, () => { if (d0 > 0 && d1 > 0) view.dist *= d0 / d1; view.yaw += da; });
     }
     p.x = e.clientX; p.y = e.clientY; invalidate();
@@ -10429,7 +10435,10 @@ async function start(map, transit, flood) {
     busyNow(); invalidate();
   });
   canvas.addEventListener("pointercancel", e => { touches.delete(e.pointerId); tap = null; moves = []; if (touches.size < 2) gesture = null; busyNow(); });
-  canvas.addEventListener("wheel", e => { e.preventDefault(); stopMotion(); drive.settle = false; anchored(e.clientX, e.clientY, e.clientX, e.clientY, () => { view.dist *= Math.exp(e.deltaY * 0.0012); }); invalidate(); }, { passive: false });
+  canvas.addEventListener("wheel", e => { e.preventDefault(); stopMotion(); drive.settle = false;
+    const zoom = () => { view.dist *= Math.exp(e.deltaY * 0.0012); };
+    if (drive.watch) zoom(); else anchored(e.clientX, e.clientY, e.clientX, e.clientY, zoom);   // following: in and out on the thing itself
+    invalidate(); }, { passive: false });
   canvas.addEventListener("contextmenu", e => e.preventDefault());
   const DRIVE_KEYS = { ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down", ArrowLeft: "left", a: "left", A: "left",
                        ArrowRight: "right", d: "right", D: "right", " ": "fly", Shift: "sink", c: "sink", C: "sink" };
