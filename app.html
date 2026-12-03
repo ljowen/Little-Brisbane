@@ -9173,13 +9173,13 @@ async function start(map, transit, flood) {
       g.fillStyle = brass; g.fillRect(0, 0, 1024, 256);
       g.strokeStyle = "rgba(70, 48, 18, .55)"; g.lineWidth = 6; g.strokeRect(14, 14, 996, 228);
       g.fillStyle = "#4a3415"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.font = FACE; g.fillText("Little Brisvegas (2026)", 512, 132, 940);   // Comic Sans, or Comic Neue (a web font) where there is none
+      g.font = FACE; g.fillText("Little Brisbane (2026)", 512, 132, 940);   // Comic Sans, or Comic Neue (a web font) where there is none
     };
     engrave();
     // It stands on the floor in front of the plinth's lip, leaning back a little like a sign in a museum, so the lip
     // never cuts across it.
     const plaqueTex = new THREE.CanvasTexture(c);
-    if (document.fonts) document.fonts.load(FACE, "Little Brisvegas").then(() => { engrave(); plaqueTex.needsUpdate = true; invalidate(); }).catch(() => {});   // once the web font is in
+    if (document.fonts) document.fonts.load(FACE, "Little Brisbane").then(() => { engrave(); plaqueTex.needsUpdate = true; invalidate(); }).catch(() => {});   // once the web font is in
     const plaque = new THREE.Mesh(new THREE.PlaneGeometry(2800, 700), new THREE.MeshLambertMaterial({ map: plaqueTex }));
     plaque.rotation.x = -0.15; plaque.position.set(0, -71 - 260 - 60 + 350 * Math.cos(0.15), H / 2 + 450 + 10 + 350 * Math.sin(0.15)); scene.add(plaque);
   }
