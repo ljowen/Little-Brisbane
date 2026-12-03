@@ -161,6 +161,7 @@ The list, in order:
 - Succulent Chinese meal
 - Hungry Jack's goths
 - Koala
+- Protest
 - Punch-up
 - Strawberry sundae
 - Mt Coot-tha masts
