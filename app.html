@@ -2540,10 +2540,10 @@ function heelerModels() {
 }
 function bikeModel() {
   return [false, true].flatMap(crest => [false, true].map(sip => bikeOne(crest, sip)))   // the crested pair are the same now there are no helmets
-    .concat([false, true].map(cargoBikeOne));                                               // then a longtail cargo bike, riding and mid-sip
+    .concat([false, true].map(cargoBikeOne));                                               // then a longtail cargo bike: riding, and the back kid waving
 }
 // A blue longtail cargo bike: small wheels, a long deck behind the saddle with a rail round it, and two kids
-// sitting up on the deck, the front one holding on to the rider. Same model units as the bike. Invented.
+// sitting up on the deck, the front one holding on to the rider. Two hands on the bars, no tinnie. Same model units as the bike. Invented.
 const CARGO_BIKE = 4;                                          // the first of its two shapes in bikeModel()
 function cargoBikeOne(sip) {
   const k = Kit(), blue = "#2f6fd0", black = "#1b1c1f", skin = "#dcae86", rail = "#2b2d31";
@@ -2565,24 +2565,17 @@ function cargoBikeOne(sip) {
   k.box(-0.4, 2.4, 0, 0.7, 0.16, 0.36, black);                                                    // saddle
   // The rider, sitting up straight.
   k.limb(V(-0.4, 2.55, 0), V(0.25, 4.05, 0), 0.55, 0.6, "#ffffff", 6, true);
-  k.limb(V(0.2, 3.85, 0.5), V(1.15, 3.3, 0.6), 0.18, 0.15, "#ffffff", 4, true);                  // one hand on the bars
-  if (sip) {
-    k.limb(V(0.2, 3.85, -0.5), V(0.75, 3.55, -0.75), 0.18, 0.16, "#ffffff", 4, true).limb(V(0.75, 3.55, -0.75), V(0.85, 4.25, -0.35), 0.16, 0.15, "#ffffff", 4, true);
-    k.add(new THREE.CylinderGeometry(0.17, 0.17, 0.46, 8).rotateZ(1.1).translate(0.97, 4.32, -0.3), "#e6b422");
-  } else {
-    k.limb(V(0.2, 3.85, -0.5), V(1.15, 3.3, -0.6), 0.18, 0.15, "#ffffff", 4, true);
-    k.add(new THREE.CylinderGeometry(0.17, 0.17, 0.46, 8).translate(1.2, 3.1, -0.75), "#e6b422");   // the tinnie in a holder on the bars
-  }
+  for (const z of [-0.5, 0.5]) k.limb(V(0.2, 3.85, z), V(1.15, 3.3, z * 1.2), 0.18, 0.15, "#ffffff", 4, true);   // both hands on the bars: no tinnie with the kids on
   k.limb(V(-0.4, 2.5, 0.3), V(0.45, 1.3, 0.32), 0.3, 0.22, "#2e3848", 5).limb(V(-0.4, 2.5, -0.3), V(0.0, 1.0, -0.32), 0.3, 0.22, "#2e3848", 5);
   k.blob(0.35, 4.5, 0, 0.5, 1, skin, 1); mullet(k, 0.35, 4.5, 0, 0.5);
   // Two kids on the deck, in their own bright tops, the front one holding on round the rider's waist.
-  const kid = (x, shirt, reach) => {
+  const kid = (x, shirt, reach, wave) => {
     for (const z of [-0.2, 0.2]) k.limb(V(x, 1.75, z), V(x + 0.45, 1.6, z * 1.6), 0.2, 0.17, "#1f3a5f", 5).limb(V(x + 0.45, 1.6, z * 1.6), V(x + 0.45, 1.05, z * 2.5), 0.15, 0.13, skin, 4);
     k.limb(V(x, 1.65, 0), V(x + 0.12, 2.8, 0), 0.4, 0.42, shirt, 6);
-    for (const z of [-0.38, 0.38]) k.limb(V(x + 0.1, 2.6, z), V(x + reach, 2.45, z * 0.9), 0.13, 0.11, skin, 4);
+    for (const z of [-0.38, 0.38]) k.limb(V(x + 0.1, 2.6, z), wave && z > 0 ? V(x + 0.05, 3.5, 0.75) : V(x + reach, 2.45, z * 0.9), 0.13, 0.11, skin, 4);
     k.blob(x + 0.15, 3.2, 0, 0.38, 1, skin, 1); mullet(k, x + 0.15, 3.2, 0, 0.38);
   };
-  kid(-1.05, "#f2c230", 0.6); kid(-1.85, "#e0409a", 0.55);
+  kid(-1.05, "#f2c230", 0.6); kid(-1.85, "#e0409a", 0.55, sip);   // in the second pose, the back one waves
   return k.done();
 }
 function bikeOne(crest, sip) {

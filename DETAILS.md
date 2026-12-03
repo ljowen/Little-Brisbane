@@ -134,7 +134,8 @@
 - Walkers in the rain hold an umbrella in their free hand and keep sipping; cyclists and scooter
   riders sip too.
 - About one cyclist in six rides a blue longtail cargo bike with two kids sitting up on the deck behind,
-  inside a rail, the front one holding on round the rider's waist. Invented.
+  inside a rail, the front one holding on round the rider's waist and the back one waving now and then; the rider
+  keeps both hands on the bars and has no tinnie. Invented.
 - Share e-scooters lie on their sides beside inner-city footpaths, and a few are in the river.
 - Emergency vehicles: police cars, ambulances and fire engines among the traffic, lights flashing;
   they run red lights and drive faster. Generic liveries, no badges or lettering.
