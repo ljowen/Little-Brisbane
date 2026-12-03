@@ -164,11 +164,13 @@
   #pedals .pedal .ic { width: 30px; height: 30px; }
   #pedals .pedal.down { transform: translateY(2px); background: var(--i-on); }
   /* A brass plaque: something you have just spotted. */
-  #plaque { display: none; pointer-events: auto; padding: 8px 14px 9px; border-radius: 12px; color: #3b2a10; font-size: 12.5px;
+  #found { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }   /* one card per thing found, stacked */
+  #found:empty { display: none; }
+  #plaque, #found > div { display: none; pointer-events: auto; padding: 8px 14px 9px; border-radius: 12px; color: #3b2a10; font-size: 12.5px;
             background: linear-gradient(#efd99f, #c9a256); border: 1px solid #8c6a2c; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 3px 10px rgba(0,0,0,.2); }
-  #plaque.on { display: block; animation: rise .35s ease; }
-  #plaque b { display: block; font: 700 14.5px/1.25 Georgia, "Times New Roman", serif; letter-spacing: .01em; }
-  #plaque small { display: block; margin-top: 2px; color: #5a4420; }
+  #plaque.on, #found > div { display: block; animation: rise .35s ease; }
+  #plaque b, #found b { display: block; font: 700 14.5px/1.25 Georgia, "Times New Roman", serif; letter-spacing: .01em; }
+  #plaque small, #found small { display: block; margin-top: 2px; color: #5a4420; }
   @keyframes rise { from { transform: translateY(6px); } }   /* no fade: the card must show even if the page is too busy to animate */
   #spotList { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
   #spotList li { margin: 0; display: grid; grid-template-columns: 1.4em 1fr; gap: 2px 6px; }
@@ -218,6 +220,7 @@
   </div>
 </div>
 <div id="bar">
+  <div id="found" role="status" aria-live="polite"></div>
   <div id="plaque" role="status" aria-live="polite"></div>
   <div id="drive"><b id="driveName"></b>
     <div id="pad"><button class="chip ico" data-k="left" aria-label="Turn left" title="Turn left (Left or A)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(-90 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">A</span></button><button class="chip ico" data-k="up" aria-label="Go" title="Go (Up or W)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(0 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">W</span></button><button class="chip ico" data-k="down" aria-label="Stop and back up" title="Stop and back up (Down or S)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(180 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">S</span></button><button class="chip ico" data-k="right" aria-label="Turn right" title="Turn right (Right or D)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-orange" transform="rotate(90 12 12)" d="M12 4.2 20 17a1 1 0 0 1-.9 1.5H4.9A1 1 0 0 1 4 17Z"/></svg><span class="cap" aria-hidden="true">D</span></button><button class="chip ico" data-k="fly" id="flyKey" aria-label="Fly" title="Fly (Space)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 3.5 19 10h-4v3.5H9V10H5Z"/><path class="i-blue" d="M9 16h6v4.5H9Z"/></svg><span class="cap" aria-hidden="true">Space</span></button><button class="chip ico" data-k="sink" id="sinkKey" aria-label="Down" title="Come down (Shift)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path class="i-blue" d="M12 20.5 19 14h-4v-3.5H9V14H5Z"/><path class="i-blue" d="M9 3.5h6V8H9Z"/></svg><span class="cap" aria-hidden="true">Shift</span></button></div>
@@ -3823,7 +3826,7 @@ function makeMarkers(map, scene) {
   };
 }
 
-// ---------- cricket, fishing, climbing and the Skyneedle ----------
+// ---------- cricket, fishing, climbing and Stefan's Needle ----------
 // Cricket is played on the real cricket grounds, anglers stand on the real piers and climbers are on
 // the real cliff lines, all from OpenStreetMap. The people themselves are decoration.
 function makeLeisure(map, scene, B, worldOf) {
@@ -3881,7 +3884,7 @@ function makeLeisure(map, scene, B, worldOf) {
     .map(f => ({ fx: f.x + f.rx * 1.2, fz: f.z + f.rz * 1.2, rx: f.rx, rz: f.rz, top: f.top, foot: f.foot }));
   const climbs = []; for (let i = 0; i < holds.length && climbs.length < 14; i += Math.max(1, Math.floor(holds.length / 14))) climbs.push(holds[i]);
 
-  // --- the Skyneedle, the needle from Expo 88 that still stands at South Brisbane ---
+  // --- Stefan's Needle (the Skyneedle), the needle from Expo 88 that still stands at South Brisbane ---
   const needleAt = worldOf(-27.4767, 153.0144);
   let needle = null;
   if (Math.abs(needleAt[0]) < W / 2 && Math.abs(needleAt[1]) < H / 2) {
@@ -9927,7 +9930,7 @@ async function start(map, transit, flood) {
   }
   for (const [lat, lon, name] of [[-27.475323, 153.020895, "Wheel of Brisbane"], [-27.47826, 153.023599, "Streets Beach"], [-27.4674, 153.0052, "XXXX Brewery"],
                                   [-27.47387, 153.0203, "Brisbane sign"], [-27.47906, 153.03005, "Riverstage"], [-27.4685, 153.0241, "King George Square"],
-                                  [-27.4858, 153.0381, "The Gabba"], [-27.4648, 153.0096, "Suncorp Stadium"], [-27.4767, 153.0144, "Skyneedle"],
+                                  [-27.4858, 153.0381, "The Gabba"], [-27.4648, 153.0096, "Suncorp Stadium"], [-27.4767, 153.0144, "Stefan's Needle"],
                                   [-27.4772, 153.0345, "Kangaroo Point cliffs"], [-27.4653, 152.9463, "Mt Coot-tha"]]) {
     const w = worldOf(lat, lon);
     if (Math.abs(w[0]) < W / 2 && Math.abs(w[1]) < H / 2) labelled.push([w[0], w[1], "sight", name]);
@@ -10486,7 +10489,7 @@ async function start(map, transit, flood) {
 
   // The guide: where each thing is (or a test for the ones that move), and how close the camera has to be to it, in metres.
   const SPOTS = [];
-  // at: a place, or a test for something that moves (null while there is none to be seen). Something that moves counts
+  // at: a place ([x, z], or [x, z, height] for something up in the air), or a test for something that moves (null while there is none to be seen). Something that moves counts
   // towards the total whenever the part of the model it belongs to is there (MOVERS), whatever the hour at loading.
   const spot = (id, name, at, close, when) => SPOTS.push({ id, name, at: typeof at === "function" ? at : () => at, moves: typeof at === "function", close: close || 900, when: when || (() => true) });
   const ll = (lat, lon) => { const w = worldOf(lat, lon); return Math.abs(w[0]) < W / 2 && Math.abs(w[1]) < H / 2 ? w : null; };
@@ -10496,8 +10499,9 @@ async function start(map, transit, flood) {
   spot("elephant", "An elephant, upside down", ll(-27.4703892, 153.0178783), 600);
   spot("arbour", "The Grand Arbour in flower", ll(-27.4785, 153.0230), 500);
   spot("turtle", "Turtles sunning on a log", () => { if (!ponds) return null; let best = null, bd = 1e12; for (const l of ponds.logs) { const d2 = (l.x - view.tx) ** 2 + (l.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [l.x, l.z]; } } return best; }, 300, () => hr() > 9 && hr() < 16 && STORM.rainAt(view.tx) <= 0.02);   // every log has its turtles out then (see makePonds)
-  spot("needle", "The Skyneedle", ll(-27.4767, 153.0144));
-  spot("climb", "The Story Bridge climb", ll(-27.4636, 153.0358));
+  spot("needle", "Stefan's Needle", ll(-27.4767, 153.0144));
+  const climber = story && story.userData.climb && story.userData.climb[3];   // the middle of the line, up on the top chord
+  spot("climb", "The Story Bridge climb", climber ? [climber.x, climber.z, climber.y + 2] : ll(-27.4636, 153.0358), 600);
   spot("cliffs", "Climbers on the Kangaroo Point cliffs", ll(-27.4772, 153.0345), 700);
   spot("giant", "A Nephilim", ll(-27.4975, 153.0131), 700, () => hr() < 4.5 || hr() > 23);
   spot("meal", "A succulent Chinese meal", eggs && eggs.meal, 600);
@@ -10535,21 +10539,29 @@ async function start(map, transit, flood) {
   }
   $("spotBtn").onclick = () => { drawGuide(); const d = $("spotter"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); };
   showCount();
+  // A card for each thing found, stacked above the bar, each going after five seconds (or when tapped).
+  function foundCard(title, text) {
+    const el = document.createElement("div"); el.innerHTML = "<b></b><small></small>";
+    el.firstChild.textContent = title; el.lastChild.textContent = text;
+    const go = () => el.remove(); el.onclick = go; setTimeout(go, 5000);
+    $("found").append(el);
+  }
   setInterval(() => {
     if (document.hidden) return;
+    let fresh = false;                                         // everything in view counts at once, each with its own card
     for (const sp of SPOTS) {
       if (got.has(sp.id) || !sp.when()) continue;
       const at = sp.at(); if (!at) continue;
-      lp.set(at[0], groundAt(at[0], at[1]) + 4, at[1]);
+      lp.set(at[0], at.length > 2 ? at[2] : groundAt(at[0], at[1]) + 4, at[1]);   // [x, z] on the ground, or [x, z, height]
       if (camera.position.distanceTo(lp) > sp.close) continue;                  // close enough to make it out
       lp.project(camera);
       if (lp.z > 1 || Math.abs(lp.x) > 0.6 || Math.abs(lp.y) > 0.6) continue;   // and near the middle of the screen
-      got.add(sp.id); showCount();
-      try { localStorage.setItem("tinyBrisbaneSpotted", JSON.stringify([...got])); } catch (e) { /* not kept */ }
-      showPlaque("✅ " + sp.name, got.size + " of " + total, 5000);
-      if (got.size >= total) { const d = $("allSpotted"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }   // the lot
-      break;
+      got.add(sp.id); showCount(); fresh = true;
+      foundCard("✅ " + sp.name, got.size + " of " + total);
     }
+    if (!fresh) return;
+    try { localStorage.setItem("tinyBrisbaneSpotted", JSON.stringify([...got])); } catch (e) { /* not kept */ }
+    if (got.size >= total) { const d = $("allSpotted"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }   // the lot
   }, 600);
 
   $("reset").onclick = () => {                                 // glide home rather than jump
@@ -10734,7 +10746,7 @@ async function start(map, transit, flood) {
     }, 120);
     return { STEER, ORIGINAL, sliders };
   })() : null;
-  window.tinyBrisbane = { TUNE, labels: { all: labs, show: showLabels }, golf, blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, hungry, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, watch, takeOver, letGo, steer, drive, marker },
+  window.tinyBrisbane = { TUNE, story, labels: { all: labs, show: showLabels }, golf, blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, hungry, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, watch, takeOver, letGo, steer, drive, marker },
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 

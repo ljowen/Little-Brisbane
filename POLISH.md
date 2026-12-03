@@ -119,7 +119,7 @@ All hang off `clock.t`.
 | 6 | Night | **Possums walking the power lines**; **curlews** frozen in car parks, wailing | S–M | ★★★ | |
 | 7 | After rain | **Cane toads and geckos** under the street lights | S | ★★ | |
 | 8 | Dawn | **Hot-air balloons** drifting over the western suburbs | S | ★★ | |
-| 9 | Night | **Story Bridge lit maroon**, the Wheel lit, a beam sweeping from the Skyneedle | S | ★★★ | **Done** |
+| 9 | Night | **Story Bridge lit maroon**, the Wheel lit, a beam sweeping from Stefan's Needle | S | ★★★ | **Done** |
 | 10 | Afternoon | **Backyard cricket** with a wheelie bin for stumps; sprinklers; washing snatched off the line when the storm hits | M | ★★ | |
 | 11 | Flood, back to Dry | **The Mud Army**: people in gumboots with brooms for a minute after the 2011 water goes | M | ★★★ | **Done** |
 | 12 | Midday | **Paddle-wheeler** on a lunch cruise from Eagle Street | M | ★★ | |

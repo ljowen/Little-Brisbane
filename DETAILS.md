@@ -45,7 +45,7 @@
 - Storybook style: a soft pastel palette, rounder trees, windows on larger buildings,
   two-colour houses that become little Queenslanders up close, and modelled ferries, trains and Metro.
 - Sights and local life: the Wheel of Brisbane, swimmers at Streets Beach, the Grand Arbour's
-  bougainvillea arches along its real walk, the Milton brewery (its mapped tanks drawn round), the Skyneedle, Kangaroo Point cliffs with climbers, cricket on the real cricket grounds,
+  bougainvillea arches along its real walk, the Milton brewery (its mapped tanks drawn round), Stefan's Needle, Kangaroo Point cliffs with climbers, cricket on the real cricket grounds,
   anglers on the piers, dogs in the council's off-leash areas, wheelie bins out on the council's
   collection days, bull sharks, water dragons that waddle with a swinging tail, magpies that
   forage and (in swooping season) chase cyclists with cable-tied helmets, kookaburras laughing from
