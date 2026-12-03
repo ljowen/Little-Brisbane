@@ -2539,7 +2539,51 @@ function heelerModels() {
   }));
 }
 function bikeModel() {
-  return [false, true].flatMap(crest => [false, true].map(sip => bikeOne(crest, sip)));   // the crested pair are the same now there are no helmets
+  return [false, true].flatMap(crest => [false, true].map(sip => bikeOne(crest, sip)))   // the crested pair are the same now there are no helmets
+    .concat([false, true].map(cargoBikeOne));                                               // then a longtail cargo bike, riding and mid-sip
+}
+// A blue longtail cargo bike: small wheels, a long deck behind the saddle with a rail round it, and two kids
+// sitting up on the deck, the front one holding on to the rider. Same model units as the bike. Invented.
+const CARGO_BIKE = 4;                                          // the first of its two shapes in bikeModel()
+function cargoBikeOne(sip) {
+  const k = Kit(), blue = "#2f6fd0", black = "#1b1c1f", skin = "#dcae86", rail = "#2b2d31";
+  for (const x of [-1.7, 1.75]) k.add(new THREE.CylinderGeometry(0.66, 0.66, 0.2, 12).rotateX(Math.PI / 2).translate(x, 0.66, 0), black);
+  const tube = (a, b, r) => k.limb(a, b, r || 0.12, r || 0.12, blue, 5);
+  tube(V(1.75, 0.66, 0), V(1.45, 2.7, 0));                                                        // fork and head tube
+  tube(V(1.5, 2.3, 0), V(0.15, 0.75, 0), 0.16);                                                   // one big down tube
+  tube(V(0.15, 0.75, 0), V(-0.35, 2.3, 0));                                                       // seat tube
+  for (const z of [-0.18, 0.18]) tube(V(0.15, 0.75, z), V(-1.7, 0.66, z), 0.08);                   // chainstays
+  k.box(-1.25, 1.5, 0, 2.2, 0.14, 0.7, blue);                                                     // the deck
+  for (const z of [-0.3, 0.3]) tube(V(-1.7, 0.66, z), V(-1.9, 1.45, z), 0.08).limb(V(-0.35, 1.5, z), V(-0.25, 2.0, z), 0.07, 0.07, blue, 4);
+  for (const z of [-0.42, 0.42]) {                                                                // the rail round the kids
+    k.limb(V(-2.25, 2.25, z), V(-0.75, 2.25, z), 0.06, 0.06, rail, 4);
+    for (const x of [-2.25, -1.45, -0.75]) k.limb(V(x, 1.5, z * 0.9), V(x, 2.25, z), 0.05, 0.05, rail, 4);
+  }
+  k.limb(V(-2.25, 2.25, -0.42), V(-2.25, 2.25, 0.42), 0.06, 0.06, rail, 4);
+  for (const z of [-0.5, 0.5]) k.box(-1.3, 0.98, z, 1.5, 0.1, 0.34, blue);                       // running boards for the kids' feet
+  k.limb(V(1.45, 2.7, 0), V(1.15, 3.3, 0), 0.08, 0.08, rail, 4).box(1.15, 3.3, 0, 0.12, 0.12, 1.3, rail);   // stem and bars
+  k.box(-0.4, 2.4, 0, 0.7, 0.16, 0.36, black);                                                    // saddle
+  // The rider, sitting up straight.
+  k.limb(V(-0.4, 2.55, 0), V(0.25, 4.05, 0), 0.55, 0.6, "#ffffff", 6, true);
+  k.limb(V(0.2, 3.85, 0.5), V(1.15, 3.3, 0.6), 0.18, 0.15, "#ffffff", 4, true);                  // one hand on the bars
+  if (sip) {
+    k.limb(V(0.2, 3.85, -0.5), V(0.75, 3.55, -0.75), 0.18, 0.16, "#ffffff", 4, true).limb(V(0.75, 3.55, -0.75), V(0.85, 4.25, -0.35), 0.16, 0.15, "#ffffff", 4, true);
+    k.add(new THREE.CylinderGeometry(0.17, 0.17, 0.46, 8).rotateZ(1.1).translate(0.97, 4.32, -0.3), "#e6b422");
+  } else {
+    k.limb(V(0.2, 3.85, -0.5), V(1.15, 3.3, -0.6), 0.18, 0.15, "#ffffff", 4, true);
+    k.add(new THREE.CylinderGeometry(0.17, 0.17, 0.46, 8).translate(1.2, 3.1, -0.75), "#e6b422");   // the tinnie in a holder on the bars
+  }
+  k.limb(V(-0.4, 2.5, 0.3), V(0.45, 1.3, 0.32), 0.3, 0.22, "#2e3848", 5).limb(V(-0.4, 2.5, -0.3), V(0.0, 1.0, -0.32), 0.3, 0.22, "#2e3848", 5);
+  k.blob(0.35, 4.5, 0, 0.5, 1, skin, 1); mullet(k, 0.35, 4.5, 0, 0.5);
+  // Two kids on the deck, in their own bright tops, the front one holding on round the rider's waist.
+  const kid = (x, shirt, reach) => {
+    for (const z of [-0.2, 0.2]) k.limb(V(x, 1.75, z), V(x + 0.45, 1.6, z * 1.6), 0.2, 0.17, "#1f3a5f", 5).limb(V(x + 0.45, 1.6, z * 1.6), V(x + 0.45, 1.05, z * 2.5), 0.15, 0.13, skin, 4);
+    k.limb(V(x, 1.65, 0), V(x + 0.12, 2.8, 0), 0.4, 0.42, shirt, 6);
+    for (const z of [-0.38, 0.38]) k.limb(V(x + 0.1, 2.6, z), V(x + reach, 2.45, z * 0.9), 0.13, 0.11, skin, 4);
+    k.blob(x + 0.15, 3.2, 0, 0.38, 1, skin, 1); mullet(k, x + 0.15, 3.2, 0, 0.38);
+  };
+  kid(-1.05, "#f2c230", 0.6); kid(-1.85, "#e0409a", 0.55);
+  return k.done();
 }
 function bikeOne(crest, sip) {
   const k = Kit();
@@ -5947,13 +5991,15 @@ function makeTraffic(map, scene, B) {
   cars.real = CAR; people.real = PERSON; riders.real = 0.4; scooters.real = 0.38;   // model units to metres
   for (const g of [riders, scooters]) if (g && g.model) {     // cyclists and scooter pairs too (a pair shares a tone)
     g.sips = true;                                             // models come in pairs: riding, then the same mid-sip
-    for (const it of g.items) it.kind = Math.floor(Math.random() * g.meshes.length / 2) * 2;
+    for (const it of g.items) it.kind = g === riders && g.meshes.length > CARGO_BIKE ? (Math.random() < 0.16 ? CARGO_BIKE : Math.floor(Math.random() * 2) * 2)   // about one cyclist in six has the kids on the back
+                                                                                    : Math.floor(Math.random() * g.meshes.length / 2) * 2;
     g.meshes.forEach(skinnable);
     for (const it of g.items) { it.skin = randomSkin(); it.grow *= 0.92 + Math.random() * 0.16; }
   }
   // Flotation rings for a flood: round the waist of every walker (the pigs too), cyclist and scooter rider.
   if (people && people.model) people.meshes.forEach((m, i) => wearRing(m, i >= 10 ? [0, 2.05, 0, 1.0, 0.28] : [0, 2.75, 0, i === 4 || i === 5 ? 1.1 : 1.05, 0.3]));
-  if (riders && riders.model) riders.meshes.forEach(m => wearRing(m, [0.08, 3.05, 0, 1.15, 0.3]));
+  if (riders && riders.model) riders.meshes.forEach((m, i) => { if (i < CARGO_BIKE) { wearRing(m, [0.08, 3.05, 0, 1.15, 0.3]); return; }
+    wearRing(m, [-0.25, 2.95, 0, 1.1, 0.3]); wearRing(m, [-0.95, 2.1, 0, 0.75, 0.22]); wearRing(m, [-1.75, 2.1, 0, 0.75, 0.22]); });   // the rider and both kids
   if (scooters && scooters.model) scooters.meshes.forEach(m => { wearRing(m, [0.42, 3.5, 0, 0.85, 0.24]); wearRing(m, [-0.74, 2.95, 0, 0.85, 0.24]); });
 
   // --- traffic lights: real locations, invented timing ---
@@ -9750,7 +9796,7 @@ async function start(map, transit, flood) {
   }
   // What the bar calls it: plain and short ("Kayaker", "Car"), without the "a". Ferries, buses, trains and the Metro bring their own name.
   const TITLES = { kayak: "Kayaker", "single scull": "Rower", "rowing eight": "Rowers", paddleboard: "Paddleboarder", "sailing dinghy": "Sailor",
-                   bike: "Cyclist", "someone walking the dog": "Dog walker", "someone out for a walk": "Walker",
+                   bike: "Cyclist", "cargo bike": "Cargo bike", "someone walking the dog": "Dog walker", "someone out for a walk": "Walker",
                    "sightseeing helicopter": "Helicopter", "light aircraft": "Light plane" };
   function title(what) {
     const w = what.replace(/^(an?|the) /, "").replace(/ \(.*$/, "");
@@ -9864,7 +9910,7 @@ async function start(map, transit, flood) {
         // Walkers: one in eighteen is a pig in blue and about one in thirty a heeler (as drawn in makeTraffic).
         const pig = g.model && g.meshes.length > 4 && it.seed < 0.55, heeler = g.model && g.meshes.length > 10 && it.seed >= 0.55 && it.seed < 0.9;
         out.push({ x: it.sx, y: it.sy + 1, z: it.sz, head: it.sh, kind, air: 0,
-          what: kind === "siren" ? SIREN_WORDS[it.kind] || "a police car" : kind === "car" ? "a car" : kind === "bike" ? "a bike" : kind === "scooter" ? "a scooter"
+          what: kind === "siren" ? SIREN_WORDS[it.kind] || "a police car" : kind === "car" ? "a car" : kind === "bike" ? (g.model && it.kind >= CARGO_BIKE ? "a cargo bike" : "a bike") : kind === "scooter" ? "a scooter"
             : pig ? "a pig in blue" : heeler ? "a heeler" : it.dog ? "someone walking the dog" : "someone out for a walk",
           track: () => !it.driven && traffic.frame() - it.drawn < 5 && { x: it.sx, y: it.sy - (g.model ? 0 : g.size[1] / 2), z: it.sz, head: it.sh },
           hold: D => { D.y = it.sy - (g.model ? 0 : g.size[1] / 2); it.driven = D; it.parked = null; }, release: D => traffic.rejoin(g, it, D) });
@@ -10720,6 +10766,7 @@ async function start(map, transit, flood) {
     ["Riverstage gig", DETAIL, events && events.gig && events.gig.spots.length], ["King George Square rally", DETAIL, events && events.rally && events.rally.spots.length],
     ["Ekka rides", DETAIL, events && events.ekka && events.ekka.rides.length], ["helicopters, planes and flocks", true, sky && 1],
     ["bin trucks", DETAIL && !!(map.bins && map.bins.grid), trucks && trucks.streets],
+    ["cargo bikes", DETAIL, traffic && traffic.riders && traffic.riders.items.filter(it => it.kind >= CARGO_BIKE).length],
     ["Hungry Jack's and the goths", true, hungry && hungry.goths],
     ["flying foxes", false, bats && bats.flocks.length],                        // needs floating-point textures, which some browsers lack
   ];
@@ -10777,6 +10824,12 @@ async function start(map, transit, flood) {
     bowls: { where: () => clubs && near(clubs.pitches, p => p.sport === 2), dist: 80, pitch: 0.8, hour: 11 },
     playground: { where: () => clubs && near(clubs.playgrounds), dist: 45, pitch: 0.9, hour: 9.5 },
     barbecue: { where: () => clubs && near(clubs.bbqs), dist: 40, pitch: 1.0, hour: 12.2 },
+    // The cargo bike being drawn nearest South Bank, or the cycleway nearest South Bank while none is about.
+    "cargo bike": { where: () => { const c = worldOf(-27.4745, 153.0215), R = traffic && traffic.riders, f = traffic && traffic.frame(); let best = null, bd = 1e18;
+      if (!R) return c;
+      for (const it of R.items) if (it.kind >= CARGO_BIKE && it.drawn === f) { const d = (it.sx - c[0]) ** 2 + (it.sz - c[1]) ** 2; if (d < bd) { bd = d; best = [it.sx, it.sz]; } }
+      if (!best) for (const L of R.lines) for (let d = 0; d <= L.T.length; d += 20) { const q = L.T.at(d), e = (q[0] - c[0]) ** 2 + (q[1] - c[1]) ** 2; if (e < bd) { bd = e; best = [q[0], q[1]]; } }
+      return best || c; }, dist: 40, pitch: 0.45, yaw: 0.6, hour: 8 },
     "bin trucks": { where: () => trucks && trucks.somewhere, dist: 400, pitch: 0.7, yaw: 0.6, hour: 8 },
     "Hungry Jack's": { where: () => hungry && hungry.view, dist: 20, pitch: 0.35, hour: 12 },
     "Hungry Jack's at night": { where: () => hungry && hungry.view, dist: 20, pitch: 0.35, hour: 21 },
