@@ -14,7 +14,7 @@ import json, os, urllib.parse, urllib.request
 import config
 
 ODS = "https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets"
-UA = {"User-Agent": "tiny-brisbane-bake/0.1 (hobby project; github.com/ljowen)"}
+UA = {"User-Agent": "little-brisbane-bake/0.1 (hobby project; github.com/ljowen)"}
 S, W, N, E = config.BBOX
 NAME_KEYS = ("botanical_name", "species", "scientific_name", "taxon", "genus", "common_name", "name", "tree_species")
 

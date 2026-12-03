@@ -62,7 +62,7 @@ def fetch(name, body):
         started = time.time()
         try:
             req = urllib.request.Request(url, data=data, headers={
-                "User-Agent": "tiny-brisbane-bake/0.1 (hobby project; github.com/ljowen)",
+                "User-Agent": "little-brisbane-bake/0.1 (hobby project; github.com/ljowen)",
                 "Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=100) as r:
                 raw = r.read()

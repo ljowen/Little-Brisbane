@@ -2,7 +2,7 @@
 
 A pocket-sized storybook model of Greater Brisbane, built from open data, that runs in a browser (a phone will do).
 
-**See it: https://ljowen.github.io/Tiny-Brisbane-/**
+**See it: https://ljowen.github.io/Little-Brisbane/**
 
 ![Little Brisbane: the city and the river](share.jpg)
 

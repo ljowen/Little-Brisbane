@@ -20,7 +20,7 @@ const { chromium } = require("playwright");
 
 const ROOT = path.resolve(__dirname, "..");
 const arg = (name, fallback) => { const i = process.argv.indexOf("--" + name); return i < 0 ? fallback : process.argv[i + 1]; };
-const OUT = path.resolve(arg("out", process.env.SMOKE_OUT || path.join(os.tmpdir(), "tiny-brisbane-smoke")));
+const OUT = path.resolve(arg("out", process.env.SMOKE_OUT || path.join(os.tmpdir(), "little-brisbane-smoke")));
 const QUICK = process.argv.includes("--quick");
 const WANT_VIEWS = arg("views", QUICK ? "none" : "all");
 const APP = path.resolve(arg("app", path.join(ROOT, "app.html")));

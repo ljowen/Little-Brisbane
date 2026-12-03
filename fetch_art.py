@@ -14,7 +14,7 @@ import html.parser, json, os, re, urllib.parse, urllib.request
 
 import config
 
-UA = {"User-Agent": "tiny-brisbane-bake/0.1 (hobby project; github.com/ljowen)"}
+UA = {"User-Agent": "little-brisbane-bake/0.1 (hobby project; github.com/ljowen)"}
 WIKI = "https://en.wikipedia.org/api/rest_v1/page/html/List_of_public_art_in_Brisbane"
 ODS = "https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets"
 S, W, N, E = config.BBOX

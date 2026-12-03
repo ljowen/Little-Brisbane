@@ -195,7 +195,7 @@
 
 ## Address switches
 
-Add these to the address, for example `https://ljowen.github.io/Tiny-Brisbane-/?detail=low`.
+Add these to the address, for example `https://ljowen.github.io/Little-Brisbane/?detail=low`.
 
 | Switch | What it does |
 | --- | --- |

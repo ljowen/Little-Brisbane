@@ -44,7 +44,7 @@ EVENTS = [   # newest first; peaks from the Bureau of Meteorology's Brisbane Cit
     {"id": "1974", "name": "January 1974", "date": "29 January 1974", "peak": 5.45,
      "slugs": ["flood-awareness-historic-brisbane-river-floods-jan-1974"]},
 ]
-UA = {"User-Agent": "tiny-brisbane-bake/0.1 (hobby project; github.com/ljowen)"}
+UA = {"User-Agent": "little-brisbane-bake/0.1 (hobby project; github.com/ljowen)"}
 
 
 def get(url, timeout=180):

@@ -199,7 +199,7 @@ def main():
         print(f"Using the feed already downloaded, {src} (delete it to download a fresh one)", flush=True)
     elif len(sys.argv) <= 1:
         print(f"Downloading {GTFS_URL} ...", flush=True)
-        req = urllib.request.Request(GTFS_URL, headers={"User-Agent": "tiny-brisbane-bake/0.1"})
+        req = urllib.request.Request(GTFS_URL, headers={"User-Agent": "little-brisbane-bake/0.1"})
         with urllib.request.urlopen(req, timeout=180) as r, open(src + ".part", "wb") as f:
             while True:
                 chunk = r.read(1 << 20)

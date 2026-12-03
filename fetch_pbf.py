@@ -258,7 +258,7 @@ def download(dest):
     for url in EXTRACTS:
         try:
             print(f"Downloading {url} ...", flush=True)
-            req = urllib.request.Request(url, headers={"User-Agent": "tiny-brisbane-bake/0.1 (hobby project; github.com/ljowen)"})
+            req = urllib.request.Request(url, headers={"User-Agent": "little-brisbane-bake/0.1 (hobby project; github.com/ljowen)"})
             with urllib.request.urlopen(req, timeout=300) as r, open(dest + ".part", "wb") as f:
                 while True:
                     chunk = r.read(1 << 20)

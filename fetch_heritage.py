@@ -13,7 +13,7 @@ import config
 
 API = "https://en.wikipedia.org/w/api.php"
 ROOT = "Category:Heritage of Brisbane"
-UA = {"User-Agent": "tiny-brisbane-bake/0.1 (hobby project; github.com/ljowen)"}
+UA = {"User-Agent": "little-brisbane-bake/0.1 (hobby project; github.com/ljowen)"}
 S, W, N, E = config.BBOX
 MAX_DEPTH, MAX_CATEGORIES = 4, 400
 

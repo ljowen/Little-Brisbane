@@ -283,7 +283,7 @@ jobs:
         if: always() && hashFiles('dist/*') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: tiny-brisbane-bake
+          name: little-brisbane-bake
           path: dist/
           retention-days: 30
 
