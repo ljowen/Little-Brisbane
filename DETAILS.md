@@ -141,8 +141,8 @@
   South Bank; soft pools of lamplight; lights, crowds, boats and mowers come and go a few at a time instead
   of on the hour; shadows swing from sun to moon through twilight; softer light at midday; faded shopfront
   colours; distance haze. Full stadiums at Suncorp and the Gabba with Mexican waves, now and then a bin knocked
-  over with an ibis in it, and a timber plinth with a brass plaque (all invented). The clipboard button opens a guide to twenty-eight things to find,
-  ticked off as you zoom in on them and kept on the device. Each has its own distance: the camera has to be within a few hundred
+  over with an ibis in it, and a timber plinth with a brass plaque (all invented). The clipboard button opens a guide to thirty things to find,
+  ticked off as you zoom in on them (a green tick pops up over each one) and kept on the device. Each has its own distance: the camera has to be within a few hundred
   metres of the small things (250 m for a bin chicken), 900 m of most landmarks and 2.5 km of the masts on Mt Coot-tha, with the thing near the middle of the screen.
 - Taking control: tap a walker (a pig in blue or a heeler among them), a car, a police car, ambulance or fire engine, a cyclist, a scooter, a dog, a koala or one of
   the ibises, brush turkeys, water dragons, magpies, kookaburras, possums and crows to follow it as it goes about
@@ -200,6 +200,7 @@ Add these to the address, for example `https://ljowen.github.io/Tiny-Brisbane-/?
 | `?touch` | The touch screen's steering stick and pedals, with a mouse too. |
 | `?mixer` | A slider for each kind of sound, and a sound test card. |
 | `?rain` | The storm all day. |
+| `?spotting` | A panel that goes to each thing in the spotter's guide at an hour it is out, to check the list can be finished. |
 | `?tiltshift=on` | The original tilt-shift blur. |
 | `?trees=off`, `?houses=off`, `?yards=off`, `?terrain=off`, `?reflect=off` | Leave a part out, for testing speed. |
 

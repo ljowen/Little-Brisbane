@@ -166,6 +166,12 @@
   /* A brass plaque: something you have just spotted. */
   #found { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }   /* one card per thing found, stacked */
   #found:empty { display: none; }
+  /* A green tick that pops up over something just found, floats up and fades. */
+  .tickPop { position: fixed; z-index: 4; pointer-events: none; font-size: 34px; line-height: 1; transform: translate(-50%, -50%);
+             filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); animation: tickPop 1.6s ease-out forwards; }
+  @keyframes tickPop { 0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; } 18% { transform: translate(-50%, -50%) scale(1.35); opacity: 1; }
+                       30% { transform: translate(-50%, -50%) scale(1); } 70% { opacity: 1; } 100% { transform: translate(-50%, -150%) scale(1); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .tickPop { animation: tickFade 1.6s linear forwards; } @keyframes tickFade { 70% { opacity: 1; } 100% { opacity: 0; } } }
   #plaque, #found > div { display: none; pointer-events: auto; padding: 8px 14px 9px; border-radius: 12px; color: #3b2a10; font-size: 12.5px;
             background: linear-gradient(#efd99f, #c9a256); border: 1px solid #8c6a2c; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 3px 10px rgba(0,0,0,.2); }
   #plaque.on, #found > div { display: block; animation: rise .35s ease; }
@@ -3899,6 +3905,7 @@ function makeLeisure(map, scene, B, worldOf) {
   let wall = 0, last = 0;
   return {
     needle: needleAt,
+    climbs,                                                    // the cliff faces with a climber on them (by day): { fx, fz, top, foot, ... }
     update(view, night) {
       const now = performance.now(), dt = Math.min(0.1, (now - (last || now)) / 1000); last = now; wall += dt;
       for (const name in meshes) used[name] = 0;
@@ -6922,6 +6929,14 @@ function makeBlowers(scene) {
   // When this driveway's owner is out: the mowers' hours, everyone starting and finishing at a different time.
   const out = (b, h) => { const o = (b.seed * 0.137) % 1; return h > 7.5 + o * 2.5 && h < 15 + o * 2.5; };
   return {
+    // The middle of the driveway nearest (x, z) with someone out on it at hour h, or null: for the spotter's guide.
+    busy(x, z, h) {
+      let best = null, bd = 1e18;
+      for (const b of BLOWING.values()) { if (!out(b, h) || STORM.wetAt(b.hx) > 0.05) continue; const d = (b.hx - x) ** 2 + (b.hz - z) ** 2; if (d < bd) { bd = d; best = b; } }
+      if (!best) return null;
+      const lz = best.from + best.len / 2, ca = Math.cos(best.a), sa = Math.sin(best.a);
+      return [best.hx + ca * best.side + sa * lz, best.hz - sa * best.side + ca * lz];
+    },
     nearest: null,                                             // where the nearest one is, for the sound
     update(view, clockT) {
       const now = performance.now(), dt = Math.min(0.1, (now - (last || now)) / 1000); last = now; wall += dt;
@@ -7735,6 +7750,12 @@ function makeGolf(map, scene, B) {
   };
   const out = {
     holes: holes.length, list: holes,
+    // The middle of the hole nearest (x, z) with a group on it at clock time t, unless it is raining there: for the guide.
+    playing(x, z, t) {
+      let best = null, bd = 1e18;
+      for (const h of holes) { if (!phase(h, t) || STORM.rainAt(h.mx) > 0.02) continue; const d = (h.mx - x) ** 2 + (h.mz - z) ** 2; if (d < bd) { bd = d; best = h; } }
+      return best && [best.mx, best.mz];
+    },
     // Where a group is playing near (x, z) at clock time t: for the named view.
     near(x, z, t) {
       let best = null, bd = 1e18;
@@ -10502,7 +10523,8 @@ async function start(map, transit, flood) {
   spot("needle", "Stefan's Needle", ll(-27.4767, 153.0144));
   const climber = story && story.userData.climb && story.userData.climb[3];   // the middle of the line, up on the top chord
   spot("climb", "The Story Bridge climb", climber ? [climber.x, climber.z, climber.y + 2] : ll(-27.4636, 153.0358), 600);
-  spot("cliffs", "Climbers on the Kangaroo Point cliffs", ll(-27.4772, 153.0345), 700);
+  spot("cliffs", "Climbers on the Kangaroo Point cliffs", () => { if (!leisure || !leisure.climbs.length) return null; let best = null, bd = 1e12;   // halfway up the nearest face
+    for (const c of leisure.climbs) { const d2 = (c.fx - view.tx) ** 2 + (c.fz - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [c.fx, c.fz, (c.top + c.foot) / 2]; } } return best; }, 600, () => hr() > 6 && hr() < 18);   // by daylight
   spot("giant", "A Nephilim", ll(-27.4975, 153.0131), 700, () => hr() < 4.5 || hr() > 23);
   spot("meal", "A succulent Chinese meal", eggs && eggs.meal, 600);
   spot("goths", "Goths outside Hungry Jack's", hungry && hungry.at, 400);
@@ -10515,12 +10537,12 @@ async function start(map, transit, flood) {
   spot("gabba", "The Lions at the Gabba", ll(-27.4858, 153.0381), 1200);
   spot("sign", "The BRISBANE sign", ll(-27.47387, 153.0203), 600);
   spot("marker", "Watermark, the word FLOOD half sunk", ll(-27.46948, 153.05436), 600);
-  spot("regatta", "The Regatta Hotel", ll(-27.4838, 152.9966), 700);
   spot("ferry", "A ferry on the river", () => { if (!fleet) return null; let best = null, bd = 1e12; for (const v of fleet.live) if (v.p && v.p.mode === "ferry") { const d2 = (v.x - view.tx) ** 2 + (v.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [v.x, v.z]; } } return best; }, 600);
   spot("ibis", "A bin chicken", () => { const slot = clock.t < 12 * 3600 ? "am" : clock.t >= 15 * 3600 ? "pm" : ""; let best = null, bd = 1e12; for (const [x, z, sl] of RAIDS.values()) if (sl === slot) { const d2 = (x - view.tx) ** 2 + (z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [x, z]; } } return best; }, 250);
   spot("mound", "A brush turkey raking up its mound", () => { if (!birds) return null; let best = null, bd = 1e12; for (const m of birds.shown) { const d2 = (m.x - view.tx) ** 2 + (m.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [m.x, m.z]; } } return best; }, 200, () => hr() > 5.5 && hr() < 18);
   spot("mower", "Mower", () => { let best = null, bd = 1e12; for (const m of MOWING.values()) { const d2 = (m.x - view.tx) ** 2 + (m.z - view.tz) ** 2; if (d2 < bd) { bd = d2; best = [m.x, m.z]; } } return best; }, 300, () => hr() > 8 && hr() < 15);
-  spot("golf", "Someone teeing off", () => { if (!golf) return null; const w = golf.near(view.tx, view.tz, clock.t); return w && [w[0], w[1]]; }, 300, () => hr() > 6 && hr() < 18.5);
+  spot("golf", "Golfer", () => golf && golf.playing(view.tx, view.tz, clock.t), 600, () => hr() > 6 && hr() < 18.5);
+  spot("blower", "Leaf blower", () => blowers && blowers.busy(view.tx, view.tz, hr()), 300);
   spot("bintruck", "A bin truck on its round", () => trucks ? trucks.near(view.tx, view.tz) : null, 300, () => hr() > 5.5 && hr() < 12);
   spot("bats", "Flying foxes heading out", () => bats && bats.out ? bats.roost : null, 2500);
   // The flood: floodwater near the middle of the view, once it is well up (about 4:20 to 5:45 pm). Riverfire: on from 6:30 pm.
@@ -10529,7 +10551,7 @@ async function start(map, transit, flood) {
     return null; }, 2000);
   spot("fire", "Riverfire", () => riverfire && riverfire.active ? riverfire.centre : null, 3000);
   const got = new Set(); try { for (const id of JSON.parse(localStorage.getItem("tinyBrisbaneSpotted") || "[]")) got.add(id); } catch (e) { /* nothing kept */ }
-  const MOVERS = { turtle: () => ponds, koala: () => koalas, punch: () => nightlife, ferry: () => fleet, mound: () => birds, mower: () => mowers,
+  const MOVERS = { cliffs: () => leisure && leisure.climbs.length, blower: () => blowers, turtle: () => ponds, koala: () => koalas, punch: () => nightlife, ferry: () => fleet, mound: () => birds, mower: () => mowers,
                    golf: () => golf, bintruck: () => trucks, bats: () => bats, flood: () => FLOOD.mesh, fire: () => riverfire };
   const total = SPOTS.filter(s => s.moves ? (MOVERS[s.id] ? MOVERS[s.id]() : true) : s.at()).length;
   const showCount = () => { $("spotN").textContent = got.size + "/" + total; };
@@ -10539,6 +10561,13 @@ async function start(map, transit, flood) {
   }
   $("spotBtn").onclick = () => { drawGuide(); const d = $("spotter"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); };
   showCount();
+  // A green tick over the thing itself, where it is on screen (x, y from -1 to 1), gone after a second and a half.
+  function tickOver(x, y) {
+    const r = renderer.domElement.getBoundingClientRect(), el = document.createElement("div");
+    el.className = "tickPop"; el.textContent = "✅"; el.setAttribute("aria-hidden", "true");
+    el.style.left = (r.left + (x + 1) / 2 * r.width) + "px"; el.style.top = (r.top + (1 - y) / 2 * r.height) + "px";
+    document.body.append(el); setTimeout(() => el.remove(), 1700);
+  }
   // A card for each thing found, stacked above the bar, each going after five seconds (or when tapped).
   function foundCard(title, text) {
     const el = document.createElement("div"); el.innerHTML = "<b></b><small></small>";
@@ -10557,12 +10586,75 @@ async function start(map, transit, flood) {
       lp.project(camera);
       if (lp.z > 1 || Math.abs(lp.x) > 0.6 || Math.abs(lp.y) > 0.6) continue;   // and near the middle of the screen
       got.add(sp.id); showCount(); fresh = true;
+      tickOver(lp.x, lp.y);
       foundCard("✅ " + sp.name, got.size + " of " + total);
     }
     if (!fresh) return;
     try { localStorage.setItem("tinyBrisbaneSpotted", JSON.stringify([...got])); } catch (e) { /* not kept */ }
     if (got.size >= total) { const d = $("allSpotted"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }   // the lot
   }, 600);
+
+  // ---------- ?spotting: a panel for checking that the whole guide can be found ----------
+  // One button per thing in the guide: it sets the clock to an hour when the thing is out, goes somewhere it is (a
+  // named view, or a place, for the parts that are only built near the camera), waits for the model to catch up,
+  // then looks straight at the thing. "Next" takes the next one not found yet; "Clear" forgets what was found.
+  const SPOTTING = {};
+  if (QUERY.has("spotting")) {
+    // pre: a named view (VIEWS), [lat, lon], or a function giving [x, z], to go to first; hour: the clock. Fixed places need neither.
+    const TRY = { beach: { hour: 11 }, turtle: { pre: "lily pads and turtles", hour: 11 }, climb: { hour: 10 }, cliffs: { pre: "Kangaroo Point cliffs", hour: 10 },
+      giant: { hour: 2 }, goths: { hour: 12 }, koala: { pre: () => koalas && koalas.count && koalas.where(0), hour: 11 }, punch: { pre: "the Valley at night", hour: 22.5 },
+      blower: { pre: "leaf blower" }, ferry: { pre: [-27.4760, 153.0225], hour: 11 }, ibis: { pre: "bin trucks", hour: 9 }, mound: { pre: "turkey mound", hour: 9 },
+      mower: { pre: [-27.4605, 152.999], hour: 10 }, golf: { pre: "golf", hour: 9 }, bintruck: { pre: "bin trucks", hour: 8 }, bats: { pre: "flying foxes" },
+      flood: { pre: "flood" }, fire: { pre: "Riverfire" } };
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;top:12px;left:12px;z-index:50;width:min(270px,calc(100vw - 32px));max-height:calc(100vh - 24px);overflow:auto;" +
+      "background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:13px/1.35 system-ui,sans-serif;" +
+      "backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:auto";
+    box.innerHTML = `<b style="font-size:14px">Spotting</b> <span id="spotSay" style="color:var(--muted)"></span>
+      <div style="display:flex;gap:6px;margin:6px 0"><button class="chip" id="spotNext">Next</button><button class="chip" id="spotAll">Run all</button><button class="chip" id="spotClear">Clear</button></div>
+      <ol id="spotTry" style="margin:0;padding-left:20px;display:grid;gap:2px"></ol>`;
+    document.body.append(box);
+    const say = t => { $("spotSay").textContent = t; };
+    const wait = ms => new Promise(ok => setTimeout(ok, ms));
+    let busy = false;
+    async function visit(sp) {
+      if (busy) return; busy = true;
+      const how = TRY[sp.id] || {};
+      say("going to " + sp.name + "…");
+      if (typeof how.pre === "string") goto(how.pre);
+      else {
+        const w = typeof how.pre === "function" ? how.pre() : how.pre ? worldOf(how.pre[0], how.pre[1]) : sp.at();
+        if (w) { letGo(); stopMotion(); Object.assign(view, { tx: w[0], tz: w[1], dist: Math.min(400, sp.close * 0.5) }); }
+      }
+      if (how.hour !== undefined) { clock.t = how.hour * 3600; clock.minute = -1; showClock(); }
+      invalidate(); await wait(1500);                          // the model builds what is near and moves things to the hour
+      const at = sp.at();
+      if (!at) { say(sp.when() ? "none to be seen here" : "not at this hour"); busy = false; return; }
+      Object.assign(view, { tx: at[0], tz: at[1], dist: Math.min(1200, Math.max(60, sp.close * 0.4)), pitch: 1.0 });
+      invalidate(); await wait(1400);
+      say(got.has(sp.id) ? "found" : "not ticked: is it in sight?");
+      draw(); busy = false;
+    }
+    function draw() {
+      const ol = $("spotTry"); ol.innerHTML = "";
+      for (const sp of SPOTS) {
+        const li = document.createElement("li"), b = document.createElement("a");
+        b.href = "#"; b.textContent = (got.has(sp.id) ? "✅ " : "") + sp.name; b.style.color = "inherit";
+        b.onclick = e => { e.preventDefault(); visit(sp); }; li.append(b); ol.append(li);
+      }
+    }
+    $("spotNext").onclick = () => { const sp = SPOTS.find(s => !got.has(s.id)); if (sp) visit(sp); else say("all found"); };
+    // Every one not found yet, in turn; says which did not tick. Also window.tinyBrisbane.spotAll() for tests.
+    async function all() {
+      const missed = [];
+      for (const sp of SPOTS) { if (got.has(sp.id)) continue; await visit(sp); if (!got.has(sp.id)) missed.push(sp.name); }
+      say(missed.length ? "not ticked: " + missed.join(", ") : "all found"); return missed;
+    }
+    $("spotAll").onclick = () => { all(); };
+    SPOTTING.all = all;
+    $("spotClear").onclick = () => { got.clear(); showCount(); try { localStorage.removeItem("tinyBrisbaneSpotted"); } catch (e) { /* none kept */ } draw(); say(""); };
+    setInterval(draw, 2000); draw();
+  }
 
   $("reset").onclick = () => {                                 // glide home rather than jump
     letGo(); stopMotion();
@@ -10746,7 +10838,7 @@ async function start(map, transit, flood) {
     }, 120);
     return { STEER, ORIGINAL, sliders };
   })() : null;
-  window.tinyBrisbane = { TUNE, story, labels: { all: labs, show: showLabels }, golf, blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, hungry, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, watch, takeOver, letGo, steer, drive, marker },
+  window.tinyBrisbane = { TUNE, story, spotAll: () => SPOTTING.all && SPOTTING.all(), labels: { all: labs, show: showLabels }, golf, blowers, BLOWING: () => BLOWING, health, goto, VIEWS: Object.keys(VIEWS), clubs, ponds, sights, forest, yards, events, sky, trucks, landmarks, TIDE, boats, streets, RINGS, eggSpot: eggs ? eggs.meal : null, hungry, koalas, birds, origin, afl, cranes, regattas, traffic, bats, storm, STORM, wakes, litter, sound, WATER, nightlife, mowers, MOWING: () => MOWING, buildings: map.buildings, riverfire, pokies, view, invalidate, renderer, scene, camera, groundUnder, map, clock, fleet, pick, weather, FLOOD, worldOf, HOME, air, controls: { candidates, take, watch, takeOver, letGo, steer, drive, marker },
     project: v => { const q = new THREE.Vector3(v.x, groundAt(v.x, v.z) + 6, v.z).project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; } };          // handy for debugging in the console
 }
 
