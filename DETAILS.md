@@ -77,7 +77,7 @@
   weather: an afternoon storm line crosses from the west at about 3:30 pm, with
   rain streaks drawn on the graphics card, lightning, umbrellas up, and roads that stay wet and
   shiny into the evening.
-- Flying foxes: a close flock of a hundred and sixty leaves each of five camps (Indooroopilly Island, UQ at St Lucia, the City Botanic
+- Flying foxes: a loose flock of three hundred and twenty leaves each of five camps (Indooroopilly Island, UQ at St Lucia, the City Botanic
   Gardens, Sherwood Arboretum and Toohey Forest) from half past five, a few minutes apart (before sunset, for the look of it),
   and heads off its own way to feed, returning before dawn. The real camps hold thousands; which way each flock goes is invented. A GPU flocking simulation: each bat keeps to
   its place in the flock, matches its neighbours' heading (from a grid every bat is splatted into each

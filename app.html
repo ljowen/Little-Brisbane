@@ -6539,7 +6539,7 @@ function umbrellaModel() {
 }
 
 // ---------- flying foxes ----------
-// At dusk a flock of a hundred and sixty lifts off from each camp, wheels over the river and heads off across
+// At dusk a flock of three hundred and twenty lifts off from each camp, wheels over the river and heads off across
 // the city to feed; before dawn it comes home the same way. Every bat is steered on the graphics card:
 // towards its own place in the flock, along with its neighbours (the average heading of the bats in its
 // patch of sky) and away from a crush. The neighbours come from a coarse grid that every bat is added into
@@ -6547,7 +6547,7 @@ function umbrellaModel() {
 // heading: the way the flock flies out, in radians (x east, z south).
 function makeBats(scene, renderer, roost, roostY, dusk, dawn, heading) {
   if (!renderer.capabilities.isWebGL2 || !renderer.extensions.get("EXT_color_buffer_float")) return null;
-  const TW = 16, TH = 10, N = TW * TH;                         // a hundred and sixty bats
+  const TW = 20, TH = 16, N = TW * TH;                         // three hundred and twenty bats
   const GRID = 128, SPAN = 40000, OUT = 2400, STAGGER = 240;   // a 128 x 128 grid over 40 km; 40 minutes out; all away within 4 minutes
   const target = (w, h) => new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter,
     magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false });
@@ -6569,11 +6569,11 @@ function makeBats(scene, renderer, roost, roostY, dusk, dawn, heading) {
       float tau = (ev >= 0.0 && ev < ${OUT.toFixed(1)}) ? ev : (mo >= 0.0 && mo < ${OUT.toFixed(1)}) ? mo : -1.0;
       vec2 dir = vec2(cos(uHeading), sin(uHeading)), side = vec2(-dir.y, dir.x);
       float d = max(0.0, tau - 120.0) * (9.5 + r4 * 1.0);    // two minutes wheeling over the roost, then away at about 35 km/h
-      vec2 p = uRoost + dir * d + side * (sin(d * 0.0012) * 260.0 * smoothstep(0.0, 1500.0, d) + (r3 - 0.5) * (35.0 + 0.006 * d));
-      p += dir * (r2 - 0.5) * 60.0;                           // a close flock, not a line
+      vec2 p = uRoost + dir * d + side * (sin(d * 0.0012) * 260.0 * smoothstep(0.0, 1500.0, d) + (r3 - 0.5) * (90.0 + 0.018 * d));
+      p += dir * (r2 - 0.5) * 130.0;                          // a loose, spread-out flock, not a line
       float a = tau * 0.06 + r1 * 6.283, circ = 1.0 - smoothstep(0.0, 500.0, d);
-      p += vec2(cos(a), sin(a)) * (35.0 + 60.0 * r3) * circ;
-      float y = uRoostY + mix(10.0, 70.0 + 60.0 * r2, smoothstep(0.0, 100.0, tau));
+      p += vec2(cos(a), sin(a)) * (70.0 + 130.0 * r3) * circ;
+      float y = uRoostY + mix(10.0, 60.0 + 130.0 * r2, smoothstep(0.0, 100.0, tau));
       return vec4(p.x, y, p.y, tau >= 0.0 ? 1.0 : 0.0);
     }`;
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), sim = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -6657,7 +6657,7 @@ function makeBats(scene, renderer, roost, roostY, dusk, dawn, heading) {
     where(t) {
       const tau = Math.min(away(t, dusk), away(dawn, t)) - STAGGER / 3, d = Math.max(0, tau - 120) * 10, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
       const dx = Math.cos(heading), dz = Math.sin(heading), sw = Math.sin(d * 0.0012) * 260 * sm(0, 1500, d);
-      return [roost[0] + dx * d - dz * sw, roost[1] + dz * d + dx * sw, roostY + 10 + 90 * sm(0, 100, tau), 1];
+      return [roost[0] + dx * d - dz * sw, roost[1] + dz * d + dx * sw, roostY + 10 + 115 * sm(0, 100, tau), 1];
     },
     // dt: clock seconds since the last frame. Draws the bats; returns whether any are out.
     update(dt, t, wall, view, night) {
