@@ -6687,6 +6687,7 @@ function makeBats(scene, renderer, roost, roostY, dusk, dawn, heading) {
   });
   const mesh = new THREE.Mesh(geo, batMat); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);
   let cur = 0, primed = false;
+  const back = new Float32Array(N * 4), probe = new THREE.Vector3();
   const away = (a, b) => (a - b + 86400) % 86400;              // seconds from b forward to a
   const out = t => away(t, dusk) < STAGGER + OUT || away(dawn, t) < STAGGER + OUT;
   return {
@@ -6697,6 +6698,20 @@ function makeBats(scene, renderer, roost, roostY, dusk, dawn, heading) {
       const tau = Math.min(away(t, dusk), away(dawn, t)) - STAGGER / 3, d = Math.max(0, tau - 120) * 10, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
       const dx = Math.cos(heading), dz = Math.sin(heading), sw = Math.sin(d * 0.0012) * 260 * sm(0, 1500, d);
       return [roost[0] + dx * d - dz * sw, roost[1] + dz * d + dx * sw, roostY + 10 + 115 * sm(0, 100, tau), 1];
+    },
+    // A bat on screen within reach of the camera, read back from the graphics card: [x, z, height, 1], or null.
+    // Only asked every so often, by the spotter's guide, and only of a flock near the view, as it makes the card wait.
+    seen(camera, reach) {
+      if (!primed || !mesh.visible) return null;
+      renderer.readRenderTargetPixels(pos[cur], 0, 0, TW, TH, back);
+      for (let k = 0; k < N; k++) {
+        if (back[k * 4 + 3] < 0.5) continue;
+        probe.set(back[k * 4], back[k * 4 + 1], back[k * 4 + 2]);
+        if (camera.position.distanceTo(probe) > reach) continue;
+        probe.project(camera);
+        if (probe.z < 1 && Math.abs(probe.x) < 1 && Math.abs(probe.y) < 1) return [back[k * 4], back[k * 4 + 2], back[k * 4 + 1], 1];
+      }
+      return null;
     },
     // dt: clock seconds since the last frame. Draws the bats; returns whether any are out.
     update(dt, t, wall, view, night) {
@@ -6719,7 +6734,7 @@ function makeBats(scene, renderer, roost, roostY, dusk, dawn, heading) {
         cur = nxt; primed = true;
       }
       batMat.uniforms.tPos.value = pos[cur].texture; batMat.uniforms.tVel.value = vel[cur].texture;
-      batMat.uniforms.uWall.value = wall; batMat.uniforms.uScale.value = Math.max(1.5, Math.min(36, view.dist / 100));
+      batMat.uniforms.uWall.value = wall; batMat.uniforms.uScale.value = Math.max(1, Math.min(28, view.dist / 140));
       batMat.uniforms.uColour.value.set("#3a2a26").lerp(new THREE.Color("#b88a70"), Math.min(1, night * 1.4));   // dark against the day, pale against the dusk
       return true;
     },
@@ -10311,6 +10326,7 @@ async function start(map, transit, flood) {
         get out() { return flocks.some(f => f.out); },
         get roost() { const f = nearest(flocks, f => f.roost); return f && f.roost; },     // the camp nearest the view (for the sound)
         where(t) { const f = nearest(flocks.filter(f => f.out), f => f.where(t)); return f ? f.where(t) : null; },   // the middle of the flock nearest the view
+        seen(t, camera, reach) { for (const f of flocks) { const w = f.where(t); if (f.out && Math.hypot(w[0] - camera.position.x, w[1] - camera.position.z) < reach + 1500) { const b = f.seen(camera, reach); if (b) return b; } } return null; },
         update(...a) { let any = false; for (const f of flocks) any = f.update(...a) || any; return any; },
       };
     } else console.warn("No flying foxes: this browser cannot draw into floating-point textures.");
@@ -10611,7 +10627,7 @@ async function start(map, transit, flood) {
   spot("golf", "Golfer", () => golf && golf.playing(view.tx, view.tz, clock.t), 600, () => hr() > 6 && hr() < 18.5);
   spot("blower", "Leaf blower", () => blowers && blowers.busy(view.tx, view.tz, hr()), 300);
   spot("bintruck", "Bin truck", () => trucks ? trucks.near(view.tx, view.tz) : null, 300, () => hr() > 5.5 && hr() < 12);
-  spot("bats", "Flying foxes", () => bats && bats.out ? bats.where(clock.t) : null, 3500);   // anywhere on screen
+  spot("bats", "Flying foxes", () => bats && bats.out ? bats.seen(clock.t, camera, 3500) : null, 3500);   // any one bat anywhere on screen
   // The flood: floodwater near the middle of the view, once it is well up (about 4:20 to 5:45 pm). Riverfire: on from 6:30 pm.
   spot("flood", "Flood", () => { if (!FLOOD.wetAt || FLOOD.rise < 0.6) return null;
     for (const [dx, dz] of [[0, 0], [120, 0], [-120, 0], [0, 120], [0, -120], [240, 240], [-240, 240], [240, -240], [-240, -240]]) if (FLOOD.wetAt(view.tx + dx, view.tz + dz) && !isWater(view.tx + dx, view.tz + dz)) return [view.tx + dx, view.tz + dz];
