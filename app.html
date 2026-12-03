@@ -10550,7 +10550,10 @@ async function start(map, transit, flood) {
   spot("flood", "The flood", () => { if (!FLOOD.wetAt || FLOOD.rise < 0.6) return null;
     for (const [dx, dz] of [[0, 0], [120, 0], [-120, 0], [0, 120], [0, -120], [240, 240], [-240, 240], [240, -240], [-240, -240]]) if (FLOOD.wetAt(view.tx + dx, view.tz + dz) && !isWater(view.tx + dx, view.tz + dz)) return [view.tx + dx, view.tz + dz];
     return null; }, 2000);
-  spot("fire", "Riverfire", () => riverfire && riverfire.active ? riverfire.centre : null, 3000);
+  spot("fire", "Riverfire", () => {                               // the barges, or the Globemaster anywhere on screen while it is over the river
+    if (!riverfire || !riverfire.active) return null;
+    const j = riverfire.jet; return j.visible ? [j.position.x, j.position.z, j.position.y, 1] : riverfire.centre;
+  }, 3000);
   const got = new Set(); try { for (const id of JSON.parse(localStorage.getItem("tinyBrisbaneSpotted") || "[]")) got.add(id); } catch (e) { /* nothing kept */ }
   const MOVERS = { cliffs: () => leisure && leisure.climbs.length, blower: () => blowers, turtle: () => ponds, koala: () => koalas, punch: () => nightlife, ferry: () => fleet, mound: () => birds, mower: () => mowers,
                    golf: () => golf, bintruck: () => trucks, bats: () => bats, flood: () => FLOOD.mesh, fire: () => riverfire };
@@ -10580,7 +10583,8 @@ async function start(map, transit, flood) {
       lp.set(at[0], at.length > 2 ? at[2] : groundAt(at[0], at[1]) + 4, at[1]);   // [x, z] on the ground, or [x, z, height]
       if (camera.position.distanceTo(lp) > sp.close) continue;                  // close enough to make it out
       lp.project(camera);
-      if (lp.z > 1 || Math.abs(lp.x) > 0.6 || Math.abs(lp.y) > 0.6) continue;   // and near the middle of the screen
+      const edge = at[3] || 0.6;                                              // and near the middle of the screen (or anywhere on it, for some)
+      if (lp.z > 1 || Math.abs(lp.x) > edge || Math.abs(lp.y) > edge) continue;
       got.add(sp.id); showCount(); fresh = true;
       foundCard(sp.name, got.size + " of " + total + " found");
     }
