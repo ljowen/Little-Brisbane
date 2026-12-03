@@ -4292,7 +4292,7 @@ function makeEggs(map, scene, B, worldOf, story) {
       beacons.forEach((b, i) => { b.visible = (i < 2 ? 0 : 1) === flash; });
       const blink = night > 0.3 && Math.floor(wall * 0.8) % 2 === 0;
       for (const l of lamps) l.visible = blink;
-      const hour = t / 3600, dusk = line && hour > 17.6 && hour < 19.6 ? Math.sin((hour - 17.6) / 2 * Math.PI) : 0;
+      const hour = t / 3600, dusk = line && hour > 17.5 && hour < 19.5 ? Math.sin((hour - 17.5) / 2 * Math.PI) : 0;
       let n = 0;
       if (dusk > 0.05 && view.dist < 9000) {
         const key = Math.round(view.tx / 300) + "," + Math.round(view.tz / 300);
@@ -6653,6 +6653,12 @@ function makeBats(scene, renderer, roost, roostY, dusk, dawn, heading) {
   return {
     mesh, roost, N, dusk, dawn,
     get out() { return mesh.visible; },
+    // Roughly the middle of the flock at clock time t, worked out as the shader does for an average bat: [x, z, height].
+    where(t) {
+      const tau = Math.min(away(t, dusk), away(dawn, t)) - STAGGER / 3, d = Math.max(0, tau - 120) * 10, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+      const dx = Math.cos(heading), dz = Math.sin(heading), sw = Math.sin(d * 0.0012) * 260 * sm(0, 1500, d);
+      return [roost[0] + dx * d - dz * sw, roost[1] + dz * d + dx * sw, roostY + 10 + 105 * sm(0, 100, tau)];
+    },
     // dt: clock seconds since the last frame. Draws the bats; returns whether any are out.
     update(dt, t, wall, view, night) {
       if (!out(t)) { mesh.visible = false; primed = false; return false; }
@@ -10241,14 +10247,13 @@ async function start(map, transit, flood) {
   if (DETAIL) { try { events = makeEvents(map, scene, worldOf, inMap); } catch (e) { broke("No gig, rally or Ekka", e); } }
   try { sky = makeSky(map, scene, worldOf, B, inMap); } catch (e) { broke("Nothing flying overhead", e); }
   if (DETAIL) { try { trucks = makeBinTrucks(map, scene, B); } catch (e) { broke("No bin trucks", e); } }
-  // The flying foxes leave the roost a little after sunset and are home again a little after first light.
+  // The flying foxes leave the roost at half past five, before sunset, and are home again a little after first light.
   try {
-    let sunset = 18 * 3600, light = 5 * 3600;
-    for (let t = 15 * 3600; t < 21 * 3600; t += 30) if (sunAt(t).el < -0.5 * RAD) { sunset = t; break; }
+    let light = 5 * 3600;
     for (let t = 3 * 3600; t < 8 * 3600; t += 30) if (sunAt(t).el > -6 * RAD) { light = t; break; }
     const roost = worldOf(-27.516, 152.99);
     const cbd = worldOf(-27.4695, 153.0268);                   // they head off over the city
-    bats = makeBats(scene, renderer, roost, groundAt(roost[0], roost[1]) + 14, sunset + 360, light + 1200, Math.atan2(cbd[1] - roost[1], cbd[0] - roost[0]));
+    bats = makeBats(scene, renderer, roost, groundAt(roost[0], roost[1]) + 14, 17.5 * 3600, light + 1200, Math.atan2(cbd[1] - roost[1], cbd[0] - roost[0]));
     if (!bats) console.warn("No flying foxes: this browser cannot draw into floating-point textures.");
   } catch (e) { broke("No flying foxes", e); }
   // Sound: off until asked for, as browsers insist.
@@ -10545,7 +10550,7 @@ async function start(map, transit, flood) {
   spot("golf", "Golfer", () => golf && golf.playing(view.tx, view.tz, clock.t), 600, () => hr() > 6 && hr() < 18.5);
   spot("blower", "Leaf blower", () => blowers && blowers.busy(view.tx, view.tz, hr()), 300);
   spot("bintruck", "A bin truck on its round", () => trucks ? trucks.near(view.tx, view.tz) : null, 300, () => hr() > 5.5 && hr() < 12);
-  spot("bats", "Flying foxes heading out", () => bats && bats.out ? bats.roost : null, 2500);
+  spot("bats", "Flying foxes heading out", () => bats && bats.out ? bats.where(clock.t) : null, 2500);
   // The flood: floodwater near the middle of the view, once it is well up (about 4:20 to 5:45 pm). Riverfire: on from 6:30 pm.
   spot("flood", "The flood", () => { if (!FLOOD.wetAt || FLOOD.rise < 0.6) return null;
     for (const [dx, dz] of [[0, 0], [120, 0], [-120, 0], [0, 120], [0, -120], [240, 240], [-240, 240], [240, -240], [-240, -240]]) if (FLOOD.wetAt(view.tx + dx, view.tz + dz) && !isWater(view.tx + dx, view.tz + dz)) return [view.tx + dx, view.tz + dz];
@@ -10733,7 +10738,7 @@ async function start(map, transit, flood) {
     "Lomandra and frangipani": { where: () => BED_AT, dist: 30, pitch: 0.5, yaw: 0.6, hour: 10 },
     "lily pads and turtles": { where: () => ponds && ponds.showcase() && [ponds.showcase().x, ponds.showcase().z], dist: 45, pitch: 0.6, yaw: 0.6, hour: 11 },
     "Kangaroo Point cliffs": { at: [-27.4772, 153.0345], dist: 300, pitch: 0.4, yaw: 4.2, hour: 10 },
-    "flying foxes": { at: [-27.505, 153.0], dist: 2600, pitch: 0.45, yaw: 0.6, hour: 18.9 },
+    "flying foxes": { where: () => bats && bats.where(17.65 * 3600).slice(0, 2), dist: 1400, pitch: 0.45, yaw: 0.6, hour: 17.65 },
     airport: { at: [-27.395, 153.11], dist: 3200, pitch: 0.5, yaw: 0.6, hour: 10 },
     "parked planes": { where: () => air && air.planes.parked.length && [air.planes.parked[0].x, air.planes.parked[0].z], dist: 450, pitch: 0.5, yaw: 0.6, hour: 10 },
     Ekka: { at: [-27.4503, 153.0318], dist: 260, pitch: 0.6, yaw: 0.6, hour: 14 },
