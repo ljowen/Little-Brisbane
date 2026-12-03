@@ -1,0 +1,45 @@
+Box (-27.575, 152.91, -27.33, 153.205): 29109 m x 27243 m, unit 0.5 m
+  coastline: 2 stretches, 3 pieces, 1 are sea (69.3 km2)
+  water mask: 2911 x 2725 cells of 10 m, 12.2% water
+  mapped trees: tree 10351, eucalypt 400, jacaranda 64, poinciana 10, fig 117, palm 56, pine 228, mangrove 7, flame tree 12, frangipani 3
+  public art: 333 works placed, 23 of Wikipedia's 87 matched by name
+  on Wikipedia's list but not placed (no position found): Lion; The Banker; Forme del Mito: Forms of Myth; Continuous Division; Morning Star; Elephant; The Man & Matter Series; Anchorage and Passage; Geerbaughs Midden (Section B); Beacon; Bowline; Net; A tree a rock a cloud; The Courier; Sundial; Emporium; Fish; Hands; Guardian; The Passenger; Confluence; Drift; Felix; The Witness Box; Steam – 15 geodesic spheres; Industrial Growth; Billow; Surge; Kernel (Falling from Above); Wormholes (Section C); Pod; Eyes Are Singing Out; Confluenza; Gloria; Feast of the Bon-yi 1; Feast of the Bon-yi 2; Poinsettia Riverfire; The Bull; Big Sister; Mirage
+  play: 281 cricket grounds, 671 piers, 40 cliff lines, 900 club pitches, 979 playgrounds, 360 barbecues, 139 pubs
+  golf: 212 holes, 249 greens, 164 fairways, 368 tees, 522 bunkers, 214 pins
+  power: 941 lines, 608 towers
+  heritage places: 164
+  bin days: 156 suburbs cover 73% of the map
+  extra buildings: 245374 in the box, 276 already mapped, 245098 added
+  building pieces: 930 mapped in OpenStreetMap, replacing 214 outlines; 21 landmark recipes; 221 towers given setbacks
+  landmark recipes used for: Brisbane Cricket Ground (25 m, height guessed); Suncorp Stadium (40 m); Brisbane City Hall (13 m); Gallery of Modern Art (6 m, height guessed); Customs House (20 m); Aurora Tower (207 m); Riverside Centre (142 m); Central Plaza 2 (110 m); Central Plaza 1 (174 m); Waterfront Place (138 m); Riparian Plaza (188 m); Queensland Performing Arts Centre (32 m); State Library of Queensland (16 m); Santos Place (146 m); 180 Brisbane (152 m); One William Street (179 m); Queensland Art Gallery (19 m); Treasury Building (27 m); Brisbane Skytower (270 m); Brisbane Powerhouse (13 m); Queensland Museum (26 m)
+  tallest named buildings: Brisbane Skytower 270; Aurora Tower 207; One One One Eagle St 195; Riparian Plaza 188; One William Street 179; Central Plaza 1 174; 180 Brisbane 152; Skyline Apartments 150; 400 George 150; Santos Place 146; Macrossan Residences 143; M on Mary 143; Riverside Centre 142; 275 George St 142; Waterfront Place 138; Oaks Charlotte Towers 138; Abian 136; Festival Towers 135; AMP Place 135; Hitachi 134; Blue Tower 134; Spire Residences 131; The Westin Brisbane 131; Education House 130; King George Central 129; State Law Building 128; Admiralty Towers II 126; River City Apartments 124; Mantra on Queen 118; HSBC 114; Mineral House 110; Central Plaza 2 110; Westpac 109; Matisse Tower 109; Four Points by Sheraton 107; Terrica Place 105; Oaks on Margaret 99; Cordelia Street Project 99; River Park Central 99; Upper House 96; The Standard 96; The Milton 96; Marriott 96; Madison Heights 96; Flatiron 96
+  names worth knowing: Brisbane Cricket Ground; Brisbane Powerhouse; Brisbane Skytower; Brooker Stadium; Customs House; Gabba Health Hub Family Medical Centre; Goica Stadium; Main Stadium; NAB Stadium; One William Street; Powerhouse Apartments; Powerhouse Terraces; Quest Woolloongabba; Riparian Plaza; Rowland Cowan Stadium; Suncorp Stadium; Totally Workwear Stadium; Treasury Building; Viticon Stadium; Woolloongabba Exchange; Woolloongabba Station
+  character: 67969 in character-house areas, 631 pre-1911, 1098 commercial character buildings
+  59130 footprints drawn as a main block and wings; uses: unknown 14951, house 373451, flats 3936, shop 2874, works 729, church 296, school 1352, shed 7023
+
+Layer counts
+  water           503
+  green           2298
+  roads           54062
+  rail            1176
+  ferry           59
+  building_rects  404612
+  building_polys  14875
+  labels          137
+  runways         6
+  river_lines     1
+  bush            1163
+  wetland         191
+  mapped_trees    11248
+  signals         1318
+  foot_paths      52904
+  cycle_paths     4561
+  building heights: 194964 tagged, 25782 from levels, 122553 guessed (35% guessed)
+  size of roads: 2.45 MB
+  size of paths: 2.38 MB
+  size of buildings: 6.68 MB
+  size of green: 0.32 MB
+  size of bush: 0.37 MB
+  size of trees: 0.15 MB
+
+Wrote data/tiny_brisbane.json: 14.45 MB, 6.09 MB gzipped (budget 20.00 MB)

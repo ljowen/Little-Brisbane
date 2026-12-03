@@ -1,0 +1,22 @@
+Grid 728 x 682 cells of 40 m
+February 2022:
+  portal search for 2022: ['flood-awareness-historic-brisbane-river-and-creek-floods-feb-2022']
+  flood-awareness-historic-brisbane-river-and-creek-floods-feb-2022 (box filter): 23.3 MB, 634 shapes
+  covers 15.8% of the map
+January 2011:
+  portal search for 2011: ['flood-awareness-historic-brisbane-river-floods-jan-2011']
+  flood-awareness-historic-brisbane-river-floods-jan-2011 (box filter): 5.3 MB, 767 shapes
+  covers 14.7% of the map
+January 1974:
+  portal search for 1974: ['flood-awareness-historic-brisbane-river-floods-jan-1974']
+  flood-awareness-historic-brisbane-river-floods-jan-1974 (box filter): 0.7 MB, 1 shapes
+  covers 8.7% of the map
+Terrain:
+  terrain tiles: 20 at zoom 12
+  heights -63.7 to 285.0 m, median 22.1 m
+  2022: ground inside the outline is 6.1 m at the median, 27.6 m at the 95th percentile
+  2011: ground inside the outline is 1.9 m at the median, 14.1 m at the 95th percentile
+  1974: ground inside the outline is 8.1 m at the median, 18.0 m at the 95th percentile
+  terrain tiles: 20 at zoom 12
+  terrain surface: 365 x 342 points every 80 m, 0 to 248 m, 15154 points set to sea level
+Wrote data/tiny_flood.json: 1.66 MB, 0.58 MB gzipped

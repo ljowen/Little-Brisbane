@@ -1,0 +1,20 @@
+dist:
+total 38732
+drwxr-xr-x  3 runner runner     4096 Dec  3 03:38 .
+drwxr-xr-x 11 runner runner     4096 Dec  3 03:38 ..
+-rw-r--r--  1 runner runner     4466 Dec  3 03:38 bake_log.txt
+-rw-r--r--  1 runner runner      144 Dec  3 03:38 check_log.txt
+-rw-r--r--  1 runner runner     6407 Dec  3 03:38 extras_log.txt
+-rw-r--r--  1 runner runner      694 Dec  3 03:38 fetch_log.txt
+-rw-r--r--  1 runner runner        0 Dec  3 03:38 files.txt
+-rw-r--r--  1 runner runner     1219 Dec  3 03:38 flood_log.txt
+-rw-r--r--  1 runner runner    15154 Dec  3 03:38 gtfs_log.txt
+-rw-r--r--  1 runner runner     3588 Dec  3 03:38 icon.png
+-rw-r--r--  1 runner runner 20101596 Dec  3 03:38 index.html
+-rw-r--r--  1 runner runner       72 Dec  3 03:38 overture_log.txt
+-rw-r--r--  1 runner runner   220808 Dec  3 03:38 share.jpg
+drwxr-xr-x  2 runner runner     4096 Dec  3 03:38 sounds
+-rw-r--r--  1 runner runner 14450392 Dec  3 03:38 tiny_brisbane.json
+-rw-r--r--  1 runner runner  1657715 Dec  3 03:38 tiny_flood.json
+-rw-r--r--  1 runner runner  3154121 Dec  3 03:38 tiny_transit.json
+-rw-r--r--  1 runner runner     1850 Dec  3 03:38 trees_log.txt

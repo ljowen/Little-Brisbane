@@ -1,0 +1,10 @@
+portal search search("botanic collection"): 2 datasets
+  park-bookings-historical, botanic-collection-sherwood-arboretum
+portal search search("tree"): 15 datasets
+  protected-vegetation-natural-assets-local-law-2003-waterway-and-wetland-vegetati, protected-vegetation-natural-assets-local-law-2003-council-vegetation, street-tree-landscape-character-precincts, street-tree-species, cp14-significant-landscape-tree-overlay, flood-study-cabbage-tree-creek, protected-vegetation-natural-assets-local-law-2003-significant-native-vegetation, superseded-flood-study-cabbage-tree-creek-jun-2014, free-native-plants-participating-nurseries, vegetation-2015-regional-ecosystems-cover-codes, flood-study-citywide-overland-flow-cabbage-tree-sub-model, protected-vegetation-natural-assets-local-law-2003-significant-urban-vegetation, botanic-collection-sherwood-arboretum, community-composting-hub-locations, free-native-plants-species
+botanic-collection-sherwood-arboretum: 1181 records, 1181 trees in the box. Fields: ['australian', 'common_name', 'common_name_list', 'crown_width', 'dbh', 'distribution', 'epbc_act', 'family', 'family_list', 'geo_point_2d', 'habitat', 'height', 'latitude', 'longitude']
+cp14-significant-landscape-tree-overlay: 1740 records, 0 trees in the box. Fields: ['cat_desc', 'description', 'geo_point_2d', 'lga_code', 'objectid', 'ovl2_cat', 'ovl2_desc', 'ovl_cat', 'shape_area', 'shape_length']
+flood-study-cabbage-tree-creek: 19 records, 0 trees in the box. Fields: ['attribute', 'attribute_description', 'comment']
+superseded-flood-study-cabbage-tree-creek-jun-2014: 19 records, 0 trees in the box. Fields: ['attribute', 'attribute_description', 'comment']
+flood-study-citywide-overland-flow-cabbage-tree-sub-model: 19 records, 0 trees in the box. Fields: ['attribute', 'attribute_description', 'comment']
+Wrote 1181 council trees
