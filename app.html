@@ -3997,7 +3997,7 @@ function makeStreets(map, scene, B, addChunked) {
     const i = lines.push({ T, back: cls === 3 && !inner, side: [0, 9, 7.5, cls === 3 && inner ? 4.6 : 5.6][cls], seed: rnd(lines.length + 17) }) - 1;
     for (let d = 0; d <= T.length; d += 150) { const c = T.at(d), k = Math.floor(c[0] / CELL) + "," + Math.floor(c[1] / CELL), list = grid.get(k) || grid.set(k, []).get(k); if (list[list.length - 1] !== i) list.push(i); }
   }
-  const timber = Kit().limb(V(0, 0, 0), V(0, 10, 0), 0.3, 0.2, "#8a6f55", 5).box(0, 9.3, 0, 0.25, 0.25, 2.6, "#8a6f55").limb(V(0, 8.2, 0), V(2.6, 8.9, 0), 0.09, 0.07, "#8f959d", 4).done();
+  const timber = Kit().limb(V(0, 0, 0), V(0, 10, 0), 0.3, 0.2, "#8a6f55", 5).box(0, 9.3, 0, 2.6, 0.25, 0.25, "#8a6f55").limb(V(0, 8.2, 0), V(2.6, 8.9, 0), 0.09, 0.07, "#8f959d", 4).done();
   const post = Kit().limb(V(0, 0, 0), V(0, 10.5, 0), 0.22, 0.14, "#9aa1ab", 5).limb(V(0, 10.4, 0), V(2.8, 11, 0), 0.1, 0.08, "#9aa1ab", 4).done();
   const head = new THREE.BoxGeometry(1.5, 0.3, 0.7), disc = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), box = new THREE.BoxGeometry(1, 1, 1);
   // Each lamp's pool of light fades out from the middle instead of ending in a hard edge.
@@ -4032,7 +4032,7 @@ function makeStreets(map, scene, B, addChunked) {
             const p0 = T.at(d - 2), p1 = T.at(d + 2); let tx = p1[0] - p0[0], tz = p1[1] - p0[1]; const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
             const sgn = L.back ? 1 : (n % 2 ? 1 : -1), x = c[0] + tz * L.side * sgn, z = c[1] - tx * L.side * sgn, gy = groundAt(x, z);
             if (isBuilt(x, z) || isWater(x, z)) { prev = null; continue; }   // not through a shop front or into the creek
-            const turn = Math.atan2(sgn * tx, -sgn * tz);       // the lamp arm reaches back over the road
+            const turn = Math.atan2(-sgn * tx, -sgn * tz);      // the lamp arm reaches back over the road, the crossarm across it
             quat.setFromAxisAngle(UP, turn); scl.set(1, 1, 1);
             if (L.back) { if (nPole >= 520) break; poles.setMatrixAt(nPole++, m4.compose(pos.set(x, gy, z), quat, scl)); }
             else { if (nPost >= 520) break; posts.setMatrixAt(nPost++, m4.compose(pos.set(x, gy, z), quat, scl)); }
