@@ -27,13 +27,6 @@
     --table: #ebe5d6; --ink: #2b2a26; --muted: #6d675a; --jacaranda: #7b5ea7;
     --chip: rgba(250, 245, 233, .86); --line: rgba(43, 42, 38, .2);
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --table: #1d1f22; --ink: #ece6d8; --muted: #a39d90; --jacaranda: #b79be0;
-      --chip: rgba(32, 34, 37, .82); --line: rgba(236, 230, 216, .22);
-    }
-  }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body {
@@ -72,7 +65,6 @@
   }
   /* Icon buttons: chunky cartoon drawings, ink outlines over flat pastel fills. */
   :root { --i-blue: #8cc8ec; --i-orange: #f4a259; --i-yellow: #f7d267; --i-pink: #f39ab8; --i-cream: #fffaf0; --i-green: #9fd98a; --i-on: #d6ecfa; }
-  @media (prefers-color-scheme: dark) { :root { --i-on: #2a4558; } }
   .row .chip.ico, #clock .chip.ico { width: 44px; min-height: 44px; padding: 0; justify-content: center; border-width: 2px; min-width: 0;
     box-shadow: 0 2px 0 var(--line); transition: transform .12s ease; }
   .row .chip.ico.wide { width: auto; padding: 0 12px 0 8px; gap: 5px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -308,7 +300,6 @@ async function readJSON(r) {
   return JSON.parse(new TextDecoder().decode(all));
 }
 const fail = html => { $("msg").classList.remove("gone"); $("msg").style.display = "grid"; $("msg").classList.add("failed"); $("msg").innerHTML = "<p>" + html + "</p>"; };
-const DARK = matchMedia("(prefers-color-scheme: dark)");
 const QUERY = new URLSearchParams(location.search);
 const SHOW_STATS = QUERY.has("stats");
 // Every part of the model is built inside a guard, so one that fails leaves the rest working. broke() logs the failure and
@@ -9481,7 +9472,7 @@ async function start(map, transit, flood) {
   const lastSun = new THREE.Vector3(), sunDir = new THREE.Vector3(), moonDir = new THREE.Vector3(), table = new THREE.Color();
   let lightKey = "", night = 0, hemiBase = 0.76, flash = 0;
   function setDaylight(t) {
-    const key = Math.floor(t / 20) + "|" + weather.cloud + "|" + weather.wet + "|" + DARK.matches;
+    const key = Math.floor(t / 20) + "|" + weather.cloud + "|" + weather.wet;
     if (key === lightKey) return;
     lightKey = key;
     const { el, az } = sunAt(t), day = smooth(-6 * RAD, 9 * RAD, el), gold = day * (1 - smooth(5 * RAD, 30 * RAD, el));
@@ -10661,7 +10652,6 @@ async function start(map, transit, flood) {
   $("labelsBtn").onclick = () => showLabels(!labelsOn);
   $("aboutBtn").onclick = () => { const d = $("about"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); };
   addEventListener("resize", resize);
-  DARK.addEventListener("change", setTable);
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); fail("3D graphics stopped. Reload the page to try again."); });
   setTable(); resize();
   // ---------- health and named views, for testing ----------

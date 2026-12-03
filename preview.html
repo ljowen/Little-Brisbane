@@ -14,17 +14,6 @@
     --panel: rgba(250, 245, 233, .92); --line: rgba(43, 42, 38, .18);
     --jacaranda: #7b5ea7;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --paper: #16181a; --land: #202326; --ink: #ece6d8; --muted: #9a958a;
-      --river: #2c4d52; --green: #2f3d2c; --road: #3a3d40; --motorway: #a8742c;
-      --busway: #b5523e; --rail: #b9b3a6; --ferry: #6fc0c4;
-      --b0: #3a3c3e; --b1: #4a4b4c; --b2: #5d5b58; --b3: #746f68; --b4: #948c80;
-      --panel: rgba(26, 28, 30, .92); --line: rgba(236, 230, 216, .18);
-      --jacaranda: #b79be0;
-    }
-  }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body {
@@ -282,7 +271,6 @@ for (const l of LAYERS) {
   bar.appendChild(b);
 }
 addEventListener("resize", () => { resize(); if (map) fit(); draw(); });
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
 resize();
 boot();
 </script>
