@@ -52,7 +52,7 @@
   low branches at dawn and dusk, possums out from dusk to dawn up in the park and backyard trees and
   walking the wires between the street poles, a State of Origin match
   (Queensland against New South Wales) under lights at Suncorp Stadium, and Riverfire every evening from 6:30 pm for half an hour, with fireworks and a low
-  C-17 pass. Public art (OpenStreetMap, council data and Wikipedia's list) and heritage places
+  C-17 flying up and down the river the whole time. Public art (OpenStreetMap, council data and Wikipedia's list) and heritage places
   (Wikipedia's Heritage of Brisbane category) are marked.
 - More local life: soccer, tennis and lawn bowls on the real pitches, courts and greens
   (OpenStreetMap; juniors after school, tennis early and late, bowls in whites by day and barefoot

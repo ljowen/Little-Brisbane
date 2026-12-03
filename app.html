@@ -4446,7 +4446,7 @@ function makeTide(map, B, lift, offset) {
 
 // ---------- Riverfire ----------
 // A re-creation of Brisbane's river fireworks night: shells burst over barges moored between South
-// Bank and the Story Bridge, and a C-17 Globemaster flies low along the river through the city.
+// Bank and the Story Bridge, and a C-17 Globemaster flies low up and down the river through the city for as long as they last.
 // Every evening in the model, from 6:30 pm for half an hour, once the sun is down (FIRE_FROM to FIRE_TO, in seconds after midnight).
 const FIRE_FROM = 18.5 * 3600, FIRE_TO = 19 * 3600;
 function makeRiverfire(map, scene, B, worldOf, wake) {
@@ -4478,6 +4478,20 @@ function makeRiverfire(map, scene, B, worldOf, wake) {
   sparks.frustumCulled = false; sparks.visible = false; scene.add(sparks);
   const HUES = [[1, 0.35, 0.3], [1, 0.82, 0.3], [0.45, 0.8, 1], [0.75, 0.5, 1], [0.5, 1, 0.6], [1, 0.55, 0.85], [1, 1, 1]];
   let next = 0, cursor = 0, active = false, last = 0, age = 0;
+  // Where the aircraft is, s seconds into the night: along the river one way, a teardrop turn beyond the end, back
+  // the other way, a turn at that end, and round again.
+  const END = 900, SP = 105, RAD = 450, TURN = Math.PI * RAD / SP;          // how far past each end it turns (m), its speed (m/s), the turn's size and time
+  const e0 = Math.max(200, lo - END), e1 = Math.min(line.length - 200, hi + END), LEG = (e1 - e0) / SP;
+  function path(s) {
+    const lap = 2 * (LEG + TURN); let u = ((s % lap) + lap) % lap, back = false;
+    if (u >= LEG + TURN) { u -= LEG + TURN; back = true; }
+    if (u < LEG) return line.at(back ? e1 - u * SP : e0 + u * SP);
+    const end = back ? e0 : e1, sgn = back ? -1 : 1, p = line.at(end), q = line.at(end - sgn * 60), n = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1;
+    const fx = (p[0] - q[0]) / n, fz = (p[1] - q[1]) / n, v = (u - LEG) / TURN;    // out along the river, across, and back in
+    const out = RAD * Math.sin(Math.PI * v), side = RAD * 0.5 * Math.sin(Math.PI * v) * Math.sin(2 * Math.PI * v);
+    return [p[0] + fx * out - fz * side, p[1] + fz * out + fx * side];
+  }
+  jet.rotation.order = "YXZ";                                  // heading first, then the bank
   function shell(x, z) {
     const y = 130 + Math.random() * 130, c = HUES[Math.floor(Math.random() * HUES.length)], power = 48 + Math.random() * 34, n = 90 + Math.floor(Math.random() * 60);
     for (let i = 0; i < n; i++) {
@@ -4508,14 +4522,13 @@ function makeRiverfire(map, scene, B, worldOf, wake) {
         col[k * 3] = base[k * 3] * f; col[k * 3 + 1] = base[k * 3 + 1] * f; col[k * 3 + 2] = base[k * 3 + 2] * f;
       }
       geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
-      // The low pass: in along the river from upstream of South Bank, out past the Story Bridge, then round again
-      // 18 seconds later; the first a few seconds after it starts.
-      const run = hi - lo + 5200, sp = 105, gone = ((t - FIRE_FROM - 3) % (run / sp + 18)) * sp;
-      const dd = dir > 0 ? lo - 2600 + gone : hi + 2600 - gone;
-      if (gone >= 0 && gone <= run && dd > 100 && dd < line.length - 100) {
-        const a = line.at(dd - 90), b = line.at(dd + 90), c = line.at(dd), hx = (b[0] - a[0]) * dir, hz = (b[1] - a[1]) * dir;
-        jet.visible = true; jet.position.set(c[0], 105, c[1]); jet.rotation.set(0, Math.atan2(-hz, hx), 0);
-      } else jet.visible = false;
+      // The low pass: back and forth along the river for as long as the fireworks last, between a turn upstream of
+      // South Bank and a turn past the Story Bridge, so it is always somewhere over the reach.
+      const s0 = t - FIRE_FROM, at = path(s0), a = path(s0 - 0.5), b = path(s0 + 0.5);
+      const h0 = Math.atan2(-(at[1] - a[1]), at[0] - a[0]), h1 = Math.atan2(-(b[1] - at[1]), b[0] - at[0]);
+      const turn = Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0)) / 0.5;      // radians a second, anticlockwise from above
+      jet.visible = true; jet.position.set(at[0], 105, at[1]);
+      jet.rotation.set(Math.max(-0.7, Math.min(0.7, turn * 2.6)), Math.atan2(-(b[1] - a[1]), b[0] - a[0]), 0);   // banked into the turn
       wake();
     },
   };
@@ -10629,11 +10642,11 @@ async function start(map, transit, flood) {
   spot("blower", "Leaf blower", () => blowers && blowers.busy(view.tx, view.tz, hr()), 300);
   spot("bintruck", "Bin truck", () => trucks ? trucks.near(view.tx, view.tz) : null, 300, () => hr() > 5.5 && hr() < 12);
   spot("bats", "Flying foxes", () => bats && bats.out ? bats.seen(clock.t, camera, 3500) : null, 3500);   // any one bat anywhere on screen
-  // The flood: floodwater near the middle of the view, once it is well up (about 4:20 to 5:45 pm). Riverfire: on from 6:30 pm.
-  spot("flood", "Flood", () => { if (!FLOOD.wetAt || FLOOD.rise < 0.6) return null;
+  // The flood: floodwater near the middle of the view, at any time while it is rising or falling (a quarter to four to 6 pm). Riverfire: on from 6:30 pm.
+  spot("flood", "Flood", () => { if (!FLOOD.wetAt || !FLOOD.on) return null;
     for (const [dx, dz] of [[0, 0], [120, 0], [-120, 0], [0, 120], [0, -120], [240, 240], [-240, 240], [240, -240], [-240, -240]]) if (FLOOD.wetAt(view.tx + dx, view.tz + dz) && !isWater(view.tx + dx, view.tz + dz)) return [view.tx + dx, view.tz + dz];
     return null; }, 2000);
-  spot("fire", "Riverfire", () => {                               // the barges, or the Globemaster anywhere on screen while it is over the river
+  spot("fire", "Riverfire", () => {                               // the Globemaster anywhere on screen: it is over the river for the whole of the fireworks
     if (!riverfire || !riverfire.active) return null;
     const j = riverfire.jet; return j.visible ? [j.position.x, j.position.z, j.position.y, 1] : riverfire.centre;
   }, 3000);
