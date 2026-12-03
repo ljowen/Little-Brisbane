@@ -13,7 +13,7 @@ starting `NOTE:`), then tell me and I'll diff this against the original and appl
 ## Page title and link previews
 
 - Browser tab title: Little Brisbane
-- Description (search results, link previews): A storybook model of Greater Brisbane, built from open data.
+- Description (search results, link previews): A little model of Brisbane
 
 ## Loading screen
 
@@ -21,10 +21,10 @@ starting `NOTE:`), then tell me and I'll diff this against the original and appl
 - Fetching the map…
 - Fetching the map · {12.3} MB
 - Unfolding the map…
-- Laying the land and the river…
-- Laying the roads…
-- Building the bridges…
-- Raising the city…
+- Laying the land and Maiwar…
+- Reticulating splines…
+- Building more tunnels…
+- Calculating tolls…
 - Planting the trees…
 - Waking everyone up…
 
@@ -149,16 +149,16 @@ Everything else is shown by its bar name; the longer name is what screen readers
 
 The list, in order:
 
-- The Wheel of Brisbane
+- Wheel of Brisbane
 - Swimmers at Streets Beach
-- An elephant, upside down
+- Upside down Elephant
 - The Grand Arbour in flower
 - Turtles sunning on a log
 - Stefan's Needle
-- The Story Bridge climb
+- Story Bridge climb
 - Climbers on the Kangaroo Point cliffs
-- A Nephilim
-- A succulent Chinese meal
+- Nephilim
+- Succulent Chinese meal
 - Goths outside Hungry Jack's
 - A koala up a gum tree
 - A punch-up
@@ -171,11 +171,11 @@ The list, in order:
 - Watermark, the word FLOOD half sunk
 - A ferry on the river
 - A bin chicken
-- A brush turkey raking up its mound
+- Turkey mound
 - Mower
 - Golfer
 - Leaf blower
-- A bin truck on its round
+- Bin truck
 - Flying foxes heading out
 - The flood
 - Riverfire
