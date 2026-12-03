@@ -10247,14 +10247,34 @@ async function start(map, transit, flood) {
   if (DETAIL) { try { events = makeEvents(map, scene, worldOf, inMap); } catch (e) { broke("No gig, rally or Ekka", e); } }
   try { sky = makeSky(map, scene, worldOf, B, inMap); } catch (e) { broke("Nothing flying overhead", e); }
   if (DETAIL) { try { trucks = makeBinTrucks(map, scene, B); } catch (e) { broke("No bin trucks", e); } }
-  // The flying foxes leave the roost at half past five, before sunset, and are home again a little after first light.
+  // The flying foxes: a colony in the trees at each of five camps, each flock leaving from half past five (before sunset),
+  // a few minutes apart, heading off its own way to feed, and home again a little after first light.
   try {
     let light = 5 * 3600;
     for (let t = 3 * 3600; t < 8 * 3600; t += 30) if (sunAt(t).el > -6 * RAD) { light = t; break; }
-    const roost = worldOf(-27.516, 152.99);
-    const cbd = worldOf(-27.4695, 153.0268);                   // they head off over the city
-    bats = makeBats(scene, renderer, roost, groundAt(roost[0], roost[1]) + 14, 17.5 * 3600, light + 1200, Math.atan2(cbd[1] - roost[1], cbd[0] - roost[0]));
-    if (!bats) console.warn("No flying foxes: this browser cannot draw into floating-point textures.");
+    const CAMPS = [                                            // [name, roost lat, lon, heading off towards lat, lon]
+      ["Indooroopilly Island", -27.516, 152.99, -27.4695, 153.0268],        // over the city
+      ["UQ", -27.4985, 153.0145, -27.462, 152.965],                         // up to Toowong and the foot of Mt Coot-tha
+      ["the City Botanic Gardens", -27.4755, 153.0300, -27.445, 153.075],   // out along the river to New Farm and Hamilton
+      ["Sherwood Arboretum", -27.5305, 152.9785, -27.565, 152.935],         // west, over Corinda and Oxley
+      ["Toohey Forest", -27.5455, 153.0455, -27.585, 153.095],              // south-east towards Mt Gravatt
+    ];
+    const flocks = [];
+    CAMPS.forEach(([name, la, lo, tla, tlo], i) => {
+      const roost = worldOf(la, lo), to = worldOf(tla, tlo); if (!inMap(roost)) return;
+      const f = makeBats(scene, renderer, roost, groundAt(roost[0], roost[1]) + 14, 17.5 * 3600 + i * 150, light + 1200 - i * 150, Math.atan2(to[1] - roost[1], to[0] - roost[0]));
+      if (f) { f.name = name; flocks.push(f); }
+    });
+    if (flocks.length) {
+      const nearest = (list, at) => { let best = null, bd = 1e18; for (const f of list) { const p = at(f), d = Math.hypot(p[0] - view.tx, p[1] - view.tz); if (d < bd) { bd = d; best = f; } } return best; };
+      bats = {
+        flocks, N: flocks.reduce((n, f) => n + f.N, 0),
+        get out() { return flocks.some(f => f.out); },
+        get roost() { const f = nearest(flocks, f => f.roost); return f && f.roost; },     // the camp nearest the view (for the sound)
+        where(t) { const f = nearest(flocks.filter(f => f.out), f => f.where(t)); return f ? f.where(t) : null; },   // the middle of the flock nearest the view
+        update(...a) { let any = false; for (const f of flocks) any = f.update(...a) || any; return any; },
+      };
+    } else console.warn("No flying foxes: this browser cannot draw into floating-point textures.");
   } catch (e) { broke("No flying foxes", e); }
   // Sound: off until asked for, as browsers insist.
   const sound = makeSound(() => ({ camera, view, t: clock.t, rain: STORM.rainAt(view.tx), land: isWater(view.tx, view.tz) ? 0.5 : 1, worldOf,
@@ -10699,7 +10719,7 @@ async function start(map, transit, flood) {
     ["Ekka rides", DETAIL, events && events.ekka && events.ekka.rides.length], ["helicopters, planes and flocks", true, sky && 1],
     ["bin trucks", DETAIL && !!(map.bins && map.bins.grid), trucks && trucks.streets],
     ["Hungry Jack's and the goths", true, hungry && hungry.goths],
-    ["flying foxes", false, bats && 1],                        // needs floating-point textures, which some browsers lack
+    ["flying foxes", false, bats && bats.flocks.length],                        // needs floating-point textures, which some browsers lack
   ];
   const health = () => {
     const list = parts(), missing = list.filter(([, want, got]) => want && !got).map(([name]) => name);
@@ -10738,7 +10758,7 @@ async function start(map, transit, flood) {
     "Lomandra and frangipani": { where: () => BED_AT, dist: 30, pitch: 0.5, yaw: 0.6, hour: 10 },
     "lily pads and turtles": { where: () => ponds && ponds.showcase() && [ponds.showcase().x, ponds.showcase().z], dist: 45, pitch: 0.6, yaw: 0.6, hour: 11 },
     "Kangaroo Point cliffs": { at: [-27.4772, 153.0345], dist: 300, pitch: 0.4, yaw: 4.2, hour: 10 },
-    "flying foxes": { where: () => bats && bats.where(17.65 * 3600).slice(0, 2), dist: 1400, pitch: 0.45, yaw: 0.6, hour: 17.65 },
+    "flying foxes": { where: () => bats && bats.flocks[0].where(17.65 * 3600).slice(0, 2), dist: 1400, pitch: 0.45, yaw: 0.6, hour: 17.65 },
     airport: { at: [-27.395, 153.11], dist: 3200, pitch: 0.5, yaw: 0.6, hour: 10 },
     "parked planes": { where: () => air && air.planes.parked.length && [air.planes.parked[0].x, air.planes.parked[0].z], dist: 450, pitch: 0.5, yaw: 0.6, hour: 10 },
     Ekka: { at: [-27.4503, 153.0318], dist: 260, pitch: 0.6, yaw: 0.6, hour: 14 },

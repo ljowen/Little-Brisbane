@@ -77,8 +77,9 @@
   weather: an afternoon storm line crosses from the west at about 3:30 pm, with
   rain streaks drawn on the graphics card, lightning, umbrellas up, and roads that stay wet and
   shiny into the evening.
-- Flying foxes: a flock of about fifty leaves the Indooroopilly Island roost at half past five (before sunset, for the look of it) and
-  heads off over the city, returning before dawn. A GPU flocking simulation: each bat keeps to
+- Flying foxes: a flock of fifty leaves each of five camps (Indooroopilly Island, UQ at St Lucia, the City Botanic
+  Gardens, Sherwood Arboretum and Toohey Forest) from half past five, a few minutes apart (before sunset, for the look of it),
+  and heads off its own way to feed, returning before dawn. The real camps hold thousands; which way each flock goes is invented. A GPU flocking simulation: each bat keeps to
   its place in the flock, matches its neighbours' heading (from a grid every bat is splatted into each
   frame) and spreads out of a crush. Needs WebGL 2 with float render targets.
 - Water: the river reflects the city, bridges and fireworks, but not the boats (the scene drawn mirrored
