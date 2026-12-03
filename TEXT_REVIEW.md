@@ -150,34 +150,34 @@ Everything else is shown by its bar name; the longer name is what screen readers
 The list, in order:
 
 - Wheel of Brisbane
-- Swimmers at Streets Beach
+- Streets Beach swimmers
 - Upside down Elephant
-- The Grand Arbour in flower
-- Turtles sunning on a log
+- Grand Arbour in flower
+- Turtles on a log
 - Stefan's Needle
 - Story Bridge climb
-- Climbers on the Kangaroo Point cliffs
+- Kangaroo Point climbers
 - Nephilim
 - Succulent Chinese meal
-- Goths outside Hungry Jack's
-- A koala up a gum tree
-- A punch-up
-- A strawberry sundae
-- The masts on Mt Coot-tha
-- The XXXX brewery
+- Hungry Jack's goths
+- Koala
+- Punch-up
+- Strawberry sundae
+- Mt Coot-tha masts
+- XXXX brewery
 - State of Origin
-- The Lions at the Gabba
-- The BRISBANE sign
-- Watermark, the word FLOOD half sunk
-- A ferry on the river
-- A bin chicken
+- Lions at the Gabba
+- BRISBANE sign
+- Watermark
+- Ferry
+- Bin chicken
 - Turkey mound
 - Mower
 - Golfer
 - Leaf blower
 - Bin truck
-- Flying foxes heading out
-- The flood
+- Flying foxes
+- Flood
 - Riverfire
 
 ### When you've spotted everything
